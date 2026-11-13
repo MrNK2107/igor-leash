@@ -13,6 +13,10 @@
       "types": "./src/llm/index.ts",
       "default": "./src/llm/index.ts"
     },
+    "./llm/provider": {
+      "types": "./src/llm/provider.ts",
+      "default": "./src/llm/provider.ts"
+    },
     "./pbt": {
       "types": "./src/pbt/index.ts",
       "default": "./src/pbt/index.ts"

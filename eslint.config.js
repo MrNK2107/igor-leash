@@ -79,11 +79,29 @@ export default tseslint.config(
       ],
       'no-restricted-globals': [
         'error',
-        ...['process', 'Buffer', 'require', '__dirname', '__filename'].map((name) => ({
+        ...[
+          'process',
+          'Buffer',
+          'require',
+          '__dirname',
+          '__filename',
+          'fetch',
+          'setTimeout',
+          'setInterval',
+          'clearTimeout',
+          'performance',
+          'crypto',
+        ].map((name) => ({
           name,
-          message: 'leash/llm runs in browser and Worker: no Node APIs.',
+          message: 'leash/llm: no Node APIs, and fetch/timers/clock must be injected.',
         })),
       ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'Date', property: 'now', message: 'leash/llm: use the injected Clock.' },
+        { object: 'Math', property: 'random', message: 'leash/llm: no randomness.' },
+      ],
+      'no-restricted-syntax': ['error', ...PURITY_SYNTAX],
     },
   },
   // leash/pbt: core + fast-check, tests only.
@@ -145,6 +163,7 @@ export default tseslint.config(
               regex: '^leash/(mcp|pbt)(/|$)',
               message: 'web must not import leash/mcp or leash/pbt.',
             },
+            { regex: '^fast-check$', message: 'fast-check is for test files only.' },
             { regex: '^node:', message: 'web must not use Node APIs.' },
             { regex: '(^|/)(igor|cloud-crypt)(/|$)', message: 'Apps never import each other.' },
           ],
@@ -161,10 +180,29 @@ export default tseslint.config(
         {
           patterns: [
             {
-              regex: '^leash($|/(?!llm$))',
-              message: 'deploy/proxy imports leash/llm only.',
+              regex: '^leash($|/(?!llm(/provider)?$))',
+              message: 'deploy/proxy imports leash/llm (and leash/llm/provider) only.',
             },
             { regex: '(^|/)(apps|igor|cloud-crypt)(/|$)', message: 'deploy never imports apps.' },
+            { regex: '^fast-check$', message: 'fast-check is for test files only.' },
+          ],
+        },
+      ],
+    },
+  },
+  // Other app runtime files (scripted demos, MCP server entry): no pbt, no fast-check.
+  {
+    files: ['apps/*/src/*.ts', 'apps/*/src/scripted/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(leash/pbt(/|$)|fast-check$)',
+              message: 'leash/pbt and fast-check are for test files only.',
+            },
+            { regex: '(^|/)(igor|cloud-crypt)(/|$)', message: 'Apps never import each other.' },
           ],
         },
       ],
