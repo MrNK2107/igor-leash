@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.local
+*.log
+coverage/
+# NOTE: never ignore .kiro/ (hackathon rule)
+
+# Local AI-tool config (not part of the project)
+.claude/
