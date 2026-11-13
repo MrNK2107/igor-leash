@@ -1,5 +1,5 @@
 {
-  "enabled": false,
+  "enabled": true,
   "name": "Typecheck on save",
   "description": "Run the TypeScript typecheck when a source file is saved. Enable once the workspace exists. Read-only.",
   "version": "1",

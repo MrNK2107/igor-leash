@@ -1,5 +1,5 @@
 {
-  "enabled": false,
+  "enabled": true,
   "name": "Property tests on rule or skeleton change",
   "description": "When files under packages/leash or any rules/ folder change, run the property tests. Enable once npm workspaces exist (task 1 of leash-core). Read-only: runs tests only.",
   "version": "1",

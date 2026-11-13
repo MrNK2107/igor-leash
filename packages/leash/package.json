@@ -1,0 +1,31 @@
+{
+  "name": "leash",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Leash skeleton: deterministic safety verifier between an untrusted LLM and anything that can act.",
+  "exports": {
+    ".": {
+      "types": "./src/core/index.ts",
+      "default": "./src/core/index.ts"
+    },
+    "./llm": {
+      "types": "./src/llm/index.ts",
+      "default": "./src/llm/index.ts"
+    },
+    "./pbt": {
+      "types": "./src/pbt/index.ts",
+      "default": "./src/pbt/index.ts"
+    },
+    "./mcp": {
+      "types": "./src/mcp/index.ts",
+      "default": "./src/mcp/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

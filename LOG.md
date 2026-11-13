@@ -14,3 +14,18 @@ Running notes for the Kiro write-up: what worked, what broke, spec vs vibe examp
 - Claude Code (orchestrator) wrote: `LICENSE`, `.gitignore`, the initial `LOG.md`, and the design brief given to Kiro CLI. It also did the research on prizes and rules and deleted the inert `ros-conventions.md` tombstone.
 - Kiro CLI 3.1.0 (read+write tools only, no shell) wrote: `DESIGN.md`, the steering updates, the nine specs, the four hooks and the entries above.
 - Kiro CLI tool names in v3.1.0: read, write, glob, grep, code, shell, subagent, todo_list, knowledge, introspect, web_fetch, web_search, use_aws, goal.
+
+
+
+## 2026-11-13 (Kiro build agent: workspace scaffold + leash-core)
+- Built the npm-workspaces scaffold and `packages/leash/src/core` from `.kiro/specs/leash-core`, tasks 1-9 in order. Enabled hooks `typecheck-on-save` and `prop-tests-on-rules` after `npm run typecheck` and `npm run test:prop` existed and passed.
+- Mutation check: replacing the "any violation => reject" line in `verify.ts` with a no-op made 5 of the 8 `verify` property tests fail; reverted. The first draft of the oracle property failed its own non-vacuity guard (rule L2 hit too rarely), so generators were biased towards 13.
+- Finding: tooling pins. `typescript` is 6.0.3, not the newest 7.0.2, because `typescript-eslint@8.72.2` declares peer `typescript <6.1.0`. `vite` is pinned explicitly because `vitest@5.1.0` needs it as a peer.
+- Finding: `replay` returns `Trace.grants`, but `VerifiedPlan` (DESIGN section 3) carries no grants. Without an API change, `verify` records the grants it used in a module-private WeakMap keyed by the frozen VerifiedPlan, and `replay` reads them from there. Signatures unchanged.
+- Finding: `execute`/`replay` also check at runtime that the value was issued by `verify` (same WeakMap) and throw otherwise, so a cast-forged plan cannot run. The brand alone is compile-time only. This is the only place core throws; it is a programmer-error guard, not an operator-facing error.
+- Finding: `perStep` overrides `rule` with the rule's own id and sets `step` to the transition index on every violation it returns, so a rule cannot report under another id (spec req 12 only mentioned the step).
+- Finding: `planSchemaFor` additionally rejects an empty ref list for `many: true` args, caps `Plan.summary` at 500 characters, and treats an entity with no names or an enum with no values as unsatisfiable. All are stricter than the spec, in the "reject when unsure" direction.
+- Finding: ESLint import restrictions allow `zod` in `leash/llm` and `leash/mcp` (DESIGN section 2 says "core only"/"core + MCP SDK") because both must parse external input with zod at the boundary (tech.md). Revisit when those specs start.
+- `packages/leash/src/{llm,pbt,mcp}/index.ts` are empty placeholders (`export {}`) so the package `exports` map resolves (task 9); the real code belongs to later specs.
+
+- D1 verified by orchestrator (Claude Code) by re-running typecheck (clean), npm test (78 passed), test:prop (12 passed), lint. Kiro wrote all code in this step.

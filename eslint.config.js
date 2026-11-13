@@ -1,0 +1,186 @@
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
+
+// Import restrictions mirror DESIGN.md section 2 and .kiro/steering/tech.md.
+const NOT_ALLOWED = (allowedRegexBody, message) => ({
+  patterns: [{ regex: `^(?!${allowedRegexBody})`, message }],
+});
+
+const PURITY_PROPERTIES = [
+  { object: 'Date', property: 'now', message: 'Pure code: use the injected clock/tick.' },
+  { object: 'Math', property: 'random', message: 'Pure code: use the seeded Rng.' },
+  { object: 'crypto', property: 'randomUUID', message: 'Pure code: use the seeded Rng.' },
+  { object: 'performance', property: 'now', message: 'Pure code: use the injected clock/tick.' },
+];
+const PURITY_GLOBALS = [
+  'window',
+  'document',
+  'navigator',
+  'localStorage',
+  'sessionStorage',
+  'process',
+  'Buffer',
+  'require',
+  '__dirname',
+  '__filename',
+  'fetch',
+  'setTimeout',
+  'setInterval',
+  'performance',
+  'crypto',
+].map((name) => ({ name, message: 'Pure code: no DOM, Node or I/O APIs.' }));
+const PURITY_SYNTAX = [
+  {
+    selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+    message: 'Pure code: new Date() reads the clock; use the injected clock/tick.',
+  },
+];
+
+const pureRules = {
+  'no-restricted-properties': ['error', ...PURITY_PROPERTIES],
+  'no-restricted-globals': ['error', ...PURITY_GLOBALS],
+  'no-restricted-syntax': ['error', ...PURITY_SYNTAX],
+};
+
+const TESTS = ['**/*.test.ts', '**/*.test.tsx', '**/test/**/*.ts'];
+
+export default tseslint.config(
+  { ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**', '.kiro/**'] },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/ban-ts-comment': [
+        'error',
+        { 'ts-expect-error': 'allow-with-description' },
+      ],
+    },
+  },
+
+  // leash/core: imports only zod (plus its own relative files); pure.
+  {
+    files: ['packages/leash/src/core/**/*.ts'],
+    rules: {
+      ...pureRules,
+      'no-restricted-imports': [
+        'error',
+        NOT_ALLOWED('zod$|\\./|\\.\\./(?!llm|pbt|mcp)', 'leash/core may import only zod.'),
+      ],
+    },
+  },
+  // leash/llm: core only (+ zod for boundary parsing); no Node-only APIs.
+  {
+    files: ['packages/leash/src/llm/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        NOT_ALLOWED('zod$|\\./|\\.\\./core(/|$)', 'leash/llm may import only core (and zod).'),
+      ],
+      'no-restricted-globals': [
+        'error',
+        ...['process', 'Buffer', 'require', '__dirname', '__filename'].map((name) => ({
+          name,
+          message: 'leash/llm runs in browser and Worker: no Node APIs.',
+        })),
+      ],
+    },
+  },
+  // leash/pbt: core + fast-check, tests only.
+  {
+    files: ['packages/leash/src/pbt/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        NOT_ALLOWED(
+          'zod$|fast-check$|\\./|\\.\\./core(/|$)',
+          'leash/pbt may import only core and fast-check.',
+        ),
+      ],
+    },
+  },
+  // leash/mcp: core + MCP SDK (Node only).
+  {
+    files: ['packages/leash/src/mcp/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        NOT_ALLOWED(
+          'zod$|@modelcontextprotocol/sdk(/|$)|node:|\\./|\\.\\./core(/|$)',
+          'leash/mcp may import only core and the MCP SDK.',
+        ),
+      ],
+    },
+  },
+
+  // apps/*/src/domain: leash (core) + zod only; pure; never web, never the other app.
+  {
+    files: ['apps/*/src/domain/**/*.ts'],
+    rules: {
+      ...pureRules,
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(?!leash$|zod$|\\./|\\.\\./)',
+              message: 'domain may import only leash (core), zod and its own files.',
+            },
+            { regex: '(^|/)web(/|$)', message: 'domain never imports web.' },
+            { regex: '(^|/)(igor|cloud-crypt)(/|$)', message: 'Apps never import each other.' },
+          ],
+        },
+      ],
+    },
+  },
+  // apps/*/src/web: own domain, leash/llm; never leash/mcp or leash/pbt; never the other app.
+  {
+    files: ['apps/*/src/web/**/*.ts', 'apps/*/src/web/**/*.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^leash/(mcp|pbt)(/|$)',
+              message: 'web must not import leash/mcp or leash/pbt.',
+            },
+            { regex: '^node:', message: 'web must not use Node APIs.' },
+            { regex: '(^|/)(igor|cloud-crypt)(/|$)', message: 'Apps never import each other.' },
+          ],
+        },
+      ],
+    },
+  },
+  // deploy/proxy: leash/llm only from the skeleton.
+  {
+    files: ['deploy/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^leash($|/(?!llm$))',
+              message: 'deploy/proxy imports leash/llm only.',
+            },
+            { regex: '(^|/)(apps|igor|cloud-crypt)(/|$)', message: 'deploy never imports apps.' },
+          ],
+        },
+      ],
+    },
+  },
+
+  // Tests may use vitest, fast-check and Node.
+  {
+    files: TESTS,
+    rules: {
+      'no-restricted-imports': 'off',
+      'no-restricted-globals': 'off',
+      'no-restricted-properties': 'off',
+      'no-restricted-syntax': 'off',
+    },
+  },
+  // Scripts and configs are plain Node.
+  { files: ['scripts/**', '*.config.*'], languageOptions: { globals: { process: 'readonly' } } },
+);
