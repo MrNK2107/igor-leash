@@ -1,0 +1,14 @@
+{
+  "enabled": false,
+  "name": "Skeleton freeze reminder",
+  "description": "After tag leash-v1, edits to packages/leash/src must be recorded as a Finding in LOG.md. Enable after the Nov 22 checkpoint tag. Asks the agent only; changes nothing by itself.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["packages/leash/src/**/*.ts"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "packages/leash/src changed. If tag leash-v1 exists, check that LOG.md has a new `Finding:` line explaining why the app needed a skeleton change; if not, add it with today's date and a one-line reason, then run `node scripts/check-leash-frozen.mjs`."
+  }
+}

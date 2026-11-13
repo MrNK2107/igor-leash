@@ -1,0 +1,17 @@
+{
+  "enabled": false,
+  "name": "Regenerate MCP tool docs",
+  "description": "When the MCP server code changes, regenerate docs/mcp-tools.md. Enable after leash-mcp task 6. Writes only docs/mcp-tools.md.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [
+      "packages/leash/src/mcp/**/*.ts",
+      "apps/*/src/mcp-server.ts"
+    ]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "npm run docs:mcp"
+  }
+}

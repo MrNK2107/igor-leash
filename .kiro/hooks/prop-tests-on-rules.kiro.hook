@@ -1,0 +1,18 @@
+{
+  "enabled": false,
+  "name": "Property tests on rule or skeleton change",
+  "description": "When files under packages/leash or any rules/ folder change, run the property tests. Enable once npm workspaces exist (task 1 of leash-core). Read-only: runs tests only.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [
+      "packages/leash/src/**/*.ts",
+      "apps/*/src/domain/rules/**/*.ts",
+      "apps/*/src/domain/**/*.prop.test.ts"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A skeleton or safety-rule file changed. Run `npm run test:prop`. If a property test fails, show the shrunk counterexample and fix the implementation or the generator. Never weaken a rule to make a test pass (see .kiro/steering/safety-rules.md); if the rule looks wrong, stop and ask the user. If packages/leash/src changed after tag leash-v1, remind the user to add a `Finding:` line to LOG.md."
+  }
+}
