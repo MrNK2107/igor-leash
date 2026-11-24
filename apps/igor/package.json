@@ -1,0 +1,17 @@
+{
+  "name": "igor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "IGOR: simulated warehouse robots whose plans pass through the Leash verifier.",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "leash": "0.1.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2"
+  }
+}
