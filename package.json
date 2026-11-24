@@ -17,7 +17,9 @@
     "test:prop": "vitest run prop.test",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "docs:mcp": "node scripts/gen-mcp-docs.mjs",
+    "docs:mcp:check": "node scripts/gen-mcp-docs.mjs --check"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

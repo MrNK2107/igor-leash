@@ -220,5 +220,8 @@ export default tseslint.config(
     },
   },
   // Scripts and configs are plain Node.
-  { files: ['scripts/**', '*.config.*'], languageOptions: { globals: { process: 'readonly' } } },
+  {
+    files: ['scripts/**', '*.config.*'],
+    languageOptions: { globals: { process: 'readonly', URL: 'readonly' } },
+  },
 );

@@ -1,7 +1,7 @@
 {
-  "enabled": false,
+  "enabled": true,
   "name": "Regenerate MCP tool docs",
-  "description": "When the MCP server code changes, regenerate docs/mcp-tools.md. Enable after leash-mcp task 6. Writes only docs/mcp-tools.md.",
+  "description": "When the MCP server code changes, regenerate docs/mcp-tools.md. Enabled after leash-mcp task 6 (npm run docs:mcp works). Writes only docs/mcp-tools.md.",
   "version": "1",
   "when": {
     "type": "fileEdited",

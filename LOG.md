@@ -47,3 +47,7 @@ Running notes for the Kiro write-up: what worked, what broke, spec vs vibe examp
 - Finding: scripted matching requires every token of a phrase to be in the input (so "robot 1" never matches "robot 2") and at least half of the input's tokens to belong to the phrase; ties go to the tighter match, then script order. `withFallback` also degrades on a `bad_output` adapter error; `planFromText` returns `bad_output` after its one repair, and falling back for that case is the app's call.
 
 - D2 verified by orchestrator (Claude Code) by re-running typecheck (clean), lint (clean), npm test (197 passed), test:prop (24 passed) and a secret scan (none). Kiro wrote all code in this step.
+
+## 2026-11-24 (orchestrator: D3 leash-mcp)
+- Kiro build agent had finished `leash-mcp` tasks 1-7 on 2026-11-13 but the step was never verified or committed. Work resumed 2026-11-24.
+- D3 verified by orchestrator (Claude Code) by re-running typecheck (clean), lint (clean), npm test (240 passed, 28 files), `docs:mcp:check` (in sync), prettier (4 files reformatted) and a secret scan (none). Kiro wrote all code in this step.
