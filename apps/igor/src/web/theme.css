@@ -1,0 +1,654 @@
+/* graveyard-shift theme (see .kiro/steering/ui-theme.md). Spooky, but legible first. */
+:root {
+  --bg: #0b0d14;
+  --bg-2: #141826;
+  --panel: #141826;
+  --panel-2: #1a1f2e;
+  --line: #2f3752;
+  --floor: #1a1f2e;
+  --grid: #232a3d;
+  --shelf: #2b2f3f;
+  --lantern: #ffb454;
+  --trail: #8be9fd;
+  --nogo: #ff4d4d;
+  --human: #4d9fff;
+  --slow: #ffcc33;
+  --text: #e6e6ef;
+  --muted: #a9aec6;
+  --approved: #7bd88f;
+  --rejected: #ff6b6b;
+  --focus: #8be9fd;
+  --mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, 'Liberation Mono', monospace;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+h1,
+h2,
+p,
+ul,
+ol {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+.mono {
+  font-family: var(--mono);
+}
+.muted {
+  color: var(--muted);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -60px;
+  z-index: 50;
+  background: var(--bg-2);
+  color: var(--text);
+  padding: 8px 12px;
+  border: 1px solid var(--focus);
+  border-radius: 6px;
+}
+.skip-link:focus {
+  top: 8px;
+}
+
+/* ---------- layout ---------- */
+.app {
+  display: grid;
+  height: 100dvh;
+  grid-template-columns: minmax(0, 1fr) 390px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'header header'
+    'stage side'
+    'dock side';
+  background: radial-gradient(1200px 700px at 40% 30%, #141826 0%, #0b0d14 70%);
+}
+
+.header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(#10131e, #0b0d14);
+  flex-wrap: wrap;
+}
+
+.logo {
+  font-family: 'Creepster', 'Chiller', 'Impact', fantasy;
+  font-weight: 400;
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  color: var(--lantern);
+  text-shadow:
+    0 0 12px rgba(255, 180, 84, 0.55),
+    0 0 32px rgba(255, 180, 84, 0.25);
+  margin: 0;
+}
+
+.tagline {
+  flex: 1 1 280px;
+  color: var(--text);
+  max-width: 62ch;
+}
+
+.back-link {
+  color: var(--focus);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.back-link:hover {
+  color: #fff;
+}
+
+.mode {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.badge {
+  display: inline-flex;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.badge-demo {
+  color: var(--lantern);
+  border-color: var(--lantern);
+}
+.badge-live {
+  color: var(--approved);
+  border-color: var(--approved);
+}
+.mode-detail {
+  color: var(--muted);
+  font-size: 12.5px;
+  max-width: 34ch;
+}
+
+.stage-area {
+  grid-area: stage;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+}
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(900px 520px at 50% 45%, #171c2c 0%, #0b0d14 75%);
+}
+.stage canvas {
+  display: block;
+}
+.stage::after {
+  /* soft vignette: fog at the edges of the room */
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(11, 13, 20, 0.75) 100%);
+}
+.scene-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.stage-controls {
+  position: absolute;
+  z-index: 5;
+  left: 12px;
+  right: 12px;
+  top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.control-group {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(11, 13, 20, 0.82);
+  backdrop-filter: blur(4px);
+  pointer-events: auto;
+}
+.tick-readout {
+  color: var(--text);
+  font-size: 13px;
+  padding: 0 6px;
+  min-width: 9ch;
+}
+
+.legend {
+  position: absolute;
+  z-index: 5;
+  left: 12px;
+  bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(11, 13, 20, 0.82);
+  font-size: 12.5px;
+}
+.swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+.swatch-nogo {
+  background: var(--nogo);
+}
+.swatch-human {
+  background: var(--human);
+}
+.swatch-slow {
+  background: var(--slow);
+}
+
+/* ---------- side panels ---------- */
+.side {
+  grid-area: side;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-left: 1px solid var(--line);
+  background: linear-gradient(#0e111b, #0b0d14);
+}
+.panel {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.panel-title {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.verdict-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-width: 2px;
+}
+.verdict-title {
+  font-family: var(--mono);
+  font-size: 26px;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+}
+.verdict-approved {
+  color: var(--approved);
+}
+.verdict-rejected {
+  color: var(--rejected);
+}
+.verdict-neutral {
+  color: var(--text);
+}
+.verdict-command {
+  color: var(--muted);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+.verdict-frozen {
+  font-weight: 600;
+}
+.violations {
+  display: grid;
+  gap: 6px;
+}
+.violations li {
+  padding: 8px 10px;
+  border-left: 4px solid var(--rejected);
+  background: rgba(255, 107, 107, 0.09);
+  border-radius: 4px;
+}
+.rule-tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-weight: 700;
+  padding: 0 6px;
+  margin-right: 4px;
+  border: 1px solid var(--rejected);
+  color: var(--rejected);
+  border-radius: 4px;
+}
+.plan-steps {
+  list-style: decimal inside;
+  color: var(--text);
+  font-size: 13.5px;
+}
+.rule-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.rule {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+.rule-pass {
+  color: var(--approved);
+  border-color: rgba(123, 216, 143, 0.5);
+}
+.rule-fail {
+  color: var(--rejected);
+  border-color: var(--rejected);
+  background: rgba(255, 107, 107, 0.12);
+  font-weight: 700;
+}
+.rule-id {
+  margin-right: 4px;
+}
+
+.telemetry-line {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.telemetry-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.telemetry-table th,
+.telemetry-table td {
+  text-align: left;
+  padding: 3px 6px 3px 0;
+  font-weight: 400;
+}
+.telemetry-table thead th {
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.telemetry-table .low {
+  color: var(--slow);
+}
+
+.history-list {
+  display: grid;
+  gap: 4px;
+  max-height: 240px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.history-item {
+  min-width: 0;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  text-align: left;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.history-item:hover {
+  border-color: var(--line);
+}
+.history-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.status {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.status-approved {
+  color: var(--approved);
+}
+.status-rejected {
+  color: var(--rejected);
+}
+.status-no-plan {
+  color: var(--muted);
+}
+
+/* ---------- dock ---------- */
+.dock {
+  grid-area: dock;
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px 14px;
+  border-top: 1px solid var(--line);
+  background: linear-gradient(#0e111b, #090b11);
+}
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 12px;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+.chip:hover:not(:disabled) {
+  border-color: var(--lantern);
+  box-shadow: 0 0 12px rgba(255, 180, 84, 0.35);
+}
+.chip:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.command-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #0b0d14;
+}
+.command-bar:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+.prompt {
+  font-family: var(--mono);
+  color: var(--lantern);
+  font-size: 18px;
+}
+.command-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  padding: 8px 0;
+}
+.command-input:focus-visible {
+  outline: none;
+}
+.command-input::placeholder {
+  color: #9298b3;
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) {
+  border-color: var(--lantern);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.btn[aria-pressed='true'],
+.btn[aria-checked='true'] {
+  border-color: var(--lantern);
+  color: var(--lantern);
+  font-weight: 700;
+}
+.btn-primary {
+  background: #2a2112;
+  border-color: var(--lantern);
+  color: var(--lantern);
+  font-weight: 700;
+}
+.btn-small {
+  padding: 4px 9px;
+  font-size: 12.5px;
+}
+.btn-icon {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.btn-reset {
+  align-self: flex-start;
+}
+
+/* ---------- narrow screens: stage on top, verdict, then the dock stays reachable ---------- */
+@media (max-width: 959px) {
+  .app {
+    height: auto;
+    min-height: 100dvh;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    grid-template-areas: 'header' 'stage' 'side' 'dock';
+  }
+  .stage-area {
+    height: 56vh;
+    min-height: 340px;
+  }
+  .side {
+    border-left: 0;
+    overflow: visible;
+  }
+  .dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+  }
+  .logo {
+    font-size: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- in-scene labels (drei Html) ---------- */
+.scene-label {
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(11, 13, 20, 0.88);
+  border: 1px solid currentColor;
+  color: var(--text);
+  text-align: center;
+  line-height: 1.25;
+}
+.scene-label small {
+  display: block;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.scene-label-nogo {
+  color: var(--nogo);
+}
+.scene-label-human {
+  color: var(--human);
+}
+.scene-label-slow {
+  color: var(--slow);
+}
+.scene-label-place {
+  color: var(--muted);
+  font-size: 10px;
+}
+.scene-label-robot {
+  color: var(--lantern);
+  font-size: 10.5px;
+  padding: 0 5px;
+}
+.scene-label-reject {
+  color: #fff;
+  background: #b3202a;
+  border-color: var(--rejected);
+  font-size: 12px;
+  padding: 3px 9px;
+}
