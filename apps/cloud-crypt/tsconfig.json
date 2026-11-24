@@ -2,5 +2,5 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "types": [] },
   "include": ["src/**/*.ts"],
-  "exclude": ["src/mcp-server.ts", "src/mcp-factory.ts"]
+  "exclude": ["src/mcp-server.ts", "src/mcp-factory.ts", "src/web/**"]
 }

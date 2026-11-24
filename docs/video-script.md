@@ -1,0 +1,23 @@
+# Demo video script (target 2:45, hard limit 3:00)
+
+Record from the deployed site in scripted mode (no live-LLM dependency), 1440x900, captions on.
+Voice-over: conversational, first person. Every phrase below is a scripted chip, so the result is
+identical on every take.
+
+| # | Time | Screen | Voice-over |
+|---|------|--------|------------|
+| 1 | 0:00-0:10 | Landing page, two cards (IGOR, Cloud Crypt) | "LLMs are great at turning words into plans. They're also confidently wrong. So what happens when that plan moves a robot, or deletes a database?" |
+| 2 | 0:10-0:35 | IGOR. Click chip "send two robots to clear aisle 4, keep everyone out of the loading dock". Verdict APPROVED, all eight rule chips green, playback with ghost trails | "This is IGOR, a warehouse with four robots. I ask for two robots to clear aisle 4 and stay out of the loading dock. The plan is checked against eight safety rules before anything moves. All eight pass, so it runs." |
+| 3 | 0:35-1:00 | Reset. Click "send robot 2 through the loading dock to the charger". REJECTED, red ring on the dock, S1 reason | "Now a bad one: send robot 2 through the loading dock. Rejected, rule S1: robot 2 would enter a no-go zone at tick 4. And notice that nothing moved. A rejected plan never runs." |
+| 4 | 1:00-1:30 | Kiro IDE: `.kiro/specs`, a rule file + its `*.prop.test.ts`, hook firing property tests on save; then Kiro chat calling the project's MCP `verify_plan` tool | "Every rule has a property test with fast-check: thousands of random worlds, checked against an independent oracle. A Kiro hook runs them every time a rule changes. And Leash ships its own MCP server, so Kiro itself can propose and verify plans while I build." |
+| 5 | 1:30-2:05 | Cloud Crypt. Click "delete the old buckets". REJECTED C2 with two Confirm controls. Tick both, "Apply with confirmations". APPROVED, cards fade to ghosts, budget meter drops. Then "scale up prod web": REJECTED C1 | "Same skeleton, completely different world: a simulated cloud. Deleting the old buckets needs my confirmation, and only I can give it, never the LLM. I confirm, it re-checks the exact same plan, and the buckets are gone. Touching production? Rejected, every time." |
+| 6 | 2:05-2:35 | Diagram: text -> LLM -> Plan (names only) -> schema -> compile -> simulate -> rules -> approved/rejected. Then `git diff leash-v1 -- packages/leash/src` showing empty | "That's Leash: a small TypeScript skeleton. The LLM only ever names things from a catalog, never coordinates. Everything is simulated and checked first. Both apps were built on it, and the skeleton didn't change for the second one. Specs, steering, hooks and MCP all came from Kiro." |
+| 7 | 2:35-2:45 | Back to IGOR rejection shot, URL on screen | "Rejecting is always fine. Approving something unsafe never is. Try it at the link below." |
+
+End card: live URL, repo URL, "Voice: ElevenLabs".
+
+## Shot checklist
+- [ ] Browser zoom 100%, no bookmarks bar, dark OS theme.
+- [ ] Reset both apps between takes.
+- [ ] Kiro shots: specs folder, `safety-rules.md` steering, `prop-tests-on-rules` hook output, MCP `verify_plan` call.
+- [ ] Upload public on YouTube; paste link into Devpost and README.

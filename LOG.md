@@ -105,3 +105,8 @@ Running notes for the Kiro write-up: what worked, what broke, spec vs vibe examp
 - Not verified: 30+ fps with 4 robots on a real GPU (only software WebGL was available, so no meaningful number); task 8's fps line is therefore open. Not tested on a phone-sized viewport by eye (CSS only).
 - D5 (IGOR web UI) verified by orchestrator (Claude Code): typecheck clean, lint clean, npm test 578 passed (68 files), `npm run build -w apps/igor` green (three.js chunk lazy-loaded), skeleton unchanged vs `leash-v1`, secret scan none; reviewed Kiro's headless screenshots (`docs/igor-*.png`): rejection ring + S1 tag + plain-English verdict, approved playback with ghost trails. Polish noted for D9: header shows the "Live AI is not set up" reason twice. Added `.gitattributes` (LF) after a merge checked files out as CRLF and tripped prettier. Kiro wrote all app code in this step.
 - 2026-11-24: one unidentified test timed out once under machine load (passed 4 reruns); local `testTimeout` raised to 20 s, CI keeps 5 s.
+
+## 2026-11-24 (orchestrator: paused)
+- Paused on user request. Done: D1-D5 + D6 (Cloud Crypt domain). Cloud Crypt web UI (D7) was stopped at task 1: only the Vite shell/config is in place (WIP commit), no UI code yet.
+- Orchestrator wrote `docs/video-script.md` (2:45 draft, scripted chips only).
+- Next: resume `cloud-crypt-web-ui` from task 1 (prompt: same brief + memory limits + screenshot script), then `deploy-and-demo-mode`, polish pass (IGOR header shows the live-AI reason twice), README/ABOUT.md, video.
