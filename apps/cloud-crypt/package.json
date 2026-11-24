@@ -1,0 +1,17 @@
+{
+  "name": "cloud-crypt",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloud Crypt: a simulated cloud operator built on the Leash skeleton.",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "leash": "0.1.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2"
+  }
+}
