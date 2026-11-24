@@ -12,5 +12,6 @@ export default defineConfig({
     exclude: ['**/node_modules/**', '**/dist/**'],
     // Keep memory low on a shared dev machine; CI can raise this.
     maxWorkers: process.env.CI ? undefined : 2,
+    testTimeout: process.env.CI ? 5_000 : 20_000,
   },
 });
