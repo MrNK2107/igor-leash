@@ -124,4 +124,4 @@ A rejected plan is not an error: `verify_plan` returns `{"status": "rejected", "
 
 Registered in Kiro through `.kiro/settings/mcp.json` (see the leash README, section "MCP").
 
-No app entry files exist yet (`apps/<app>/src/mcp-server.ts`).
+- `apps/cloud-crypt/src/mcp-server.ts`
