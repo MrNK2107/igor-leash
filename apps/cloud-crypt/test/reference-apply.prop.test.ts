@@ -1,4 +1,3 @@
-import { createRng } from 'leash';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { apply, compile, monthlyCost, resourceId, seedWorld } from '../src/domain/index';
@@ -84,7 +83,7 @@ describe('reference simulator agrees with apply (rule-audit concern 9)', () => {
     let compiled = 0;
     for (const script of cloudCryptScripts) {
       const world = seedWorld();
-      const r = compile(script.plan, world, { rng: createRng(1), grants: new Set() });
+      const r = compile(script.plan, world);
       if (!r.ok) continue;
       compiled++;
       compareRun(world, r.value, total);
