@@ -229,7 +229,7 @@ Done (all verified and committed on `main`, 15 commits from b8824a6):
 - Docs: README (judge-facing), ABOUT.md (Skeleton Crew story), IDEA.md marked superseded, `docs/submission-checklist.md`, video script.
 - Numbers: vitest 766 passed + 3 expected-fail known-gap markers (81 files); property tests 78; skeleton source unchanged since `leash-v1`.
 
-Draft video (outside the repo): `Desktop/projects/kiroween-video/out/leash-draft.mp4`, 114 s: ElevenLabs "Chris" voice-over (checked by speech-to-text), app footage recorded from `dist/site`, an animated "Built with Kiro" scene from real data, cards. Rebuild steps in that folder's README. About 1,000 ElevenLabs characters left.
+Draft video (outside the repo): `Desktop/projects/kiroween-video/out/leash-draft.mp4`, 128 s (includes a rule-audit segment): ElevenLabs "Chris" voice-over (checked by speech-to-text), app footage recorded from `dist/site`, an animated "Built with Kiro" scene from real data, cards. Rebuild steps in that folder's README. About 1,000 ElevenLabs characters left.
 
 Decisions for the owner:
 1. Branch `proposal/strict-s2-s3-s6` (rebased on main, 775 tests green, NOT merged): S2 also checks cells passed through, S3 catches crossing paths, S6 rejects plans that end inside a human zone. Side effect: S2 now also rejects follow-the-leader (stepping into a cell vacated in the same tick); demo chips keep their verdicts. Merge with `git merge --ff-only proposal/strict-s2-s3-s6`, or delete the branch to keep today's semantics (documented by the markers in `apps/igor/test/known-gaps.test.ts`).
