@@ -67,8 +67,16 @@ export function createStorageBudgetStore(storage: StorageLike, clock: Clock): St
         const now = clock.now();
         const current = readEntry(await storage.get<unknown>(key));
         const live = isLive(current, now) ? current : undefined;
+        if (by === 0) return live?.v ?? 0; // a read never writes
+        const value = (live?.v ?? 0) + by;
+        if (live !== undefined && value === 0) {
+          // Rolled back to nothing (a refused request's per-IP counters): the key is
+          // indistinguishable from an absent one, so drop it instead of keeping a row.
+          await storage.delete([key]);
+          return 0;
+        }
         const entry: Entry = {
-          v: (live?.v ?? 0) + by,
+          v: value,
           exp: live !== undefined ? live.exp : ttlSec > 0 ? now + ttlSec * 1000 : 0,
         };
         await storage.put(key, entry);
@@ -77,28 +85,40 @@ export function createStorageBudgetStore(storage: StorageLike, clock: Clock): St
       });
     },
 
-    sweep() {
-      return enqueue(async () => {
-        const now = clock.now();
-        let startAfter: string | undefined;
-        let canStillExpire = false;
-        for (;;) {
-          const page = await storage.list<unknown>(
-            startAfter === undefined ? { limit: SWEEP_PAGE } : { limit: SWEEP_PAGE, startAfter },
+    async sweep() {
+      // One queue job per page, so adds interleave between pages instead of waiting for a full scan.
+      let startAfter: string | undefined;
+      let canStillExpire = false;
+      for (;;) {
+        const after = startAfter;
+        const page = await enqueue(async () => {
+          const now = clock.now();
+          const listed = await storage.list<unknown>(
+            after === undefined ? { limit: SWEEP_PAGE } : { limit: SWEEP_PAGE, startAfter: after },
           );
-          if (page.size === 0) break;
           const expired: string[] = [];
-          for (const [key, raw] of page) {
+          let expiring = false;
+          let last: string | undefined;
+          for (const [key, raw] of listed) {
+            last = key;
             const entry = readEntry(raw);
-            if (entry === undefined || !isLive(entry, now)) expired.push(key);
-            else if (entry.exp !== 0) canStillExpire = true;
-            startAfter = key;
+            if (entry !== undefined && isLive(entry, now)) {
+              expiring ||= entry.exp !== 0;
+              continue;
+            }
+            // Re-read right before deleting: the listing may be older than the last add.
+            const fresh = readEntry(await storage.get<unknown>(key));
+            if (fresh === undefined || !isLive(fresh, clock.now())) expired.push(key);
+            else expiring ||= fresh.exp !== 0;
           }
           if (expired.length > 0) await storage.delete(expired);
-          if (page.size < SWEEP_PAGE) break;
-        }
-        return canStillExpire;
-      });
+          return { size: listed.size, last, expiring };
+        });
+        canStillExpire ||= page.expiring;
+        if (page.size < SWEEP_PAGE || page.last === undefined) break;
+        startAfter = page.last;
+      }
+      return canStillExpire;
     },
   };
 }

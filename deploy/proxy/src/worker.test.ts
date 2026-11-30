@@ -1,4 +1,10 @@
-import { buildPrompt, buildSystemPrompt, memoryStore, type BudgetStore } from 'leash/llm';
+import {
+  buildPrompt,
+  buildRepairPrompt,
+  buildSystemPrompt,
+  memoryStore,
+  type BudgetStore,
+} from 'leash/llm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeClock, fakeProvider, type FakeProvider } from '../test/fakes';
 import { catalog as cloudCatalog } from '../../../apps/cloud-crypt/src/domain/catalog';
@@ -228,7 +234,11 @@ describe('POST /plan', () => {
 
   it('accepts a repair retry: 280 typed characters plus the repair suffix', async () => {
     const { call, provider } = setup();
-    const user = `${'x'.repeat(280)}\n\n[repair] Your previous reply was rejected: ${'p'.repeat(600)}`;
+    const user = buildRepairPrompt(
+      igorCatalog(initialWorld(1)),
+      'x'.repeat(280),
+      'p'.repeat(600),
+    ).user;
     expect((await call(planRequest({ ...planBody, user }))).status).toBe(200);
     expect(provider.calls).toHaveLength(1);
   });

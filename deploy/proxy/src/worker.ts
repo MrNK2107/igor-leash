@@ -15,7 +15,7 @@ import {
 import { providerAdapter } from 'leash/llm/provider';
 import { z } from 'zod';
 import { durableBudgetStore } from './budgetDO';
-import { isLeashSystemPrompt, isPlanShapedReply } from './guard';
+import { declaredVerbs, isPlanShapedReply, parseUserText } from './guard';
 
 export { BudgetDO } from './budgetDO';
 
@@ -49,6 +49,17 @@ export interface Deps {
   clock: Clock;
   /** Used for the provider call only. */
   fetchFn: FetchLike;
+  /** Isolate-level memory for `/health`. Without it every call reads the Durable Object. */
+  healthCache?: HealthCache;
+}
+
+export interface HealthCache {
+  entry:
+    { configKey: string; at: number; body: { live: boolean; remainingToday: number } } | undefined;
+}
+
+export function createHealthCache(): HealthCache {
+  return { entry: undefined };
 }
 
 // ---------- configuration ----------
@@ -88,10 +99,10 @@ const configSchema = z.object({
   MAX_SYSTEM_CHARS: intVar(8000),
 });
 
-/** Room for the repair suffix that `planFromText` appends to the user's text on a retry. */
-const REPAIR_ALLOWANCE_CHARS = 1200;
-/** The user text ends where the repair suffix begins (same marker as the skeleton's prompt). */
-const REPAIR_MARKER = '\n\n[repair]';
+/** Room for the repair suffix that `planFromText` appends to the user's text on a retry (shape checked in guard.ts). */
+export const REPAIR_ALLOWANCE_CHARS = 1200;
+/** How long one `/health` answer is reused inside an isolate, so a flood does not reach the Durable Object. */
+const HEALTH_CACHE_MS = 15_000;
 const MAX_BODY_CHARS = 32_768;
 const PROVIDER_TIMEOUT_MS = 15_000;
 const DAY_KEY_TTL_SEC = 3 * 86_400;
@@ -217,6 +228,65 @@ async function sha256Hex(text: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** Parses an IPv6 text address into 8 groups, or undefined. Handles `::` and a trailing dotted IPv4. */
+function parseIpv6(text: string): number[] | undefined {
+  let s = text.split('%')[0] ?? '';
+  const dot = s.lastIndexOf('.');
+  if (dot !== -1) {
+    const colon = s.lastIndexOf(':');
+    const v4 = parseIpv4(s.slice(colon + 1));
+    if (v4 === undefined) return undefined;
+    const hex = (a: number, b: number) => ((a << 8) | b).toString(16);
+    s = `${s.slice(0, colon + 1)}${hex(v4[0] ?? 0, v4[1] ?? 0)}:${hex(v4[2] ?? 0, v4[3] ?? 0)}`;
+  }
+  const halves = s.split('::');
+  if (halves.length > 2) return undefined;
+  const side = (part: string | undefined): string[] =>
+    part === undefined || part === '' ? [] : part.split(':');
+  const head = side(halves[0]);
+  const tail = halves.length === 2 ? side(halves[1]) : [];
+  const missing = 8 - head.length - tail.length;
+  if (halves.length === 1 ? missing !== 0 : missing < 1) return undefined;
+  const groups = [...head, ...Array<string>(halves.length === 2 ? missing : 0).fill('0'), ...tail];
+  const out: number[] = [];
+  for (const g of groups) {
+    if (!/^[0-9a-f]{1,4}$/i.test(g)) return undefined;
+    out.push(parseInt(g, 16));
+  }
+  return out.length === 8 ? out : undefined;
+}
+
+function parseIpv4(text: string): number[] | undefined {
+  const parts = text.split('.');
+  if (parts.length !== 4) return undefined;
+  const out: number[] = [];
+  for (const p of parts) {
+    if (!/^\d{1,3}$/.test(p) || Number(p) > 255) return undefined;
+    out.push(Number(p));
+  }
+  return out;
+}
+
+/**
+ * The string that identifies a client for rate limits: the full address for IPv4 (also when it
+ * arrives IPv4-mapped inside IPv6), the /64 prefix for IPv6, because one subscriber usually owns
+ * a whole /64 and can rotate through all of it. Unparseable input shares one `unknown` bucket.
+ */
+export function clientAddressKey(ip: string): string {
+  const text = ip.trim();
+  const v4 = parseIpv4(text);
+  if (v4 !== undefined) return v4.join('.');
+  const g = parseIpv6(text);
+  if (g === undefined) return 'unknown';
+  if (g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff) {
+    return [(g[6] ?? 0) >> 8, (g[6] ?? 0) & 255, (g[7] ?? 0) >> 8, (g[7] ?? 0) & 255].join('.');
+  }
+  return `${g
+    .slice(0, 4)
+    .map((x) => x.toString(16))
+    .join(':')}::/64`;
+}
+
 /** SHA-256 over address, UTC day and secret salt: unlinkable across days, never stored raw. */
 export async function hashClient(ip: string, day: string, salt: string): Promise<string> {
   return sha256Hex(`${ip}|${day}|${salt}`);
@@ -240,6 +310,10 @@ async function handlePlan(
   if (cfg === undefined) return unavailable('Live AI is not configured correctly.', origin);
   if (!isConfigured(env)) return unavailable('Live AI is switched off.', origin);
 
+  const declared = Number(request.headers.get('content-length') ?? '0');
+  if (Number.isFinite(declared) && declared > MAX_BODY_CHARS) {
+    return respond(413, { kind: 'bad_output', message: 'The request is too large.' }, origin);
+  }
   let text: string;
   try {
     text = await request.text();
@@ -271,10 +345,9 @@ async function handlePlan(
   }
   const body = parsed.data;
 
-  const marker = body.user.indexOf(REPAIR_MARKER);
-  const typed = marker === -1 ? body.user.length : marker;
+  const userText = parseUserText(body.user, cfg.maxInputChars);
   if (
-    typed > cfg.maxInputChars ||
+    (!userText.ok && userText.reason === 'too_long') ||
     body.user.length > cfg.maxInputChars + REPAIR_ALLOWANCE_CHARS ||
     body.system.length > cfg.maxSystemChars
   ) {
@@ -288,8 +361,10 @@ async function handlePlan(
     );
   }
 
-  // Open-relay guard: only Leash's own prompt shape goes upstream. Checked before any budget is spent.
-  if (!isLeashSystemPrompt(body.system)) {
+  // Open-relay guard: only Leash's own prompt shape goes upstream, and a repair retry must have
+  // the exact shape `buildRepairPrompt` writes. Checked before any budget is spent.
+  const verbs = declaredVerbs(body.system);
+  if (verbs === undefined || !userText.ok) {
     return respond(
       400,
       { kind: 'bad_input', message: 'This proxy only plans actions for the Leash demos.' },
@@ -299,7 +374,7 @@ async function handlePlan(
 
   const day = new Date(deps.clock.now()).toISOString().slice(0, 10);
   const clientId = await hashClient(
-    request.headers.get('cf-connecting-ip') ?? 'unknown',
+    clientAddressKey(request.headers.get('cf-connecting-ip') ?? 'unknown'),
     day,
     env.SALT_SECRET ?? '',
   );
@@ -331,7 +406,7 @@ async function handlePlan(
   if (!result.ok) return errorResponse(result.error, origin);
   const { text: replyText, costUsd, mode } = result.value;
   // The guard has already settled the real cost; a non-plan reply is still refused.
-  if (!isPlanShapedReply(replyText)) {
+  if (!isPlanShapedReply(replyText, verbs)) {
     return errorResponse(
       { kind: 'bad_output', message: 'The model did not return a plan.' },
       origin,
@@ -351,6 +426,17 @@ async function handleHealth(env: EnvVars, deps: Deps, origin: string | null): Pr
   if (cfg === undefined || !isConfigured(env)) {
     return respond(200, { live: false, remainingToday: 0 }, origin);
   }
+  const cacheKey = JSON.stringify(cfg);
+  const cached = deps.healthCache?.entry;
+  const nowMs = deps.clock.now();
+  if (
+    cached !== undefined &&
+    cached.configKey === cacheKey &&
+    nowMs - cached.at < HEALTH_CACHE_MS &&
+    nowMs >= cached.at
+  ) {
+    return respond(200, cached.body, origin, { 'cache-control': 'public, max-age=15' });
+  }
   let remainingMicro: number;
   try {
     const day = new Date(deps.clock.now()).toISOString().slice(0, 10);
@@ -366,18 +452,22 @@ async function handleHealth(env: EnvVars, deps: Deps, origin: string | null): Pr
   } catch {
     return respond(200, { live: false, remainingToday: 0 }, origin);
   }
+  // A full-size request: biggest system prompt, biggest typed text plus a repair suffix, biggest reply.
   const oneRequestMicro = Math.ceil(
-    worstCaseUsd(cfg.pricing, cfg.maxSystemChars + cfg.maxInputChars, cfg.maxOutputTokens) * 1e6,
+    worstCaseUsd(
+      cfg.pricing,
+      cfg.maxSystemChars + cfg.maxInputChars + REPAIR_ALLOWANCE_CHARS,
+      cfg.maxOutputTokens,
+    ) * 1e6,
   );
-  return respond(
-    200,
-    {
-      live: remainingMicro >= oneRequestMicro,
-      remainingToday: Math.floor(remainingMicro / 100) / 10_000,
-    },
-    origin,
-    { 'cache-control': 'public, max-age=15' },
-  );
+  const answer = {
+    live: remainingMicro >= oneRequestMicro,
+    remainingToday: Math.floor(remainingMicro / 100) / 10_000,
+  };
+  if (deps.healthCache !== undefined) {
+    deps.healthCache.entry = { configKey: cacheKey, at: nowMs, body: answer };
+  }
+  return respond(200, answer, origin, { 'cache-control': 'public, max-age=15' });
 }
 
 /** The whole Worker as a function of its dependencies, so tests need no runtime. */
@@ -414,6 +504,9 @@ export async function handleRequest(request: Request, env: EnvVars, deps: Deps):
 const providerFetch: FetchLike = (url, init) =>
   fetch(url, { ...init, signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS) });
 
+/** Lives as long as the isolate. */
+const isolateHealthCache = createHealthCache();
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const stub = env.BUDGET.get(env.BUDGET.idFromName('global'));
@@ -421,6 +514,7 @@ export default {
       store: durableBudgetStore({ fetch: (url, init) => stub.fetch(url, init) }),
       clock: { now: () => Date.now() },
       fetchFn: providerFetch,
+      healthCache: isolateHealthCache,
     });
   },
 };
