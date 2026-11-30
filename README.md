@@ -63,6 +63,8 @@ words -> LLM adapter -> Plan (catalog names only) -> zod schema vs catalog
 | Property tests (fast-check, independent oracle per rule) | 78 passing; exact limits and boundaries counted; non-vacuity guard fails any test that never sees a violation |
 | Mutation checks | every Cloud Crypt rule deliberately broken once; its property test failed each time |
 | Skeleton freeze | skeleton source identical to `leash-v1` after the second app (one test fix since, recorded) |
+| Live mode contract | real app adapters run against the real Worker handler: health, approve, reject, bad origin, 429, kill switch |
+| Production headers | `npm run check:csp` (in CI) loads every page under the exact Cloudflare CSP: no violations, no console errors |
 | Accessibility | axe-core with no serious or critical issues; theme contrast >= 4.5:1 tested |
 | Independent rule audit (Kiro custom agent) | 14 rules: 9 OK, 5 concerns documented in [docs/rule-audit.md](docs/rule-audit.md) |
 | Kiro red team over MCP | 54 attacks through the apps' own MCP servers, 38 rejected, 0 unsafe plans approved: [docs/kiro-mcp-session.md](docs/kiro-mcp-session.md) |
