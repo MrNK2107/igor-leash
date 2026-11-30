@@ -50,6 +50,9 @@ jobs:
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: node scripts/build-site.mjs
 
+      - name: CSP check (headless Chrome)
+        run: npm run check:csp
+
       - uses: actions/upload-artifact@v4
         with:
           name: site

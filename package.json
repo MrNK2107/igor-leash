@@ -21,7 +21,8 @@
     "docs:mcp": "node scripts/gen-mcp-docs.mjs",
     "docs:mcp:check": "node scripts/gen-mcp-docs.mjs --check",
     "build:site": "node scripts/build-site.mjs",
-    "smoke:deploy": "node scripts/smoke-deploy.mjs"
+    "smoke:deploy": "node scripts/smoke-deploy.mjs",
+    "check:csp": "node scripts/check-csp.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
