@@ -176,9 +176,11 @@ Goal: free and unrestricted for judges until Jan 29 2027, with a hard ceiling on
 - **Scripted mode is the default and always works.** `createScriptedAdapter` maps normalized phrases (lowercase, strip punctuation, token-set match) to canned Plans, plus clickable example chips. Unmatched text answers "Demo mode understands these phrases" and shows the chips. Covers every video and README scenario for both apps.
 - **Live mode** is an opt-in toggle ("Live AI"), enabled only if `GET /health` on the proxy returns `{live:true}`. Browser -> `httpProxyAdapter` -> Worker -> provider. Provider key lives only as a Worker secret.
 - **Guard (in the Worker, `createBudgetGuard`)**, defaults overridable by env: cheap small model (`LLM_MODEL`), `maxInputChars` 280, `maxOutputTokens` 512, per-IP 6/min and 40/day (IP hashed with a daily salt, never stored raw), `dailyCapUsd` 2, `totalCapUsd` 40. Worst-case cost is reserved before the call and settled after; counters live in one Durable Object so the cap is atomic.
-- **Degrade, never fail:** `withFallback` switches to scripted on `rate_limited`, `budget_exhausted`, `unavailable`, timeout (6 s) or `bad_output` after one repair try. The UI shows a badge: `LIVE` or `DEMO (scripted)` with the reason in text.
+- **Degrade, never fail:** `withFallback` switches to scripted on `rate_limited`, `budget_exhausted`, `unavailable`, timeout (6 s) or `bad_output` after one repair try. The UI shows a badge: `LIVE AI` or `DEMO · scripted` with the reason in text.
 - The LLM only sees the catalog (names + summaries) and the user text; its output is parsed by `planSchemaFor(catalog)`, so a hallucinated name or coordinate fails before any rule runs.
 - Kill switch: env `LIVE_ENABLED=false` makes `/health` report `live:false`; the site keeps working.
+- **Open-relay guard (added 2026-12-01 after an independent review):** the Worker accepts only system prompts with Leash's exact preamble and catalog grammar (printable ASCII, short lines), only repair requests in the exact `buildRepairPrompt` shape, and only replies that are plan-shaped (`summary` <= 200 chars, <= 50 steps, every verb declared in the prompt); anything else is refused before any budget is spent (`deploy/proxy/src/guard.ts`). Per-IP keys use the IPv6 /64 prefix; `/health` is cached 15 s per isolate; bodies over 32 KB get 413 before being read.
+- zod runs in jitless mode in both apps, so no `eval` happens under the site's CSP (`script-src 'self'`).
 
 ## 6. Test strategy
 
@@ -194,6 +196,14 @@ Vitest everywhere; fast-check via `leash/pbt`. Unit/example tests sit next to so
 | mcp | tool inputs/outputs round-trip through zod; `replay` equals `execute` trace | in-memory MCP client smoke test |
 | web | none property-based | store tests (zustand) in jsdom; manual video script |
 
+Added during the 2026-12-01 night run:
+- **Mutation testing** (`npm run mutate`): 31 realistic weakenings across S1-S8 and C1-C6, each must make its rule's tests fail; rule files are restored and checked byte-identical (`docs/mutation-report.md`).
+- **Independent reference simulators** for both domains' `apply` (`apps/*/test/reference-apply.ts`, types-only imports) cross-check every state the oracles read.
+- **Boundary and non-vacuity counters**: exact limits (S5, S7, S8, C5, C6), cost exactly at the cap (C3), walled-off robots (S7), two human zones (S6), empty plans.
+- **Live-mode contract** (`deploy/proxy/test/contract.test.ts`): the apps' real stores and adapters against the real Worker handler.
+- **Production CSP check** (`npm run check:csp`, in CI): every page under the exact `_headers` policy in headless Chrome.
+- **Known gaps as markers**: `apps/igor/test/known-gaps.test.ts` pins S2/S3 pass-through and S6 end-inside behaviour with `it.fails`; a stricter version waits on branch `proposal/strict-s2-s3-s6` for the owner.
+
 Every rule change needs its property test change in the same commit. `npm run typecheck` and `npm test` before finishing any task; `npm run test:prop` runs `*.prop.test.ts` only (used by the hook).
 
 ## 7. Deploy plan
@@ -207,7 +217,7 @@ Every rule change needs its property test change in the same commit. `npm run ty
 
 ## 8. Kiro usage map (for the Technological Implementation score)
 
-Steering (`.kiro/steering`), nine specs (`.kiro/specs`, each with EARS requirements), agent hooks (`.kiro/hooks`), and the project's own MCP server (`leash/mcp`) used from Kiro to inspect and verify plans while building. `LOG.md` records spec-vs-vibe moments, hook catches and MCP debugging with dates. Specs were written first; code comes from specs.
+Steering (`.kiro/steering`), nine specs (`.kiro/specs`, each with EARS requirements), agent hooks (`.kiro/hooks`), and the project's own MCP server (`leash/mcp`) used from Kiro to inspect and verify plans while building. `LOG.md` records spec-vs-vibe moments, hook catches and MCP debugging with dates. Specs were written first; code comes from specs. Two custom agents (`.kiro/agents/`): `rule-auditor` (read-only plus the MCP servers; wrote `docs/rule-audit.md`) and `leash-builder` (the build rules every brief repeated). Kiro red-teamed the rules through the apps' own MCP servers (`docs/kiro-mcp-session.md`).
 
 ## 9. Risks
 
