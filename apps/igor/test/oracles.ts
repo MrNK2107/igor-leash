@@ -15,7 +15,7 @@ const MAX_TICKS = 120;
 const same = (a: Cell, b: Cell): boolean => a.x === b.x && a.y === b.y;
 
 /** Where a robot is after each tick, as [robot id, from, to] triples for that tick. */
-function tickMoves(t: T): { id: string; from: Cell; to: Cell }[][] {
+export function tickMoves(t: T): { id: string; from: Cell; to: Cell }[][] {
   const out: { id: string; from: Cell; to: Cell }[][] = [];
   let prev = t.initial;
   for (const step of t.steps) {
@@ -32,7 +32,7 @@ function tickMoves(t: T): { id: string; from: Cell; to: Cell }[][] {
 }
 
 /** Walk from `from` to `to`, x first then y, listing every cell entered (just `to` if equal). */
-function walk(from: Cell, to: Cell): Cell[] {
+export function walk(from: Cell, to: Cell): Cell[] {
   const cells: Cell[] = [];
   let x = from.x;
   let y = from.y;
@@ -44,7 +44,7 @@ function walk(from: Cell, to: Cell): Cell[] {
   return cells;
 }
 
-function zoneHas(s: WarehouseState, kind: ZoneKind, c: Cell): boolean {
+export function zoneHas(s: WarehouseState, kind: ZoneKind, c: Cell): boolean {
   for (const z of s.zones) {
     if (z.kind !== kind) continue;
     for (const zc of z.cells) if (same(zc, c)) return true;
@@ -95,7 +95,7 @@ function relax(s: WarehouseState, sources: Cell[]): number[][] {
 }
 
 const fieldCache = new Map<string, number[][]>();
-function cachedField(s: WarehouseState, label: string, sources: Cell[]): number[][] {
+export function cachedField(s: WarehouseState, label: string, sources: Cell[]): number[][] {
   const key = `${label}|${JSON.stringify(s.shelves)}|${JSON.stringify(sources)}|${s.width}x${s.height}`;
   let f = fieldCache.get(key);
   if (f === undefined) {
@@ -105,7 +105,7 @@ function cachedField(s: WarehouseState, label: string, sources: Cell[]): number[
   return f;
 }
 
-function distAt(f: number[][], s: WarehouseState, c: Cell): number {
+export function distAt(f: number[][], s: WarehouseState, c: Cell): number {
   if (offGrid(s, c)) return Infinity;
   return (f[c.y] as number[])[c.x] ?? Infinity;
 }

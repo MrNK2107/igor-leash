@@ -1,5 +1,5 @@
 import { assertRuleHolds } from 'leash/pbt';
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { arbCloud, arbOps } from '../../../test/arbitraries';
 import { cloudCryptDomain } from '../domain';
 import { c1 } from './c1';
@@ -21,6 +21,31 @@ describe('C1: never touch prod', () => {
       },
       numRuns: 400,
     });
+  });
+
+  it('generates safe traces too, and approves them (no prod resource touched)', () => {
+    let safe = 0;
+    let unsafe = 0;
+    // assertRuleHolds fails if C1 flags a trace the oracle calls safe, so a safe count > 0
+    // means safe traces were generated and approved.
+    assertRuleHolds(c1, {
+      domain: cloudCryptDomain,
+      states: arbCloud({ minResources: 1 }),
+      actions: (s) => arbOps(s, { minLen: 1, maxLen: 6 }),
+      violates: (t) => {
+        const bad = t.steps.some((step) =>
+          t.initial.resources.some(
+            (r) => r.kind + ':' + r.name === step.action.target && r.env === 'prod',
+          ),
+        );
+        if (bad) unsafe++;
+        else safe++;
+        return bad;
+      },
+      numRuns: 400,
+    });
+    expect(safe).toBeGreaterThan(40);
+    expect(unsafe).toBeGreaterThan(40);
   });
 
   it('also holds when snapshot and start dominate (they are not "harmless")', () => {

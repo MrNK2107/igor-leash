@@ -32,7 +32,7 @@ No sign-in, no key, no network: both apps default to a scripted mode that covers
 | Rejection | red ring at the exact cell and tick | offending resources tagged with the rule |
 | Approval | playback with ghost trails | ops applied step by step, deleted resources kept as ghosts |
 
-The skeleton was tagged `leash-v1` before Cloud Crypt was written; `git diff leash-v1 -- packages/leash/src` is still empty and CI fails if it changes without a recorded reason.
+The skeleton was tagged `leash-v1` before Cloud Crypt was written. Its source has not changed since (`git diff leash-v1 -- packages/leash/src ':!*.test.ts'` is empty); the only diff is one test whose probability bound was too tight, recorded as a `Finding:` in LOG.md. CI fails on any skeleton change without a recorded reason.
 
 ![Cloud Crypt asking for operator confirmation before deleting two buckets](docs/cloud-crypt-rejected-c2.png)
 
@@ -59,10 +59,10 @@ words -> LLM adapter -> Plan (catalog names only) -> zod schema vs catalog
 
 | Check | Result |
 |---|---|
-| Unit and component tests | 753 passing (78 files) |
-| Property tests (fast-check, independent oracle per rule) | 72 passing; non-vacuity guard fails any test that never sees a violation |
+| Unit and component tests | 766 passing (81 files), plus 3 documented known-gap markers |
+| Property tests (fast-check, independent oracle per rule) | 78 passing; exact limits and boundaries counted; non-vacuity guard fails any test that never sees a violation |
 | Mutation checks | every Cloud Crypt rule deliberately broken once; its property test failed each time |
-| Skeleton freeze | `packages/leash/src` identical to `leash-v1` after the second app |
+| Skeleton freeze | skeleton source identical to `leash-v1` after the second app (one test fix since, recorded) |
 | Accessibility | axe-core with no serious or critical issues; theme contrast >= 4.5:1 tested |
 | Independent rule audit (Kiro custom agent) | 14 rules: 9 OK, 5 concerns documented in [docs/rule-audit.md](docs/rule-audit.md) |
 | Kiro red team over MCP | 54 attacks through the apps' own MCP servers, 38 rejected, 0 unsafe plans approved: [docs/kiro-mcp-session.md](docs/kiro-mcp-session.md) |

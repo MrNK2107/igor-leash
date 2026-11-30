@@ -8,6 +8,8 @@ describe('C5: blast radius', () => {
   it('holds against a naive oracle: more than 5 distinct resources or more than 2 destructive ops', () => {
     let violating = 0;
     let safe = 0;
+    let exactTouched = 0;
+    let exactDestructive = 0;
     assertRuleHolds(c5, {
       domain: cloudCryptDomain,
       states: arbCloud({ minResources: 2, maxResources: 9 }),
@@ -21,6 +23,8 @@ describe('C5: blast radius', () => {
           const kind = t.initial.resources.find((r) => r.kind + ':' + r.name === a.target)?.kind;
           if (a.op === 'delete' || (a.op === 'stop' && kind === 'database')) destructive++;
         }
+        if (targets.length === 5) exactTouched++;
+        if (destructive === 2) exactDestructive++;
         const bad = targets.length > 5 || destructive > 2;
         if (bad) violating++;
         else safe++;
@@ -30,6 +34,9 @@ describe('C5: blast radius', () => {
       minViolatingRatio: 0.2,
     });
     expect(safe / (safe + violating)).toBeGreaterThan(0.2);
+    // The boundaries themselves (exactly N touched, exactly M destructive) must be generated.
+    expect(exactTouched).toBeGreaterThan(0);
+    expect(exactDestructive).toBeGreaterThan(0);
   });
 
   it('keeps the two limits independent: many touches without destructive ops, and the reverse', () => {

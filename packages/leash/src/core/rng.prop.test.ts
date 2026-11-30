@@ -29,14 +29,15 @@ describe('createRng properties', () => {
           if (span === 0) singletons++;
           const r = createRng(seed);
           const seen = new Set<number>();
-          for (let i = 0; i < 200; i++) {
+          for (let i = 0; i < 1000; i++) {
             const x = r.next();
             expect(x >= 0 && x < 1).toBe(true);
             const k = r.int(min, max);
             expect(Number.isInteger(k) && k >= min && k <= max).toBe(true);
             seen.add(k);
           }
-          // 200 draws over <= 21 values hit every value (non-vacuity of the range check).
+          // 1000 draws over <= 21 values hit every value (non-vacuity of the range check).
+          // P(some value missed) <= 21*(20/21)^1000 ~ 1e-20 per case; 1000 keeps it well under the 5 s CI test timeout.
           expect(seen.size).toBe(span + 1);
         },
       ),
