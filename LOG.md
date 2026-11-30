@@ -260,3 +260,10 @@ Not done: Lighthouse scores (`npx -y lighthouse` was blocked by the auto-mode pe
 - `deploy/proxy/tsconfig.json` is Worker-only again (no DOM, `src/**` only). New `tsconfig.test.json` adds DOM and `test/**`; the proxy `typecheck` script runs both. A deliberate `localStorage` in `src/worker.ts` failed typecheck (TS2304), then removed.
 - Finding: this resolves both Findings in the previous section (zod eval probe, DOM lib in the Worker tsconfig). No rule, domain or skeleton change.
 - Checks: typecheck, lint clean; vitest 82 files, 778 passed (3 expected fail); test:prop 78 passed; prettier applied. No server or Chrome started by me left running.
+
+## 2026-12-01 (Kiro leash-builder agent: mutation testing)
+
+- Added `scripts/mutate-rules.mjs` and `npm run mutate` (not in CI). 31 mutants, at least one per rule S1-S8 and C1-C6, each an exact-once find/replace on a rule file. For each: apply, run only that rule's tests (`s<N>.prop.test.ts`; `c<N>.prop.test.ts` + `rules.test.ts`) with `--maxWorkers=1`, record KILLED / SURVIVED / ERROR, restore in `finally` and on SIGINT/SIGTERM/exit. A baseline run without mutation must pass first. The script then checks `git diff --quiet -- apps/*/src/domain/rules` and exits non-zero on a dirty diff or any non-killed mutant.
+- Result: 31/31 killed, 0 survived, rule files identical to HEAD. Report in `docs/mutation-report.md`; README commands table and evidence row updated.
+- Finding: no test gap found, so no test was changed and no mutant was swapped for an easier one. Mutant C4-a (dependents deleted earlier still count as alive) is stricter than the rule, not weaker; it is kept because the task names it and the report says so. Two candidate mutants were dropped as equivalent or non-weakening before the run (S6 skipping the `sameCell` wait branch is covered by the `after < before` check; S3 dropping a swap condition only adds rejections).
+- No rule, domain or skeleton change.

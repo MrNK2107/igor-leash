@@ -22,6 +22,7 @@
     "docs:mcp:check": "node scripts/gen-mcp-docs.mjs --check",
     "build:site": "node scripts/build-site.mjs",
     "smoke:deploy": "node scripts/smoke-deploy.mjs",
+    "mutate": "node scripts/mutate-rules.mjs",
     "check:csp": "node scripts/check-csp.mjs"
   },
   "devDependencies": {
