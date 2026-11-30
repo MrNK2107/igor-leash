@@ -13,6 +13,7 @@ Everything that needs no account is done and committed. These steps need your ac
 
 ## 2. Live AI proxy + site (about 30 min): follow `deploy/proxy/README.md` "Deploy runbook"
 - [ ] Provider: separate key, **hard** monthly limit <= `TOTAL_CAP_USD` (40), usage alert at 50%.
+- [ ] Local check first: `npm run dev -w deploy/proxy`, then `curl http://127.0.0.1:8787/health` (the night run could not start workerd inside its sandbox).
 - [ ] `cd deploy/proxy && npx wrangler login`
 - [ ] `npx wrangler secret put LLM_API_KEY` and `npx wrangler secret put SALT_SECRET` (`openssl rand -hex 32`). **Both are required**; without `SALT_SECRET` client hashes use an empty salt.
 - [ ] Set `ALLOWED_ORIGINS` in `wrangler.toml` to the Pages URL, then `npx wrangler deploy`; `curl <proxy>/health` -> `{"live":true,...}`.

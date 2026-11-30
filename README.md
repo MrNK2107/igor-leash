@@ -96,8 +96,8 @@ Node 22.12 or newer.
 
 ```sh
 npm ci
-npm run dev -w apps/igor          # http://localhost:5173/igor/
-npm run dev -w apps/cloud-crypt   # http://localhost:5174/cloud-crypt/ (next free port)
+npm run dev -w apps/igor          # http://localhost:5173/
+npm run dev -w apps/cloud-crypt   # http://localhost:5174/ (next free port)
 npm run build:site                # both apps + landing page in dist/site
 ```
 
