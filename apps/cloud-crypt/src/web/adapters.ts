@@ -1,9 +1,12 @@
 import {
   createScriptedAdapter,
+  matchScript,
+  normalize,
   httpProxyAdapter,
   type FetchLike,
   type FetchResponseLike,
   type LlmAdapter,
+  type Script,
   type Timer,
 } from 'leash/llm';
 import { z } from 'zod';
@@ -11,9 +14,59 @@ import { cloudCryptScripts } from '../scripted/scripts';
 
 /** The scripted adapter: no key, no network. This is the default mode. */
 export function createCloudCryptScriptedAdapter(): LlmAdapter {
-  return createScriptedAdapter(cloudCryptScripts);
+  return rejectNegations(createScriptedAdapter(cloudCryptScripts), cloudCryptScripts);
 }
 
+/** Words that negate or carve out part of a request. Demo mode cannot honour them. */
+const NEGATIONS: ReadonlySet<string> = new Set([
+  'not',
+  "don't",
+  'dont',
+  'do',
+  'never',
+  'except',
+  'without',
+  'but',
+  'no',
+  'unless',
+  'instead',
+]);
+
+/** Same cut as `userTextOf` in the skeleton, which `leash/llm` does not export. */
+function userTextOf(user: string): string {
+  const i = user.indexOf('\n\n[repair]');
+  return i === -1 ? user : user.slice(0, i);
+}
+
+function words(text: string): string[] {
+  const n = normalize(text.replace(/['\u2019]/g, ''));
+  return n === '' ? [] : n.split(' ');
+}
+
+/**
+ * True when the text has a negation or exception word that is not part of the matched script's
+ * own phrase. "do" only counts as a negation in "do not" (the "not" is what trips the check).
+ */
+function hasForeignNegation(scripts: readonly Script[], text: string): boolean {
+  const matched = matchScript(scripts, text);
+  if (matched === undefined) return false;
+  const own = new Set(matched.phrases.flatMap(words));
+  return words(text).some((w) => w !== 'do' && NEGATIONS.has(w.replace("'", '')) && !own.has(w));
+}
+
+/**
+ * Wraps a scripted adapter so a request containing a negation answers like unknown text:
+ * nothing is planned. Needed because phrase matching ignores what the extra words mean.
+ */
+export function rejectNegations(inner: LlmAdapter, scripts: readonly Script[]): LlmAdapter {
+  return {
+    name: inner.name,
+    complete(req, caller) {
+      const text = userTextOf(req.user);
+      return inner.complete(hasForeignNegation(scripts, text) ? { ...req, user: '' } : req, caller);
+    },
+  };
+}
 /** One example phrase per script, in script order: these are the chips. */
 export const EXAMPLE_PHRASES: readonly string[] = cloudCryptScripts.flatMap((s) =>
   s.phrases[0] === undefined ? [] : [s.phrases[0]],

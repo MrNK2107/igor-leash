@@ -324,3 +324,11 @@ Scope: `deploy/proxy` only. No change in `packages/leash/src`, apps, rules or do
 - Links go to `<REPO_URL>/blob/main/<path>`; with the placeholder URL the path is plain mono text. No JS, inline CSS, existing tokens; 4 columns, 2x2 under 900px, 1 column under 480px.
 - Tests in `scripts/lib/site-parts.test.ts` (17 pass). Rebuilt site and screenshots: no horizontal overflow, mobile layout checked. The 1440x900 shot only covers the viewport above the strip.
 - No skeleton, rule or domain file changed; no Finding needed.
+
+## 2026-12-01 (Kiro leash-builder agent: domain review fixes)
+
+- IGOR `compileCharge` (planner, not a rule) now skips chargers occupied by robots outside the step and compares robot count with FREE chargers. New message names occupied chargers. Tests: `apps/igor/test/charge-occupied.test.ts` (fail before, pass after). `npx vitest run apps/igor apps/cloud-crypt/src/web --maxWorkers=1`: 352 passed, 3 expected fail (known gaps).
+- Demo mode ignored negations. Both apps wrap the scripted adapter (`rejectNegations` in `src/web/adapters.ts`): a negation or exception word (not, dont, never, except, without, but, no, unless, instead) outside the matched script's own phrases gives the normal "Demo mode understands these phrases" reply. No script phrase contains such a word. Tests: `src/web/adapters.negation.test.ts` in both apps.
+- Finding: `userTextOf` is not exported from `leash/llm` (frozen), so each app's `adapters.ts` keeps a 3-line copy that cuts at the `\n\n[repair]` marker. Owner: export `userTextOf` and `REPAIR_MARKER` from `leash/llm` so the copies can go.
+- Finding: `matchScript` in `packages/leash/src/llm/scripted.ts` accepts any input where the phrase tokens are at least half of the input, so negations pass. Fixed in the apps only; a skeleton fix (reject inputs with negation words) would cover both apps.
+- Finding: `issue()` in `packages/leash/src/core/verify.ts:23` freezes the actions array but not the action objects. Hardening suggestion for the owner: deep-freeze them. Skeleton is frozen, not changed.

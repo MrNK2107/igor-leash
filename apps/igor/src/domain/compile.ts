@@ -141,16 +141,27 @@ function compileClear(ctx: Context, s: ClearAisle): StepResult {
 
 function compileCharge(ctx: Context, s: Charge): StepResult {
   const { state } = ctx;
-  if (s.robots.length > state.chargers.length) {
+  // A robot parked on a charger blocks it (the planner can never reach that cell).
+  const moving = new Set(s.robots.map((r) => r.id));
+  const blocked = new Set<number>();
+  for (const [k, c] of state.chargers.entries()) {
+    if (state.robots.some((r) => !moving.has(r.id) && r.cell.x === c.x && r.cell.y === c.y)) {
+      blocked.add(k);
+    }
+  }
+  const free = state.chargers.length - blocked.size;
+  if (s.robots.length > free) {
     return err([
       resolveViolation(
         s.step,
-        `${s.robots.length} robots cannot charge at once: there are only ${state.chargers.length} chargers.`,
+        blocked.size === 0
+          ? `${s.robots.length} robots cannot charge at once: there are only ${state.chargers.length} chargers.`
+          : `${s.robots.length} robots cannot charge at once: ${blocked.size} of the ${state.chargers.length} chargers ${blocked.size === 1 ? 'is' : 'are'} occupied by other robots, leaving ${free} free.`,
       ),
     ]);
   }
   const grid = gridOf(state);
-  const taken = new Set<number>();
+  const taken = new Set<number>(blocked);
   const requests: RobotRequest[] = [];
   for (const r of s.robots) {
     let pick: { c: Cell; d: number; k: number } | undefined;
