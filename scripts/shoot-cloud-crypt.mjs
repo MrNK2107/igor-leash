@@ -1,0 +1,152 @@
+/* global setTimeout, fetch, WebSocket, Buffer, console */
+// Dev helper: serve apps/cloud-crypt/dist under /cloud-crypt/, drive headless Chrome over CDP,
+// save screenshots. Usage: node scripts/shoot-cloud-crypt.mjs [outDir]
+// (run `npm run build -w apps/cloud-crypt` first)
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join, normalize } from 'node:path';
+
+const root = join(process.cwd(), 'apps/cloud-crypt/dist');
+const outDir = process.argv[2] ?? 'docs';
+mkdirSync(outDir, { recursive: true });
+const CHROME = [
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+].find(existsSync);
+if (CHROME === undefined) throw new Error('No Chrome or Edge found.');
+
+const PORT = 4174;
+const DEBUG_PORT = 9334;
+const types = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+};
+const server = createServer((req, res) => {
+  const path =
+    decodeURIComponent((req.url ?? '/').split('?')[0]).replace(/^\/cloud-crypt\/?/, '') ||
+    'index.html';
+  const file = normalize(join(root, path));
+  if (!file.startsWith(root) || !existsSync(file)) {
+    res.writeHead(404).end();
+    return;
+  }
+  res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
+  res.end(readFileSync(file));
+});
+await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
+
+const chrome = spawn(
+  CHROME,
+  [
+    '--headless=new',
+    `--remote-debugging-port=${DEBUG_PORT}`,
+    '--user-data-dir=' + join(process.env.TEMP ?? '.', 'cloud-crypt-shoot-profile'),
+    '--window-size=1440,900',
+    'about:blank',
+  ],
+  { stdio: 'ignore' },
+);
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function target() {
+  for (let i = 0; i < 50; i++) {
+    try {
+      const list = await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json`)).json();
+      const page = list.find((t) => t.type === 'page');
+      if (page) return page.webSocketDebuggerUrl;
+    } catch {
+      /* not up yet */
+    }
+    await sleep(200);
+  }
+  throw new Error('Chrome did not start');
+}
+
+const ws = new WebSocket(await target());
+await new Promise((r) => (ws.onopen = r));
+let id = 0;
+const pending = new Map();
+ws.onmessage = (m) => {
+  const msg = JSON.parse(m.data);
+  if (msg.id && pending.has(msg.id)) pending.get(msg.id)(msg);
+};
+const send = (method, params = {}) =>
+  new Promise((resolve) => {
+    const n = ++id;
+    pending.set(n, resolve);
+    ws.send(JSON.stringify({ id: n, method, params }));
+  });
+const evalJs = async (expression) =>
+  (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result
+    ?.result?.value;
+const shot = async (name) => {
+  const r = await send('Page.captureScreenshot', { format: 'png' });
+  writeFileSync(join(outDir, name), Buffer.from(r.result.data, 'base64'));
+  console.log('saved', join(outDir, name));
+};
+const clickText = (selector, text) =>
+  evalJs(
+    `(() => { const b = [...document.querySelectorAll(${JSON.stringify(selector)})].find(x => x.textContent.includes(${JSON.stringify(text)})); if (!b) return 'missing'; b.click(); return 'ok'; })()`,
+  );
+const tickAll = () =>
+  evalJs(
+    `(() => { const boxes = [...document.querySelectorAll('.confirm input[type=checkbox]')]; boxes.forEach(b => { if (!b.checked) b.click(); }); return boxes.length; })()`,
+  );
+const overflow = () =>
+  evalJs(`document.documentElement.scrollWidth - document.documentElement.clientWidth`);
+
+async function viewport(width, height, mobile) {
+  await send('Emulation.setDeviceMetricsOverride', {
+    width,
+    height,
+    deviceScaleFactor: mobile ? 2 : 1,
+    mobile,
+  });
+  await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/cloud-crypt/` });
+  await sleep(1500);
+}
+
+try {
+  await send('Page.enable');
+  await send('Runtime.enable');
+
+  await viewport(1440, 900, false);
+  console.log('page text:', await evalJs(`document.body.innerText.slice(0, 80)`));
+  await shot('cloud-crypt-idle.png');
+
+  console.log(await clickText('.chip', 'delete the old buckets'));
+  await sleep(600);
+  await shot('cloud-crypt-rejected-c2.png');
+
+  console.log('confirmations ticked:', await tickAll());
+  console.log(await clickText('button', 'Apply with confirmations'));
+  await sleep(900);
+  await shot('cloud-crypt-approved.png');
+
+  console.log(await clickText('button', 'Reset'));
+  console.log(await clickText('.chip', 'scale up prod web'));
+  await sleep(600);
+  await shot('cloud-crypt-rejected-c1.png');
+
+  console.log(await clickText('button', 'Reset'));
+  console.log(await clickText('.chip', 'scale staging to 40'));
+  await sleep(600);
+  await shot('cloud-crypt-rejected-c3.png');
+  console.log('desktop horizontal overflow px:', await overflow());
+
+  await viewport(390, 844, true);
+  console.log('mobile horizontal overflow px:', await overflow());
+  await shot('cloud-crypt-mobile-idle.png');
+  console.log(await clickText('.chip', 'delete the old buckets'));
+  await sleep(900);
+  await shot('cloud-crypt-mobile.png');
+  console.log('mobile horizontal overflow px after verdict:', await overflow());
+} finally {
+  ws.close();
+  chrome.kill();
+  server.close();
+}
+process.exit(0);
