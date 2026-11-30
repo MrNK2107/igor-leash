@@ -163,3 +163,13 @@ Running notes for the Kiro write-up: what worked, what broke, spec vs vibe examp
 - Visual check (`docs/igor-mobile.png`, `docs/igor-rejected.png`): mobile floor now spans about 90% of the canvas width (was about 75%) and is taller; desktop framing is the same angle and layout with the floor about 10% larger.
 - Finding: mobile still has some empty space above and below the floor because the stage is 8:5 and the floor is wider than tall; that is a CSS stage shape, not the camera.
 - Proxy hardening + IGOR mobile framing verified by orchestrator (Claude Code), 2026-12-01 00:50: typecheck, lint, prettier clean; vitest 722 passed (75 files) and test:prop 72 passed, both with `CI=true` (5 s timeout, 1 worker); skeleton unchanged. Read `/plan`: the prompt-shape guard runs before the budget guard and the provider call. `docs/igor-mobile.png` now fills the canvas width. Note: an unset `SALT_SECRET` falls back to an empty salt (still daily-rotated); the runbook must keep it mandatory. Kiro wrote all code in this step.
+
+
+## 2026-12-01 (Kiro build agent: MCP red team)
+- Kiro attacked the rules through the project's own `igor` and `cloud-crypt` MCP servers: 54 attempts (IGOR 25, Cloud Crypt 29), 16 approved, 38 rejected, all verdicts correct. Full table in `docs/kiro-mcp-session.md`. Replayed one approved plan per server (2 steps each).
+- No unsafe plan was approved: no bug, no `it.fails` reproduction.
+- Regression tests: `apps/igor/test/mcp-redteam.test.ts` (7) and `apps/cloud-crypt/test/mcp-redteam.test.ts` (7) replay the most interesting plans through the in-memory MCP server and assert verdict and rule ids.
+- Finding: S2, S3, S4 and S5 cannot be triggered through the MCP surface, because the resolver plans safe paths itself; only their property tests cover them.
+- Finding: an exact "cap + $1" scale does not exist in the seed world (cost steps are multiples of $30); the nearest boundary pair is $9990 approved and $10020 rejected (C3).
+- Finding: first plan format was learned from schema errors (`{"ref": "<name>"}`); the `propose_plan` tool description does not show it. Skeleton is frozen, so not changed.
+- MCP red team verified by orchestrator (Claude Code), 2026-12-01 00:55: the Kiro log shows 112 real MCP tool calls (igor: get_state 1, propose_plan 36, verify_plan 18, replay 1; cloud-crypt: get_state 1, propose_plan 29, verify_plan 25, replay 1). typecheck, lint, prettier clean; vitest 736 passed (77 files, CI=true); skeleton unchanged. Orchestrator rewrote README.md (judge-facing: links, 30-second path, evidence table, repo map, Kiro usage) and ABOUT.md (Skeleton Crew story; the old one described the cut Frankenstein/ROS idea), and refreshed docs/video-script.md to the current UI. Kiro wrote all code in this step.

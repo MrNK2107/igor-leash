@@ -1,21 +1,117 @@
 # Leash
 
-Leash is a small TypeScript skeleton that puts a deterministic safety verifier between an untrusted LLM and anything that can act on the world. The model proposes a plan of named references, Leash resolves and verifies it against safety rules, and only an approved plan executes. Every rejection is a plain-English reason.
+**A deterministic safety verifier between an untrusted LLM and anything that can act on the world.**
+The model proposes a plan using only names from a catalog; Leash simulates the whole plan, checks every safety rule, and only an approved plan runs. Every rejection comes back as a plain-English reason.
 
-Two applications are built on it: `apps/igor` (3D warehouse robots, rules S1-S8) and `apps/cloud-crypt` (a simulated cloud operator, rules C1-C6).
+Kiroween 2026 · Skeleton Crew · one skeleton, two applications · MIT
 
-Architecture: [DESIGN.md](DESIGN.md). Build log: [LOG.md](LOG.md). Proxy and site deploy runbook: [deploy/proxy/README.md](deploy/proxy/README.md).
+<!-- TODO(human): replace with the deployed URLs and the YouTube link -->
+| | |
+|---|---|
+| **Live demo** | _Cloudflare Pages URL (pending deploy)_ · GitHub Pages mirror (scripted only) |
+| **Video (< 3 min)** | _YouTube link (pending)_ |
+| **Story and Kiro write-up** | [ABOUT.md](ABOUT.md) |
 
-## Commands
+![IGOR rejecting a plan that would send a robot through the loading dock](docs/igor-rejected.png)
 
-| Command                              | What it does                                                          |
-| ------------------------------------ | --------------------------------------------------------------------- |
-| `npm ci`                             | Install the pinned dependencies (Node 22)                             |
-| `npm run typecheck`                  | Type-check every workspace                                            |
-| `npm run lint` / `format:check`      | ESLint / Prettier                                                     |
-| `npm test` / `npm run test:prop`     | All tests / property tests only                                       |
-| `npm run build:site`                 | Build both apps and the landing page into `dist/site`                 |
+## Try it in 30 seconds
+
+1. Open the demo and pick **IGOR**.
+2. Click the example **"send robot 2 through the loading dock to the charger"**.
+3. The verdict is **REJECTED · S1**: a red ring marks the cell, the reason says robot 2 would enter a no-go zone at tick 4, and nothing moves.
+4. Open **Cloud Crypt**, click **"delete the old buckets"**: rejected on **C2** until you tick the two confirmations yourself, then the same plan is re-verified and applied.
+
+No sign-in, no key, no network: both apps default to a scripted mode that covers every example. Live AI turns on only when the site is built with a proxy URL.
+
+## Two apps, one unchanged skeleton
+
+| | **IGOR** (`apps/igor`) | **Cloud Crypt** (`apps/cloud-crypt`) |
+|---|---|---|
+| World | 3D warehouse, 4 robots (React Three Fiber) | 14 simulated cloud resources in prod, staging and dev |
+| Rules | **S1** no-go zones · **S2** collisions · **S3** cell swaps · **S4** shelves and grid edge · **S5** speed and slow zones · **S6** human lanes · **S7** battery reserve · **S8** bounded duration | **C1** never touch prod · **C2** destructive actions need operator confirmation · **C3** budget cap · **C4** nothing still in use is deleted · **C5** blast radius · **C6** bounded length |
+| Rejection | red ring at the exact cell and tick | offending resources tagged with the rule |
+| Approval | playback with ghost trails | ops applied step by step, deleted resources kept as ghosts |
+
+The skeleton was tagged `leash-v1` before Cloud Crypt was written; `git diff leash-v1 -- packages/leash/src` is still empty and CI fails if it changes without a recorded reason.
+
+![Cloud Crypt asking for operator confirmation before deleting two buckets](docs/cloud-crypt-rejected-c2.png)
+
+## How it works
+
+```
+words -> LLM adapter -> Plan (catalog names only) -> zod schema vs catalog
+                                                      |
+                              Domain.compile: bind names, plan actions
+                                                      |
+                              simulate -> trace -> every Rule.check
+                                                      |
+        REJECTED (violations, nothing changes)  <-----+----->  APPROVED (VerifiedPlan)
+                                                                 |
+                                                         execute(VerifiedPlan) only
+```
+
+- The LLM never emits coordinates, ids or commands, only `{"ref": "<name>"}` from the catalog.
+- The core is deterministic: seeded RNG, injected clock, no DOM or Node APIs; same seed and commands give the same result.
+- Any exception inside a rule, the compiler or the simulator becomes a rejection. Rejecting is always acceptable; approving something unsafe never is.
+- Operator confirmations (C2) exist only as clicks in the UI and are passed to `verify` as grants. The LLM has no way to produce one, and the confirmed plan is exactly the one that was reviewed.
+
+## Evidence
+
+| Check | Result |
+|---|---|
+| Unit and component tests | 736 passing (77 files) |
+| Property tests (fast-check, independent oracle per rule) | 72 passing; non-vacuity guard fails any test that never sees a violation |
+| Mutation checks | every Cloud Crypt rule deliberately broken once; its property test failed each time |
+| Skeleton freeze | `packages/leash/src` identical to `leash-v1` after the second app |
+| Accessibility | axe-core with no serious or critical issues; theme contrast >= 4.5:1 tested |
+| Kiro red team over MCP | 54 attacks through the apps' own MCP servers, 38 rejected, 0 unsafe plans approved: [docs/kiro-mcp-session.md](docs/kiro-mcp-session.md) |
+
+## Repository map
+
+```
+packages/leash/src/
+  core/   verify, execute, replay, seeded RNG, catalog -> zod schema   (imports only zod)
+  llm/    provider + scripted adapters, fallback, prompt, budget guard
+  pbt/    fast-check harness: assertRuleHolds, assertVerifyInvariants
+  mcp/    MCP server factory: get_state, propose_plan, verify_plan, replay (never executes)
+apps/igor/          domain/ (pure) · scripted/ · web/ (React + R3F) · mcp-server.ts
+apps/cloud-crypt/   domain/ (pure) · scripted/ · web/ (React)       · mcp-server.ts
+deploy/proxy/       Cloudflare Worker + Durable Object: per-IP limits, daily and total spend caps
+scripts/            build-site, smoke-deploy, check-leash-frozen, gen-mcp-docs, screenshot scripts
+.kiro/              specs (9), steering (5), hooks (4), MCP settings
+```
+
+## Built with Kiro
+
+- **Specs first.** Nine specs with EARS requirements, design and tasks in `.kiro/specs`, written before any code. Each build step implemented one spec, task by task.
+- **Steering.** Product, tech, structure, safety-rule and UI standards in `.kiro/steering`, so every agent run followed the same purity rules, rule ids and visual system.
+- **Hooks.** Typecheck on save; property tests whenever a rule or the skeleton changes; MCP docs regenerated when a server changes; a skeleton-freeze reminder.
+- **Headless Kiro build agents** wrote the code from briefs; an orchestrator verified each step (typecheck, lint, tests, property tests, build, screenshots) before committing. [LOG.md](LOG.md) has every step, its numbers and each deviation as a `Finding:`.
+- **MCP.** Each app ships its own MCP server, registered for Kiro in `.kiro/settings/mcp.json`; Kiro used it to red-team the rules.
+
+## Run locally
+
+Node 22.12 or newer.
+
+```sh
+npm ci
+npm run dev -w apps/igor          # http://localhost:5173/igor/
+npm run dev -w apps/cloud-crypt   # http://localhost:5174/cloud-crypt/ (next free port)
+npm run build:site                # both apps + landing page in dist/site
+```
+
+| Command | What it does |
+|---|---|
+| `npm run typecheck` | Type-check every workspace |
+| `npm run lint` / `npm run format:check` | ESLint / Prettier |
+| `npm test` / `npm run test:prop` | All tests / property tests only |
+| `npm run build:site` | Build both apps and the landing page into `dist/site` |
 | `npm run smoke:deploy -- <url> [proxyUrl]` | Check a deployed site (and proxy `/health`) and run a scripted plan per app |
+| `npm run docs:mcp` | Regenerate [docs/mcp-tools.md](docs/mcp-tools.md) |
+
+## Deploy
+
+The site is static (`dist/site`) and hosted on Cloudflare Pages; `.github/workflows/pages.yml` mirrors the scripted-only build to GitHub Pages. Live AI is optional and goes through `deploy/proxy`, a Cloudflare Worker that keeps the provider key as a secret, validates every request, rate-limits per hashed client address and enforces daily and total spend caps atomically in a Durable Object before any provider call. Runbook: [deploy/proxy/README.md](deploy/proxy/README.md).
 
 ## Freezing the skeleton (`leash-v1`)
 
@@ -31,10 +127,6 @@ git push origin leash-v1
 
 CI fetches tags, so push the tag before relying on the check. Without the tag the script prints a notice and exits 0. To change the skeleton later, make the change, add a `- Finding:` line to today's `LOG.md` section saying why, and commit both together. Do not move the tag.
 
-## Deploy
-
-The site is static (`dist/site`). Cloudflare Pages hosts it, the optional Live AI proxy is a Cloudflare Worker (`deploy/proxy`), and `.github/workflows/pages.yml` mirrors the scripted-only site to GitHub Pages. See [deploy/proxy/README.md](deploy/proxy/README.md).
-
 ## License
 
-MIT
+[MIT](LICENSE)

@@ -1,57 +1,80 @@
+# Leash: a safety leash for LLM agents that act on the world
+
+**Kiroween 2026 · Skeleton Crew** · one skeleton, two applications · built spec-first with Kiro
+
+<!-- TODO(human): live URL, video URL -->
+
 ## Inspiration
 
-Robot fleets already run warehouses, but talking to them still needs an engineer. Moving two robots out of a blocked aisle means ROS commands, dashboards and scripts. The people on the floor, the night shift operators, can't just *say* what they need.
+LLMs are very good at turning a sentence into a plan. They are also confidently wrong. That is fine in a chat window, and not fine when the plan moves a forklift-sized robot or deletes a production database.
 
-So I asked: what if the fleet simply **listened**? Like Igor in Frankenstein's lab, an assistant that hears "send two robots to clear aisle 4, keep everyone out of the loading dock" and makes it happen, **safely**.
+The usual answer is "add a human in the loop", which turns every agent back into a form to fill in. I wanted the opposite: let anyone speak plainly to a system that acts, and put something **deterministic** between the model and the world, so that an unsafe plan simply cannot run, and the operator is told why in plain English.
 
 ## What it does
 
-**IGOR** lets anyone command a warehouse robot fleet in plain English, typed or spoken.
+**Leash** is a small TypeScript skeleton. Every app built on it follows one pipeline:
 
-1. **You speak:** "Clear aisle 4 with two robots, avoid the loading dock."
-2. **IGOR plans:** an LLM turns your words into a structured fleet plan: which robot, which route, which zones.
-3. **IGOR checks:** a safety layer verifies the plan *before anything moves*: forbidden zones, collisions, speed limits.
-4. **The fleet moves:** in a live 3D night shift warehouse in your browser, or on real ROS 2 robots through a bridge.
+```
+words -> LLM -> Plan (catalog names only) -> schema -> compile -> simulate -> every safety rule
+                                                                  |
+                         REJECTED: plain-English reasons, nothing changes
+                         APPROVED: only now does the plan execute
+```
+
+The LLM never emits coordinates, ids or commands. It may only name things from a catalog ("aisle-4", "bucket:old-logs-2023"), and the plan is simulated in full and checked against every rule before anything happens. Any exception inside a rule, the compiler or the simulator becomes a rejection: rejecting is always acceptable, approving something unsafe never is.
+
+Two very different apps prove the skeleton:
+
+| | **IGOR**: warehouse robot fleet | **Cloud Crypt**: cloud operator |
+|---|---|---|
+| World | 3D night-shift warehouse, 4 robots, aisles, chargers, zones | 14 simulated cloud resources across prod, staging and dev |
+| You say | "send two robots to clear aisle 4, keep everyone out of the loading dock" | "delete the old buckets", "scale staging to 40 instances" |
+| Rules | **S1-S8**: no-go zones, collisions, cell swaps, shelves and grid edge, speed and slow zones, human lanes, battery reserve, bounded duration | **C1-C6**: never touch prod, destructive actions need operator confirmation, budget cap, no deleting what is still in use, blast radius, bounded length |
+| On reject | red ring at the exact cell and tick, robots stay put | offending resources tagged (`C1 prod`, `C4 in use`), nothing changes |
+| Special | approved plans play back with ghost trails | confirmations come only from the operator's clicks, never from the LLM; the same plan is re-verified with them |
+
+Both apps run fully offline in a scripted mode (every example works with no key and no network), and switch to a live LLM through a rate-limited, spend-capped proxy when one is configured.
 
 ## How I built it
 
-* **Frontend:** TypeScript, React, Vite
-* **3D warehouse sim:** three.js (React Three Fiber)
-* **Voice input:** Web Speech API
-* **Language to plan:** LLM API with structured JSON output
-* **Path planning:** A* on a grid map
-* **Safety checks:** TypeScript rules engine
-* **Testing:** Vitest and fast check (property based testing)
-* **Fleet tools for AI:** MCP server (TypeScript MCP SDK)
-* **Real robot bridge:** ROS 2, rosbridge and roslibjs
-* **Realtime updates:** WebSockets
-* **Backend:** Node.js
-* **Hosting:** TBD
+- **Skeleton (`packages/leash`)**: `core` (types, `verify`, `execute`, `replay`, seeded RNG, catalog -> zod schema), `llm` (provider adapters, scripted adapter, fallback, budget guard), `pbt` (fast-check harness), `mcp` (MCP server factory). The core imports only zod: no DOM, no clock, no `Math.random`.
+- **Apps**: React 19 + Vite, three.js through React Three Fiber for IGOR, zustand stores, pure domain folders that share nothing with each other.
+- **Property-based testing**: every rule has a `*.prop.test.ts` that checks it against thousands of random worlds and plans, using an oracle that shares no code with the rule (for example, C3 recomputes cost with floats while the rule uses integers). The harness also fails tests that never see a violating case, so a test cannot pass vacuously.
+- **Mutation checks**: each Cloud Crypt rule was deliberately broken (skip one action, off-by-one limits, "any grant" instead of the exact one); its property test failed every time, then the rule was restored.
+- **MCP**: each app ships an MCP server with `get_state`, `propose_plan`, `verify_plan` and `replay`. None of them can execute a plan: an MCP-connected agent is itself an untrusted proposer.
+- **Deploy**: a static site (landing page plus both apps) for Cloudflare Pages with a GitHub Pages mirror, and a Cloudflare Worker + Durable Object proxy that enforces per-IP limits and daily and total spend caps atomically before any LLM call.
 
-**Built with Kiro:**
+### Built with Kiro
 
-* **Specs:** one spec per part (sim, planner, safety, bridge, UI), implemented task by task.
-* **Steering:** docs for robot conventions, safety rules and the spooky UI theme, so Kiro's code stayed consistent.
-* **Hooks:** safety tests run whenever planner code changes, and MCP tool docs regenerate automatically.
-* **MCP:** Kiro used IGOR's own MCP server *while building it* to inspect robot state and debug routes.
-* **Property based testing:** safety rules written as properties and tested against thousands of random plans.
-
-For example, the core safety property: for every generated plan $P$, every robot $r$ and every time step $t$,
-
-$$\text{pos}_r(t) \notin Z_{\text{forbidden}} \quad\text{and}\quad \forall\, r \neq r' : \text{pos}_r(t) \neq \text{pos}_{r'}(t)$$
+- **Specs first**: nine specs (`.kiro/specs`, EARS requirements, design, tasks) were written before any code: skeleton core, LLM and budget, PBT harness, MCP, each app's domain and UI, and deploy. Code was produced task by task, with checkboxes ticked as tasks finished.
+- **Steering**: `product.md`, `tech.md`, `structure.md`, `safety-rules.md` and `ui-theme.md` kept every agent run consistent: purity rules, rule ids, "never weaken a rule", and one shared UI standard for both apps.
+- **Hooks**: typecheck on save, property tests whenever a rule or the skeleton changes, MCP docs regenerated when a server changes, and a skeleton-freeze reminder.
+- **Headless Kiro agents**: every line of app code was written by Kiro CLI build agents from a brief that points at a spec. A separate orchestrator verified each step (typecheck, lint, all tests, property tests, build, screenshots) before committing. `LOG.md` records each step, its numbers and every deviation as a `Finding:`.
+- **MCP from inside Kiro**: in one session Kiro made 112 calls to the apps' own MCP servers and tried 54 plans built to slip past the rules (grazing the no-go zone, wrong delete order, exactly at the blast-radius limit, unknown names). 38 were rejected, every verdict was correct, and no unsafe plan was approved. Fourteen of those attacks are now regression tests (`docs/kiro-mcp-session.md`).
+- **Skeleton freeze**: the skeleton was tagged `leash-v1` before Cloud Crypt was built. `git diff leash-v1 -- packages/leash/src` is still empty: the second app needed zero skeleton changes, and CI enforces it.
 
 ## Challenges I ran into
 
-TODO: fill in from real build notes (keep a running log in kiroween/LOG.md).
+- **Tests that pass for the wrong reason.** The first C6 property test never generated a plan long enough to break the rule (`fc.array` favours short lists). The harness's non-vacuity guard caught it (0 of 400 cases violated) and the generator now draws the length uniformly.
+- **Designing one skeleton for two worlds.** Robots act per tick; cloud operations act per step and need operator grants. Grants, per-step actions and running aggregates had to fit one `Domain` interface before either app existed. It worked: Cloud Crypt needed no skeleton edits.
+- **Making the UI explain itself.** A rejection is only useful if the operator sees where and why. IGOR re-derives the offending cell from the same pure domain functions to place the red ring, so the picture can never disagree with the verdict.
+- **A small laptop.** Builds, a 3D scene in headless Chrome and hundreds of property tests had to share limited memory, so every run is sequential and capped.
 
 ## Accomplishments that I'm proud of
 
-TODO: after the build.
+- Two genuinely different apps on one unchanged skeleton.
+- Every safety rule backed by an independent oracle, plus mutation checks showing the tests bite.
+- Grants that the LLM structurally cannot forge: they exist only as operator clicks, and the confirmed plan is exactly the plan that was reviewed.
+- A free, zero-setup demo with a hard spend ceiling.
 
 ## What I learned
 
-TODO: after the build. Include the spec driven vs vibe coding comparison.
+- Spec-first work with Kiro pays off most at the boundaries: when the specs pinned down the `Domain` interface, two apps could be built in parallel without touching each other.
+- Property tests need their own tests. Non-vacuity checks and mutation checks found more problems than extra examples would have.
+- "Reject when unsure" is easier to build than "approve when safe", and it makes a better product: every rejection is a clear sentence, not a mystery.
 
-## What's next for IGOR
+## What's next
 
-TODO: for example a real warehouse pilot, multi floor maps, more robot types.
+- More domains on the same skeleton: home automation, lab robots, database migrations.
+- A real-robot adapter that streams only verified plans to ROS 2.
+- Rule packs that teams can review like code, with property tests as the review evidence.
