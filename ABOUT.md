@@ -42,7 +42,7 @@ Both apps run fully offline in a scripted mode (every example works with no key 
 - **Property-based testing**: every rule has a `*.prop.test.ts` that checks it against thousands of random worlds and plans, using an oracle that shares no code with the rule (for example, C3 recomputes cost with floats while the rule uses integers). The harness also fails tests that never see a violating case, so a test cannot pass vacuously.
 - **Mutation checks**: `npm run mutate` applies 31 realistic weakenings across all 14 rules (off-by-one limits, checking only the first robot, ignoring the grant key, skipping a zone or an action kind), runs that rule's tests and restores the file. All 31 are killed, so every rule's tests would catch it being weakened (`docs/mutation-report.md`).
 - **MCP**: each app ships an MCP server with `get_state`, `propose_plan`, `verify_plan` and `replay`. None of them can execute a plan: an MCP-connected agent is itself an untrusted proposer.
-- **Deploy**: a static site (landing page plus both apps) for Cloudflare Pages with a GitHub Pages mirror, and a Cloudflare Worker + Durable Object proxy that enforces per-IP limits and daily and total spend caps atomically before any LLM call.
+- **Deploy**: a static site (landing page plus both apps) for Cloudflare Pages with a GitHub Pages mirror, and a Cloudflare Worker + Durable Object proxy that enforces per-IP limits and daily and total spend caps atomically before any LLM call. An independent review of the Worker found no way past the caps but found ways to drain them; those were closed. The proxy now accepts only Leash's own prompt shape and plan-shaped replies, keys rate limits by IPv6 /64, and rejects oversized bodies before reading them.
 
 ### Built with Kiro
 
