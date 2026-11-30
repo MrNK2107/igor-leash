@@ -497,6 +497,9 @@ ol {
 .rule-pass {
   color: var(--ok);
 }
+.rule-skip {
+  color: var(--muted);
+}
 .rule-fail {
   color: var(--bad);
   border-color: var(--bad);
@@ -613,7 +616,8 @@ ol {
 .status-rejected {
   color: var(--bad);
 }
-.status-no-plan {
+.status-no-plan,
+.status-reset {
   color: var(--muted);
 }
 
@@ -869,4 +873,16 @@ ol {
   border-color: var(--bad);
   font-size: 11.5px;
   padding: 2px 8px;
+}
+
+.history-reset {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 13px;
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
 }

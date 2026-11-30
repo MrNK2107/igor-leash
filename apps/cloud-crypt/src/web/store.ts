@@ -66,7 +66,7 @@ export type VerdictView =
 export interface HistoryEntry {
   id: number;
   text: string;
-  status: 'approved' | 'rejected' | 'no-plan';
+  status: 'approved' | 'rejected' | 'no-plan' | 'reset';
   rules: readonly string[];
   mode: 'live' | 'scripted';
   confirmed: boolean;
@@ -348,7 +348,17 @@ export function createCryptStore(deps: StoreDeps = {}): CryptStore {
 
       reset() {
         runId++;
+        const marker: HistoryEntry = {
+          id: nextId++,
+          text: 'World reset',
+          status: 'reset',
+          rules: [],
+          mode: 'scripted',
+          confirmed: false,
+        };
         set({
+          history: [marker, ...get().history].slice(0, HISTORY_LIMIT),
+          lastReply: null,
           world: startWorld(),
           verdict: null,
           pending: null,

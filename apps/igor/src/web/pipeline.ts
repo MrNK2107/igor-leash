@@ -1,10 +1,19 @@
-import { execute, replay, verify, type Plan, type VerifiedPlan, type Violation } from 'leash';
+import {
+  execute,
+  replay,
+  verify,
+  type Plan,
+  type Result,
+  type VerifiedPlan,
+  type Violation,
+} from 'leash';
 import {
   planFromText,
   withFallback,
   type LlmAdapter,
   type LlmError,
   type PlanError,
+  type LlmReply,
   type Timer,
 } from 'leash/llm';
 import { catalog } from '../domain/catalog';
@@ -45,6 +54,16 @@ export interface PipelineDeps {
 
 const CLIENT_ID = 'igor-web';
 
+const LIVE_TIMEOUT_MS = 6000;
+const TIMED_OUT: LlmError = {
+  kind: 'unavailable',
+  message: 'The language model took longer than 6000 ms.',
+};
+const UNREACHABLE: LlmError = {
+  kind: 'unavailable',
+  message: 'The language model could not be reached.',
+};
+
 function failureReason(e: LlmError | PlanError): string {
   return `Live AI did not work (${e.message.replace(/\.$/, '')}), so demo mode answered instead.`;
 }
@@ -61,10 +80,24 @@ export async function runCommand(
   useLive: boolean,
 ): Promise<CommandOutcome> {
   const live = useLive ? deps.live : undefined;
-  const rec: { meta: ReplyMeta; liveFailure: LlmError | undefined } = {
+  const rec: {
+    meta: ReplyMeta;
+    liveFailure: LlmError | undefined;
+    failure: 'timeout' | 'threw' | undefined;
+    /** The scripted adapter was already asked (by withFallback). */
+    scriptedAsked: boolean;
+  } = {
     meta: { mode: 'scripted' },
     liveFailure: undefined,
+    failure: undefined,
+    scriptedAsked: false,
   };
+  const liveReason = (e: LlmError): string =>
+    rec.failure === 'timeout'
+      ? 'Live AI did not answer in time, so demo mode answered instead.'
+      : rec.failure === 'threw'
+        ? 'Live AI could not be reached, so demo mode answered instead.'
+        : failureReason(e);
 
   const tap = (inner: LlmAdapter, onReply: (r: ReplyMeta) => void): LlmAdapter => ({
     name: inner.name,
@@ -88,7 +121,29 @@ export async function runCommand(
     const watchedLive: LlmAdapter = {
       name: live.name,
       async complete(req, caller) {
-        const r = await live.complete(req, caller);
+        // withFallback degrades silently on a timeout or a throw, so record them here to
+        // be able to name the real reason.
+        const timer = deps.timer;
+        const pending = (async () => live.complete(req, caller))();
+        const guarded = pending.catch((): Result<LlmReply, LlmError> => {
+          rec.failure ??= 'threw';
+          return { ok: false, error: UNREACHABLE };
+        });
+        let r: Result<LlmReply, LlmError>;
+        if (timer === undefined) {
+          r = await guarded;
+        } else {
+          r = await new Promise<Result<LlmReply, LlmError>>((resolve) => {
+            const handle = timer.setTimeout(() => {
+              rec.failure = 'timeout';
+              resolve({ ok: false, error: TIMED_OUT });
+            }, LIVE_TIMEOUT_MS);
+            void guarded.then((x) => {
+              timer.clearTimeout(handle);
+              resolve(x);
+            });
+          });
+        }
         if (!r.ok) rec.liveFailure = r.error;
         return r;
       },
@@ -96,7 +151,13 @@ export async function runCommand(
     adapter = tap(
       withFallback(
         watchedLive,
-        deps.scripted,
+        {
+          name: deps.scripted.name,
+          complete(req, caller) {
+            rec.scriptedAsked = true;
+            return deps.scripted.complete(req, caller);
+          },
+        },
         deps.timer === undefined ? undefined : { timer: deps.timer },
       ),
       (r) => {
@@ -114,13 +175,21 @@ export async function runCommand(
     const reason =
       rec.liveFailure === undefined
         ? 'Live AI gave an unusable answer, so demo mode answered instead.'
-        : failureReason(rec.liveFailure);
-    const again = await planFromText(deps.scripted, text, catalogNow, { clientId: CLIENT_ID });
+        : liveReason(rec.liveFailure);
+    // When the fallback already asked the scripted adapter, asking it again would give the
+    // same reply.
+    const again = rec.scriptedAsked
+      ? planned
+      : await planFromText(deps.scripted, text, catalogNow, { clientId: CLIENT_ID });
     rec.meta = { mode: 'scripted', reason };
     if (again.ok) planned = again;
     else return { kind: 'no-plan', error: again.error, meta: rec.meta };
-  } else if (live !== undefined && rec.liveFailure !== undefined && rec.meta.reason === undefined) {
-    rec.meta = { mode: 'scripted', reason: failureReason(rec.liveFailure) };
+  } else if (
+    live !== undefined &&
+    rec.liveFailure !== undefined &&
+    (rec.failure !== undefined || rec.meta.reason === undefined)
+  ) {
+    rec.meta = { mode: 'scripted', reason: liveReason(rec.liveFailure) };
   }
 
   if (!planned.ok) return { kind: 'no-plan', error: planned.error, meta: rec.meta };

@@ -388,3 +388,30 @@ describe('preferences in localStorage are validated on read', () => {
     ).not.toThrow();
   });
 });
+
+describe('reset keeps a visible history marker', () => {
+  it('adds a World reset entry above earlier entries and clears the fallback reason', async () => {
+    const store = newStore();
+    await store.getState().submit(CHIPS.dock);
+    store.setState({
+      lastReply: { mode: 'scripted', reason: 'Live AI is busy, so demo mode answered instead.' },
+      liveEnabled: true,
+    });
+    store.getState().reset();
+    const s = store.getState();
+    expect(s.history.map((h) => h.status)).toEqual(['reset', 'rejected']);
+    expect(s.history[0]?.text).toBe('World reset');
+    expect(s.lastReply).toBeNull();
+    expect(modeBadge(s).detail).not.toContain('busy');
+  });
+
+  it('keeps the history cap', async () => {
+    const store = newStore();
+    for (let i = 0; i < HISTORY_LIMIT + 2; i++) await store.getState().submit(CHIPS.charge);
+    store.getState().reset();
+    const h = store.getState().history;
+    expect(h).toHaveLength(HISTORY_LIMIT);
+    expect(h[0]?.status).toBe('reset');
+    expect(h[1]?.status).not.toBe('reset');
+  });
+});

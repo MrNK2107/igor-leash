@@ -4,6 +4,9 @@ import { plural, usd } from '../format';
 import { RULE_IDS, ruleDescription, type VerdictView } from '../store';
 import { ConfirmList } from './ConfirmList';
 
+/** Stages where verify rejects before any domain rule runs. */
+const EARLY_STAGES: readonly string[] = ['schema', 'resolve', 'internal'];
+
 function Pill(props: { tone: 'ok' | 'bad' | 'neutral'; children: string }) {
   return (
     <h2 className={`pill pill-${props.tone}`} tabIndex={-1}>
@@ -34,15 +37,22 @@ function Pill(props: { tone: 'ok' | 'bad' | 'neutral'; children: string }) {
 
 function RuleChecklist(props: { failed: readonly string[] }) {
   const extra = props.failed.filter((r) => !RULE_IDS.includes(r));
+  // verify returns before any rule runs for these, so no domain rule was checked.
+  const unchecked = props.failed.some((r) => EARLY_STAGES.includes(r));
   return (
     <ul className="rule-list" aria-label="Safety rules checked">
       {[...RULE_IDS, ...extra].map((id) => {
         const failed = props.failed.includes(id);
+        const skipped = unchecked && !failed;
         return (
-          <li key={id} className={failed ? 'rule rule-fail' : 'rule rule-pass'}>
-            <span>{id}</span> <span aria-hidden="true">{failed ? '✗' : '✓'}</span>
+          <li
+            key={id}
+            className={failed ? 'rule rule-fail' : skipped ? 'rule rule-skip' : 'rule rule-pass'}
+          >
+            <span>{id}</span>{' '}
+            <span aria-hidden="true">{failed ? '✗' : skipped ? 'not checked' : '✓'}</span>
             <span className="sr-only">
-              {failed ? ' failed: ' : ' passed: '}
+              {failed ? ' failed: ' : skipped ? ' not checked: ' : ' passed: '}
               {ruleDescription(id)}
             </span>
           </li>

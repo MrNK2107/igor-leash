@@ -69,7 +69,7 @@ export type VerdictView =
 export interface HistoryEntry {
   id: number;
   text: string;
-  status: 'approved' | 'rejected' | 'no-plan';
+  status: 'approved' | 'rejected' | 'no-plan' | 'reset';
   rules: readonly string[];
   mode: 'live' | 'scripted';
 }
@@ -410,7 +410,16 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
 
       reset() {
         runId++;
+        const marker: HistoryEntry = {
+          id: nextId++,
+          text: 'World reset',
+          status: 'reset',
+          rules: [],
+          mode: 'scripted',
+        };
         set({
+          history: [marker, ...get().history].slice(0, HISTORY_LIMIT),
+          lastReply: null,
           world: initialWorld(seed),
           playback: null,
           verdict: null,

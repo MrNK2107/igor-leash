@@ -359,3 +359,48 @@ describe('chip text and plan steps', () => {
     expect(steps.querySelector('code')?.textContent).toBe('aisle-4');
   });
 });
+
+describe('rule checklist after an early rejection', () => {
+  function checklist() {
+    const panel = screen.getByRole('region', { name: 'Verdict' });
+    return within(within(panel).getByRole('list', { name: 'Safety rules checked' })).getAllByRole(
+      'listitem',
+    );
+  }
+
+  it('shows every domain rule as not checked when the plan failed before any rule ran', () => {
+    const store = newStore();
+    store.setState({
+      verdict: {
+        kind: 'rejected',
+        command: 'send robot 9 to the moon',
+        summary: 'x',
+        violations: [{ rule: 'resolve', message: 'Unknown name.' }],
+        failed: ['resolve'],
+        focus: null,
+      },
+    });
+    renderWith(store, <VerdictPanel />);
+    const items = checklist();
+    const domain = items.filter((li) => !/^(resolve|schema|internal)/.test(li.textContent ?? ''));
+    expect(domain.length).toBeGreaterThanOrEqual(6);
+    for (const li of domain) {
+      expect(li.className).toContain('rule-skip');
+      expect(li.textContent).toContain('not checked');
+      expect(li.textContent).not.toContain('passed');
+      expect(li.textContent).not.toContain('✓');
+    }
+    const failing = items.filter((li) => li.className.includes('rule-fail'));
+    expect(failing.map((li) => li.textContent)).toEqual([expect.stringContaining('resolve')]);
+  });
+
+  it('still shows a tick or a cross per rule for a normal rejection', async () => {
+    const store = newStore();
+    await store.getState().submit(CHIPS.dock);
+    renderWith(store, <VerdictPanel />);
+    const items = checklist();
+    expect(items.some((li) => li.className.includes('rule-fail'))).toBe(true);
+    expect(items.some((li) => li.className.includes('rule-pass'))).toBe(true);
+    for (const li of items) expect(li.textContent).not.toContain('not checked');
+  });
+});
