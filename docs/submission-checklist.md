@@ -23,7 +23,7 @@ Everything that needs no account is done and committed. These steps need your ac
 - [ ] Repo variables `SITE_URL`, `PROXY_URL` for the weekly smoke workflow; calendar reminder for **Jan 29 2027** (keep the demo up until then).
 
 ## 3. Video (draft exists)
-- [ ] Draft: `Desktop/projects/kiroween-video/out/leash-draft.mp4` (114 s, voice-over, app footage, cards). See that folder's README.
+- [ ] Video: `Desktop/projects/kiroween-video/out/leash-final.mp4` (128 s, voice-over, app footage, animated Kiro scene, cards, loudness-normalised) and captions `out/leash-draft.srt` (upload as the subtitle track); `leash-final-captioned.mp4` has them burned in. See that folder's README.
 - [ ] Optional: record 15-20 s of the Kiro IDE (specs folder, a hook firing property tests, an MCP `verify_plan` call) to replace the segment-4 card.
 - [ ] Rerun the end card with real URLs: `LIVE_URL=... REPO_URL=... node tools/cards.mjs && node tools/clips.mjs`.
 - [ ] Upload to YouTube as **public**, no copyrighted music; keep "Voice: ElevenLabs" on the end card.
