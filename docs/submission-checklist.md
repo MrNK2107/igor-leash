@@ -9,7 +9,7 @@ Everything that needs no account is done and committed. These steps need your ac
 - [ ] Create a public repo and push: `git remote add origin https://github.com/<you>/<repo>.git && git push -u origin main && git push origin leash-v1`.
 - [ ] Check GitHub detects the MIT license (repo About box) and that `.kiro/` is visible (38 files tracked).
 - [ ] Settings > Pages > Source: **GitHub Actions**. The `pages` workflow publishes the scripted-only mirror.
-- [ ] Confirm the `CI` workflow is green on `main`.
+- [ ] Confirm the `CI` workflow is green on `main`. It has only run on Windows so far (including a fresh-clone rehearsal); the first push is its first Linux run. If the `CSP check` step cannot find Chrome, set `CHROME_PATH` in the workflow.
 
 ## 2. Live AI proxy + site (about 30 min): follow `deploy/proxy/README.md` "Deploy runbook"
 - [ ] Provider: separate key, **hard** monthly limit <= `TOTAL_CAP_USD` (40), usage alert at 50%.
