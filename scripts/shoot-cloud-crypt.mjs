@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
+import { auditReducedMotion, describeFocus, pressKey, tabTo } from './lib/cdp-checks.mjs';
 
 const root = join(process.cwd(), 'apps/cloud-crypt/dist');
 const outDir = process.argv[2] ?? 'docs';
@@ -136,6 +137,52 @@ try {
   await sleep(600);
   await shot('cloud-crypt-rejected-c3.png');
   console.log('desktop horizontal overflow px:', await overflow());
+
+  // Keyboard-only flow: chip -> verdict checkboxes -> Apply with confirmations.
+  await viewport(1440, 900, false);
+  await send('Page.bringToFront');
+  const toChip = await tabTo(
+    send,
+    evalJs,
+    "e.classList.contains('chip') && e.textContent.includes('delete the old buckets')",
+  );
+  console.log('keyboard: tabs to example chip', toChip, await describeFocus(evalJs));
+  await pressKey(send, 'Enter');
+  await sleep(700);
+  const toBox = await tabTo(send, evalJs, "e.matches('.confirm input[type=checkbox]')");
+  console.log('keyboard: tabs to first confirm checkbox', toBox, await describeFocus(evalJs));
+  await shot('cloud-crypt-keyboard.png');
+  let toggled = 0;
+  for (;;) {
+    await pressKey(send, 'Space');
+    toggled++;
+    if (toggled > 10) throw new Error('keyboard: checkbox did not toggle');
+    const left = await evalJs(
+      "document.querySelectorAll('.confirm input[type=checkbox]:not(:checked)').length",
+    );
+    if (left === 0) break;
+    await tabTo(send, evalJs, "e.matches('.confirm input[type=checkbox]:not(:checked)')", 5);
+  }
+  console.log('keyboard: checkboxes toggled with Space', toggled);
+  const toApply = await tabTo(
+    send,
+    evalJs,
+    "e.tagName === 'BUTTON' && e.textContent.includes('Apply with confirmations')",
+    10,
+  );
+  console.log(
+    'keyboard: Apply with confirmations focused after tabs',
+    toApply,
+    await describeFocus(evalJs),
+  );
+  if (toApply < 0) throw new Error('keyboard: Apply with confirmations is unreachable');
+  await pressKey(send, 'Enter');
+  await sleep(900);
+  const applied = await evalJs('/approved|applied/i.test(document.body.innerText)');
+  console.log('keyboard: plan applied via keyboard only:', applied);
+  if (!applied) throw new Error('keyboard flow did not apply the plan');
+
+  await auditReducedMotion(send, evalJs, 'cloud-crypt');
 
   await viewport(390, 844, true);
   console.log('mobile horizontal overflow px:', await overflow());

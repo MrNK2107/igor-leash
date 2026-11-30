@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
+import { auditReducedMotion, describeFocus, pressKey, tabTo } from './lib/cdp-checks.mjs';
 
 const root = join(process.cwd(), 'apps/igor/dist');
 const outDir = process.argv[2] ?? 'docs';
@@ -139,6 +140,25 @@ try {
   );
 
   await evalJs('localStorage.clear()');
+  // Keyboard-only: Tab to an example chip, Enter, the verdict appears.
+  await send('Page.navigate', { url: 'http://127.0.0.1:4173/igor/' });
+  await sleep(3000);
+  await send('Page.bringToFront');
+  const toChip = await tabTo(
+    send,
+    evalJs,
+    "e.tagName === 'BUTTON' && e.textContent.includes('through the loading dock')",
+    60,
+  );
+  console.log('keyboard: tabs to example chip', toChip, await describeFocus(evalJs));
+  if (toChip < 0) throw new Error('keyboard: IGOR example chip is unreachable');
+  await pressKey(send, 'Enter');
+  await sleep(1500);
+  const rejected = await evalJs('/rejected/i.test(document.body.innerText)');
+  console.log('keyboard: verdict shown via keyboard only:', rejected);
+  if (!rejected) throw new Error('keyboard flow did not show a verdict');
+  await auditReducedMotion(send, evalJs, 'igor');
+  await send('Emulation.setEmulatedMedia', { features: [] });
 
   // Mobile: 390x844, stacked layout.
   await send('Emulation.setDeviceMetricsOverride', {

@@ -2,17 +2,19 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain .mjs without type declarations
 import * as parts from './site-parts.mjs';
 
-const { escapeHtml, proxyOrigin, renderHeaders, renderLanding, renderNotFound } = parts as {
-  escapeHtml: (s: string) => string;
-  proxyOrigin: (v: string | undefined) => string | undefined;
-  renderHeaders: (o?: { proxyOriginValue?: string }) => string;
-  renderLanding: (o: {
-    igor: { img: string; rules: number };
-    cloudCrypt: { img: string; rules: number };
-    repoUrl?: string;
-  }) => string;
-  renderNotFound: () => string;
-};
+const { escapeHtml, proxyOrigin, repoUrlFromRemote, renderHeaders, renderLanding, renderNotFound } =
+  parts as {
+    escapeHtml: (s: string) => string;
+    proxyOrigin: (v: string | undefined) => string | undefined;
+    repoUrlFromRemote: (v: string) => string | undefined;
+    renderHeaders: (o?: { proxyOriginValue?: string }) => string;
+    renderLanding: (o: {
+      igor: { img: string; rules: number };
+      cloudCrypt: { img: string; rules: number };
+      repoUrl?: string;
+    }) => string;
+    renderNotFound: () => string;
+  };
 
 const landing = renderLanding({
   igor: { img: 'assets/igor-1.webp', rules: 8 },
@@ -82,5 +84,26 @@ describe('helpers', () => {
   });
   it('the 404 page has a title and an absolute link home', () => {
     expect(renderNotFound()).toContain('<title>Page not found');
+  });
+});
+
+describe('repoUrlFromRemote', () => {
+  it('converts ssh and https GitHub remotes', () => {
+    expect(repoUrlFromRemote('git@github.com:o/r.git\n')).toBe('https://github.com/o/r');
+    expect(repoUrlFromRemote('https://github.com/o/r.git')).toBe('https://github.com/o/r');
+    expect(repoUrlFromRemote('https://github.com/o/r')).toBe('https://github.com/o/r');
+  });
+  it('returns undefined for empty or non-GitHub remotes', () => {
+    expect(repoUrlFromRemote('')).toBeUndefined();
+    expect(repoUrlFromRemote('https://example.com/o/r.git')).toBeUndefined();
+  });
+});
+
+describe('landing meta and sample verdict', () => {
+  it('has Open Graph and Twitter tags and the sample verdict', () => {
+    expect(landing).toContain('<meta property="og:image" content="assets/og.png">');
+    expect(landing).toContain(
+      'Robot 2 would enter the loading dock, which is a no-go zone. This happens at tick 4.',
+    );
   });
 });

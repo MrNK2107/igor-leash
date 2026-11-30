@@ -135,7 +135,7 @@ describe('C3 message', () => {
         step: 0,
         subject: 'instance-group:web-staging',
         message:
-          'After "Scale instance group web-staging to 40 instances" the projected cost would be $16380 a month, above the $10000 budget cap.',
+          'After "Scale instance group web-staging to 40 instances" the projected cost would be $16,380 a month, above the $10,000 budget cap.',
       },
     ]);
   });

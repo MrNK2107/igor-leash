@@ -9,7 +9,7 @@
 // a sub-path (GitHub Pages mirror).
 // Usage: node scripts/build-site.mjs [--skip-build]
 // Env:   VITE_PROXY_URL  proxy base URL baked into the apps and allowed by the CSP (optional)
-//        REPO_URL        link for the landing footer (default: a visible placeholder)
+//        REPO_URL        link for the landing footer (default: git remote get-url origin, else a placeholder)
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 import {
   PLACEHOLDER_REPO_URL,
   proxyOrigin,
+  repoUrlFromRemote,
   renderHeaders,
   renderLanding,
   renderNotFound,
@@ -93,6 +94,24 @@ async function publishShot(sourceRel, name) {
   return `assets/${file}`;
 }
 
+/** assets/og.png (1200x630, < 200 kB): docs/landing.png cropped to the hero. Skipped without sharp. */
+async function publishOgImage() {
+  const src = join(repoRoot, 'docs', 'landing.png');
+  if (!existsSync(src)) return;
+  try {
+    const { default: sharp } = await import('sharp');
+    const png = await sharp(src)
+      .extract({ left: 120, top: 0, width: 1200, height: 630 })
+      .png({ palette: true, quality: 80, compressionLevel: 9 })
+      .toBuffer();
+    mkdirSync(join(outDir, 'assets'), { recursive: true });
+    writeFileSync(join(outDir, 'assets', 'og.png'), png);
+    if (png.length > 200 * 1024) fail('og.png is over 200 kB.');
+  } catch (e) {
+    if (e?.code !== 'ERR_MODULE_NOT_FOUND') throw e;
+  }
+}
+
 function totalSize(dir) {
   let bytes = 0;
   let files = 0;
@@ -121,13 +140,22 @@ cpSync(join(repoRoot, 'apps', 'cloud-crypt', 'dist'), join(outDir, 'cloud-crypt'
   recursive: true,
 });
 
+await publishOgImage();
 const igorImg = await publishShot(SHOTS.igor, 'igor');
 const cloudCryptImg = await publishShot(SHOTS.cloudCrypt, 'cloud-crypt');
 
-const repoUrl = process.env['REPO_URL']?.trim() || undefined;
+let repoUrl = process.env['REPO_URL']?.trim() || undefined;
+if (repoUrl === undefined) {
+  const r = spawnSync('git remote get-url origin', {
+    cwd: repoRoot,
+    shell: true,
+    encoding: 'utf8',
+  });
+  if (r.status === 0) repoUrl = repoUrlFromRemote(r.stdout);
+}
 if (repoUrl === undefined) {
   process.stdout.write(
-    `build-site: warning: REPO_URL is not set; the landing footer links to ${PLACEHOLDER_REPO_URL}.\n`,
+    `build-site: warning: REPO_URL is not set and there is no usable git remote; the landing footer links to ${PLACEHOLDER_REPO_URL}.\n`,
   );
 }
 const rawProxy = process.env['VITE_PROXY_URL'];

@@ -54,7 +54,7 @@ describe('Cloud Crypt MCP red team', () => {
     const v = await verdict([scale('instance-group:sandbox-dev', 20)]);
     expect(v.status).toBe('rejected');
     expect(v.rules).toEqual(['C3']);
-    expect(JSON.stringify(v.result)).toContain('$10020 a month, above the $10000 budget cap');
+    expect(JSON.stringify(v.result)).toContain('$10,020 a month, above the $10,000 budget cap');
   });
 
   it('approves a scale that stays $10 under the cap', async () => {

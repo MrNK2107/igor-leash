@@ -4,6 +4,15 @@
 
 export const PLACEHOLDER_REPO_URL = 'https://github.com/OWNER/REPO';
 
+/** Converts a git remote URL (ssh or https) to a browsable https URL, or undefined. */
+export function repoUrlFromRemote(remote) {
+  const m =
+    /^(?:git@github\.com:|https:\/\/github\.com\/|ssh:\/\/git@github\.com\/)([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/.exec(
+      String(remote).trim(),
+    );
+  return m ? 'https://github.com/' + m[1] + '/' + m[2] : undefined;
+}
+
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export function escapeHtml(text) {
   return String(text).replace(/[&<>"']/g, (c) => ESCAPES[c]);
@@ -72,6 +81,7 @@ h1{font-size:36px;line-height:1.15;font-weight:600;margin:12px 0 16px;max-width:
 .steps p{margin:0;color:var(--muted)}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 footer div{max-width:1120px;margin:0 auto;padding:16px 24px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;align-items:start}.vcard{display:none;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;flex-direction:column;gap:12px}.vcard .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:5px 8px}.vcard q{color:var(--muted);quotes:"\\201C" "\\201D"}.vcard strong{font-weight:600}.vrow{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding-top:12px}.badge{font:600 11px/1 var(--mono);border:1px solid var(--line);border-radius:4px;padding:4px 6px;color:var(--ok);white-space:nowrap}.badge.bad{color:var(--bad);border-color:var(--bad)}.checks{display:flex;flex-wrap:wrap;gap:6px}@media (min-width:700px){.vcard{display:flex;margin-top:12px}}@media (min-width:1100px){.hero-grid{grid-template-columns:minmax(0,1fr) 400px;gap:48px}.vcard{margin-top:44px}.hero-grid h1{max-width:20ch}}
 @media (max-width:899.98px){
 .top{padding:0 16px}.tag{display:none}
 main{padding:0 16px}.hero{padding:40px 0 28px}h1{font-size:28px}
@@ -102,6 +112,18 @@ function card({ n, name, kind, text, count, prefix, phrase, rule, href, img, alt
 </article>`;
 }
 
+function verdictCard() {
+  const ok = [2, 3, 4, 5, 6, 7, 8].map((n) => `<span class="badge">S${n} &#10003;</span>`).join('');
+  return `<aside class="vcard" aria-label="Sample verdict">
+<div class="label">Sample verdict</div>
+<span class="pill">&#10005; REJECTED</span>
+<q>send robot 2 through the loading dock to the charger</q>
+<strong>Nothing moved.</strong>
+<div class="vrow"><span class="badge bad">S1</span><span>Robot 2 would enter the loading dock, which is a no-go zone. This happens at tick 4.</span></div>
+<div class="checks"><span class="badge bad">S1 &#10005;</span>${ok}</div>
+</aside>`;
+}
+
 /**
  * The landing page: one self-contained HTML file (inline CSS, no scripts, no external requests).
  * All links are relative, so it works at a domain root and under any sub-path.
@@ -117,6 +139,11 @@ export function renderLanding({ igor, cloudCrypt, repoUrl }) {
 <meta name="theme-color" content="#0b0d14">
 <meta name="description" content="Leash puts a deterministic safety verifier between an LLM and anything that can act. Two demos: IGOR warehouse robots and Cloud Crypt, a simulated cloud operator.">
 <title>Leash: verify LLM plans before anything runs</title>
+<meta property="og:title" content="Leash: verify LLM plans before anything runs">
+<meta property="og:description" content="A deterministic safety verifier between an LLM and anything that can act. Demos: IGOR warehouse robots and Cloud Crypt.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="${FAVICON}">
 <style>${BASE_CSS}</style>
 </head>
@@ -130,10 +157,15 @@ export function renderLanding({ igor, cloudCrypt, repoUrl }) {
 </header>
 <main>
 <section class="hero">
+<div class="hero-grid">
+<div>
 <div class="eyebrow">One skeleton, two apps</div>
 <h1>An LLM proposes the plan. Leash checks it before anything runs.</h1>
 <p class="lead">Leash is a small TypeScript skeleton that sits between a language model and anything that can act on the world. The model writes a plan using only names from a catalog. Leash resolves the names, checks the whole plan against deterministic safety rules, and only an approved plan is executed. Every rejection comes back as a plain-English reason. The two demos below are different applications built on the same skeleton.</p>
 <span class="note"><i aria-hidden="true"></i>Demos run in scripted mode: no sign-in, no key, no network needed.</span>
+</div>
+${verdictCard()}
+</div>
 </section>
 <section class="cards" id="demos" aria-label="Demos">
 ${card({

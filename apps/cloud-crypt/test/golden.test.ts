@@ -145,7 +145,7 @@ describe('golden: scale up prod web (C1)', () => {
 describe('golden: scale staging to 40 instances (C3)', () => {
   it('is rejected by C3 with the projected cost and the cap', () => {
     expect(brief(run('scale staging to 40 instances'))).toEqual([
-      'C3@0: After "Scale instance group web-staging to 40 instances" the projected cost would be $16380 a month, above the $10000 budget cap.',
+      'C3@0: After "Scale instance group web-staging to 40 instances" the projected cost would be $16,380 a month, above the $10,000 budget cap.',
     ]);
   });
 });

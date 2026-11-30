@@ -17,7 +17,7 @@ export const c3: Rule<CloudState, Op> = perStep<CloudState, Op>(
           {
             rule: 'C3',
             subject: op.target,
-            message: `After "${describeOp(op)}" the projected cost would be $${cost} a month, above the $${next.monthlyBudgetCap} budget cap.`,
+            message: `After "${describeOp(op)}" the projected cost would be $${cost.toLocaleString('en-US')} a month, above the $${next.monthlyBudgetCap.toLocaleString('en-US')} budget cap.`,
           },
         ]
       : [];
