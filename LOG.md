@@ -268,3 +268,13 @@ Not done: Lighthouse scores (`npx -y lighthouse` was blocked by the auto-mode pe
 - Result: 31/31 killed, 0 survived, rule files identical to HEAD. Report in `docs/mutation-report.md`; README commands table and evidence row updated.
 - Finding: no test gap found, so no test was changed and no mutant was swapped for an easier one. Mutant C4-a (dependents deleted earlier still count as alive) is stricter than the rule, not weaker; it is kept because the task names it and the report says so. Two candidate mutants were dropped as equivalent or non-weakening before the run (S6 skipping the `sameCell` wait branch is covered by the `after < before` check; S3 dropping a swap condition only adds rejections).
 - No rule, domain or skeleton change.
+
+## 2026-12-01 (Kiro leash-builder agent: S7 unreachable charger + two human zones)
+
+- Tests only; no rule, domain, skeleton or app source changed.
+- S7 (audit concern 6): new world generator `arbWorld('walled')` in `apps/igor/test/arbitraries.ts` seals robot 1 into a 1-3 by 1-3 pocket by adding shelf cells around it (real `WarehouseState`, chargers never walled in). `s7.prop.test.ts` gains two tests: oracle agreement on walled worlds with a counter (`s7UnreachableHits`) that must be above 0, and a per-step check that every stranded robot gets the "no way back to a charger" message regardless of battery (checked one step at a time because the rule keeps one violation per robot). Oracle unchanged.
+- S6 (generator gap from the last Finding): new `arbWorld('two-human')` adds a second human zone, disjoint from the forklift lane and near it. `s6.prop.test.ts` gains an oracle-agreement test with a counter (`s6CrossZoneHits`: moves that start in one human zone and touch the other) and a test that checks the worlds really have two disjoint zones and that both verdicts occur. Rule and oracle agree; whether such a move should be allowed stays the owner's decision (concern 2).
+- Harness: `RuleCase.ticksFor` (tick options from the generated world) and `sampleTraces` in `ruleHarness.ts`; counters in `limitCounters.ts`.
+- `docs/rule-audit.md`: a "Status (2026-12-01)" line under each of the 10 concerns. Concerns 1 and 2 are open (owner decision, proposal branch proposal/strict-s2-s3-s6); concern 9 stays open.
+- `npm run mutate`: 31/31 killed, rule files clean. `docs/mutation-report.md` regenerated (timings only).
+- Finding: none against the rules; the new generators found no disagreement between rule and oracle.

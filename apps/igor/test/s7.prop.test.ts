@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { s7 } from '../src/domain/rules/s7';
-import { counting, s7LimitHits } from './limitCounters';
+import { counting, s7LimitHits, s7UnreachableHits } from './limitCounters';
 import { s7Violates } from './oracles';
-import { checkRule, expectBalancedTraces, type RuleCase } from './ruleHarness';
+import { checkRule, expectBalancedTraces, sampleTraces, type RuleCase } from './ruleHarness';
 
 const CASES: RuleCase[] = [{ focus: 'charger' }, { focus: 'any' }];
+const WALLED: RuleCase = { focus: 'walled' };
 describe('S7 (properties)', () => {
   it('agrees with an independent oracle', () => {
     for (const c of CASES) checkRule(s7, s7Violates, c, 400);
@@ -18,5 +19,32 @@ describe('S7 (properties)', () => {
 
   it('is not vacuous: generators give both violating and safe traces', () => {
     expectBalancedTraces(s7Violates, CASES[0]!);
+  });
+
+  // Audit concern 6: the fixed layout never walls a robot off, so the "no way back" branch was
+  // never reached. These worlds seal robot 1 into a pocket of extra shelf cells.
+  it('agrees with the oracle when a robot is walled off from every charger', () => {
+    const o = counting(s7Violates, s7UnreachableHits);
+    checkRule(s7, o.violates, WALLED, 400);
+    expect(o.count()).toBeGreaterThan(0);
+  });
+
+  it('flags every walled-off robot with the "no way back" message, whatever its battery', () => {
+    // One step at a time, so the rule's one-violation-per-robot dedupe cannot hide the branch.
+    let robotSteps = 0;
+    let highBattery = 0;
+    for (const t of sampleTraces(WALLED)) {
+      for (const step of t.steps) {
+        const single = { ...t, steps: [step] };
+        const stranded = s7UnreachableHits(single);
+        if (stranded === 0) continue;
+        robotSteps += stranded;
+        const noWay = s7.check(single).filter((v) => v.message.includes('no way back'));
+        expect(noWay).toHaveLength(stranded);
+        if (step.state.robots.some((r) => r.battery >= 50)) highBattery++;
+      }
+    }
+    expect(robotSteps).toBeGreaterThan(30);
+    expect(highBattery).toBeGreaterThan(0);
   });
 });

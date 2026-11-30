@@ -1,7 +1,7 @@
 // Counters for exact-limit hits (audit concern 8). A property that never reaches the limit
 // proves nothing about the boundary, so each test fails if its counter stays at zero.
 import type { Trace } from 'leash';
-import type { Tick, WarehouseState } from '../src/domain/types';
+import type { Cell, Tick, WarehouseState } from '../src/domain/types';
 import { cachedField, distAt, tickMoves, walk, zoneHas } from './oracles';
 
 type T = Trace<WarehouseState, Tick>;
@@ -51,4 +51,37 @@ export function s7LimitHits(t: T): number {
 /** S8: plans of exactly 120 ticks. */
 export function s8LimitHits(t: T): number {
   return t.steps.length === 120 ? 1 : 0;
+}
+
+/** S7: robot-steps that end on a cell with no shelf-free route to any charger. */
+export function s7UnreachableHits(t: T): number {
+  const field = cachedField(t.initial, 'charger', t.initial.chargers);
+  let n = 0;
+  for (const step of t.steps) {
+    for (const r of step.state.robots) {
+      if (distAt(field, t.initial, r.cell) === Number.POSITIVE_INFINITY) n++;
+    }
+  }
+  return n;
+}
+
+/**
+ * S6: moves that start inside one human zone and touch (end in or pass through) a cell of a
+ * different human zone.
+ */
+export function s6CrossZoneHits(t: T): number {
+  const humans = t.initial.zones.filter((z) => z.kind === 'human');
+  const has = (z: { cells: readonly Cell[] }, c: Cell) =>
+    z.cells.some((q) => q.x === c.x && q.y === c.y);
+  let n = 0;
+  for (const tick of tickMoves(t)) {
+    for (const m of tick) {
+      const cells = walk(m.from, m.to);
+      for (const a of humans) {
+        if (!has(a, m.from)) continue;
+        if (humans.some((b) => b !== a && cells.some((c) => has(b, c)))) n++;
+      }
+    }
+  }
+  return n;
 }

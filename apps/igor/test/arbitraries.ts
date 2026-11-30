@@ -17,7 +17,16 @@ export const FREE_CELLS: readonly Cell[] = (() => {
   return out;
 })();
 
-export type Focus = 'any' | ZoneKind | 'cluster' | 'charger' | 'inside-human';
+export type Focus =
+  | 'any'
+  | ZoneKind
+  | 'cluster'
+  | 'charger'
+  | 'inside-human'
+  /** Robot 1 starts in a pocket sealed by extra shelf cells: no route to any charger (S7). */
+  | 'walled'
+  /** A second human zone, disjoint from the forklift lane, near it (S6). */
+  | 'two-human';
 
 function dist(a: Cell, b: Cell): number {
   return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -44,7 +53,7 @@ function arbFourCells(pool: readonly Cell[]): fc.Arbitrary<Cell[]> {
   return fc.shuffledSubarray([...pool], { minLength: 4, maxLength: 4 });
 }
 
-function arbPositions(focus: Focus): fc.Arbitrary<Cell[]> {
+function arbPositions(focus: Exclude<Focus, 'walled' | 'two-human'>): fc.Arbitrary<Cell[]> {
   const anywhere = arbFourCells(FREE_CELLS);
   if (focus === 'any') return anywhere;
   if (focus === 'inside-human') return arbFourCells(cellsInZones('human'));
@@ -74,35 +83,148 @@ const arbBattery = fc.oneof(
   { weight: 2, arbitrary: fc.integer({ min: 0, max: 25 }) },
 );
 
+function fillWorld(
+  base: WarehouseState,
+  cells: readonly Cell[],
+  stats: readonly (readonly [number, boolean])[],
+  pallets: readonly number[],
+  seed: number,
+): WarehouseState {
+  return {
+    ...base,
+    seed,
+    aisles: base.aisles.map((a, i) => ({ ...a, pallets: pallets[i] ?? 0 })),
+    robots: base.robots.map((r, i) => ({
+      ...r,
+      cell: { ...(cells[i] as Cell) },
+      battery: stats[i]?.[0] ?? 100,
+      carrying: stats[i]?.[1] ?? false,
+    })),
+  };
+}
+
+const arbStats = fc.array(fc.tuple(arbBattery, fc.boolean()), { minLength: 4, maxLength: 4 });
+const arbPallets = fc.array(fc.integer({ min: 0, max: 3 }), {
+  minLength: BASE.aisles.length,
+  maxLength: BASE.aisles.length,
+});
+
+const inGridRect = (x0: number, y0: number, x1: number, y1: number): Cell[] => {
+  const out: Cell[] = [];
+  for (let y = Math.max(0, y0); y <= Math.min(HEIGHT - 1, y1); y++) {
+    for (let x = Math.max(0, x0); x <= Math.min(WIDTH - 1, x1); x++) out.push({ x, y });
+  }
+  return out;
+};
+const keyOf = (c: Cell): number => c.y * WIDTH + c.x;
+
+/**
+ * Worlds where robot 1 starts inside a pocket (1-3 by 1-3 free cells) whose whole border is
+ * shelf cells, so from its start it can never reach a charger. Built from the real types: the
+ * border cells are added to `shelves`. The other robots start anywhere free.
+ */
+function arbWalledWorld(): fc.Arbitrary<WarehouseState> {
+  const chargerKeys = new Set(BASE.chargers.map(keyOf));
+  const pocketArb = fc
+    .tuple(
+      fc.integer({ min: 0, max: FREE_CELLS.length - 1 }),
+      fc.integer({ min: 1, max: 3 }),
+      fc.integer({ min: 1, max: 3 }),
+    )
+    .map(([i, w, h]) => {
+      const o = FREE_CELLS[i] as Cell;
+      const pocket = inGridRect(o.x, o.y, o.x + w - 1, o.y + h - 1);
+      const pocketKeys = new Set(pocket.map(keyOf));
+      const ring = inGridRect(o.x - 1, o.y - 1, o.x + w, o.y + h).filter(
+        (c) => !pocketKeys.has(keyOf(c)),
+      );
+      return { pocket, ring };
+    })
+    .filter(
+      ({ pocket, ring }) =>
+        pocket.every((c) => !SHELF_KEYS.has(keyOf(c)) && !chargerKeys.has(keyOf(c))) &&
+        ring.every((c) => !chargerKeys.has(keyOf(c))),
+    );
+  return fc
+    .tuple(pocketArb, fc.nat(), arbStats, arbPallets, fc.nat({ max: 1000 }))
+    .chain(([{ pocket, ring }, pick, stats, pallets, seed]) => {
+      const shelfKeys = new Set([...SHELF_KEYS, ...ring.map(keyOf)]);
+      const base: WarehouseState = {
+        ...BASE,
+        shelves: [
+          ...BASE.shelves,
+          ...ring.filter((c) => !SHELF_KEYS.has(keyOf(c))).map((c) => ({ ...c })),
+        ],
+      };
+      const first = pocket[pick % pocket.length] as Cell;
+      const others = FREE_CELLS.filter(
+        (c) => !shelfKeys.has(keyOf(c)) && keyOf(c) !== keyOf(first),
+      );
+      return fc
+        .shuffledSubarray(others, { minLength: 3, maxLength: 3 })
+        .map((rest) => fillWorld(base, [first, ...rest], stats, pallets, seed));
+    });
+}
+
+/**
+ * Worlds with two disjoint human zones: the forklift lane plus a second zone, a 1-4 cell tall
+ * rectangle of free cells close to the lane (west of it or in the east bay). Robots start in
+ * or around either zone.
+ */
+function arbTwoHumanWorld(): fc.Arbitrary<WarehouseState> {
+  const west = fc
+    .integer({ min: 9, max: 13 })
+    .chain((x0) => fc.tuple(fc.constant(x0), fc.integer({ min: 1, max: 14 - x0 })));
+  const east = fc
+    .integer({ min: 16, max: 19 })
+    .chain((x0) => fc.tuple(fc.constant(x0), fc.integer({ min: 1, max: 20 - x0 })));
+  const zoneArb = fc
+    .tuple(fc.oneof(west, east), fc.integer({ min: 0, max: 13 }), fc.integer({ min: 1, max: 4 }))
+    .map(([[x0, w], y0, h]) =>
+      inGridRect(x0, y0, x0 + w - 1, y0 + h - 1).filter((c) => !SHELF_KEYS.has(keyOf(c))),
+    )
+    .filter((cells) => cells.length > 0);
+  return fc
+    .tuple(zoneArb, arbStats, arbPallets, fc.nat({ max: 1000 }))
+    .chain(([cells, stats, pallets, seed]) => {
+      const base: WarehouseState = {
+        ...BASE,
+        zones: [
+          ...BASE.zones,
+          {
+            name: 'pick-zone',
+            label: 'pick zone',
+            kind: 'human',
+            cells: cells.map((c) => ({ ...c })),
+          },
+        ],
+      };
+      const human = base.zones.filter((z) => z.kind === 'human').flatMap((z) => z.cells);
+      const near = FREE_CELLS.filter((c) => human.some((h) => dist(c, h) <= 3));
+      const positions = fc.oneof(
+        { weight: 3, arbitrary: arbFourCells(near) },
+        {
+          weight: 3,
+          arbitrary: arbFourCells(FREE_CELLS.filter((c) => human.some((h) => dist(c, h) === 0))),
+        },
+        { weight: 1, arbitrary: arbFourCells(FREE_CELLS) },
+      );
+      return positions.map((p) => fillWorld(base, p, stats, pallets, seed));
+    });
+}
+
 /**
  * Random warehouses on the fixed layout: 4 robots on distinct free cells, random batteries,
  * carrying flags and pallet counts. `focus` biases where the robots start so that the rule
- * under test sees violations often enough.
+ * under test sees violations often enough. `walled` and `two-human` change the layout itself.
  */
 export function arbWorld(focus: Focus = 'any'): fc.Arbitrary<WarehouseState> {
+  if (focus === 'walled') return arbWalledWorld();
+  if (focus === 'two-human') return arbTwoHumanWorld();
   return fc
-    .tuple(
-      arbPositions(focus),
-      fc.array(fc.tuple(arbBattery, fc.boolean()), { minLength: 4, maxLength: 4 }),
-      fc.array(fc.integer({ min: 0, max: 3 }), {
-        minLength: BASE.aisles.length,
-        maxLength: BASE.aisles.length,
-      }),
-      fc.nat({ max: 1000 }),
-    )
-    .map(([cells, stats, pallets, seed]): WarehouseState => ({
-      ...BASE,
-      seed,
-      aisles: BASE.aisles.map((a, i) => ({ ...a, pallets: pallets[i] ?? 0 })),
-      robots: BASE.robots.map((r, i) => ({
-        ...r,
-        cell: { ...(cells[i] as Cell) },
-        battery: stats[i]?.[0] ?? 100,
-        carrying: stats[i]?.[1] ?? false,
-      })),
-    }));
+    .tuple(arbPositions(focus), arbStats, arbPallets, fc.nat({ max: 1000 }))
+    .map(([cells, stats, pallets, seed]) => fillWorld(BASE, cells, stats, pallets, seed));
 }
-
 type Delta = readonly [number, number];
 
 function clampDelta([dx, dy]: Delta): Delta {

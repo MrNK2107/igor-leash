@@ -138,12 +138,23 @@ How this was done:
 ## Concerns
 
 1. S2 and S3 only look at end-of-tick cells and exact exchanges. A multi-cell move can pass through another robot, or cross it, and still be approved. S1, S4, S5 and S6 treat swept cells as occupied. The oracles have the same semantics, so tests agree. Decide whether the steering text should cover pass-through (`s2.ts:18`, `s3.ts:19-20`, `oracles.ts:122-145`). Not reachable through MCP today because the planner emits 1-cell moves.
+   - Status (2026-12-01): open: owner decision, proposal branch proposal/strict-s2-s3-s6. Today's behaviour is pinned by `apps/igor/test/known-gaps.test.ts` (S2 and S3 markers).
 2. S6 wording and gaps: "halts and exits" versus "never wait" (`s6.ts:27-30`); the exit move is not checked against other human zones (`s6.ts:55`, `:57-71`); a plan that ends with the robot still inside passes.
+   - Status (2026-12-01): open: owner decision, proposal branch proposal/strict-s2-s3-s6. Pinned by `apps/igor/test/known-gaps.test.ts` ("known gap S6 ends inside"). The generator gap (one human zone only) is closed: `apps/igor/test/s6.prop.test.ts`, "agrees with the oracle with two disjoint human zones, including moves from one into the other" and "two-zone worlds really have two disjoint human zones and exercise both outcomes" (generator `arbWorld('two-human')`, counter `s6CrossZoneHits`). The rule and oracle agree there; whether leaving one zone into another should be allowed is still the owner's call.
 3. C2 test title promises an all-grants case that the test does not run (`c2.prop.test.ts:35-47`). Over MCP, the proposing agent can pass its own grants (`tools.ts:221-224`), which the design allows.
+   - Status (2026-12-01): partly covered. `apps/cloud-crypt/src/domain/rules/c2.prop.test.ts` now has "with every possible grant, C2 approves, and the plans did contain destructive ops" and "with none of the grants, every destructive op is flagged". The MCP `grants` argument is a design decision (DESIGN.md section 4) and stays open for the owner.
 4. C3 equality boundary (cost == cap) is reached only by chance in the tests (`arbitraries.ts:56-90`). Add a counter or a targeted generator.
+   - Status (2026-12-01): `apps/cloud-crypt/src/domain/rules/c3.prop.test.ts`, "approves a plan whose cost lands exactly on the cap, rejects it one dollar lower".
 5. C1 has no assertion that safe traces are generated (`c1.prop.test.ts`).
+   - Status (2026-12-01): `apps/cloud-crypt/src/domain/rules/c1.prop.test.ts`, "generates safe traces too, and approves them (no prod resource touched)".
 6. S7 "no route to charger" branch has no property coverage because the layout is fixed (`s7.ts:27-33`, `arbitraries.ts:82-104`).
+   - Status (2026-12-01): `apps/igor/test/s7.prop.test.ts`, "agrees with the oracle when a robot is walled off from every charger" (counter `s7UnreachableHits` must be above 0) and "flags every walled-off robot with the ""no way back"" message, whatever its battery". Generator: `arbWorld('walled')` in `apps/igor/test/arbitraries.ts` seals robot 1 into a pocket of extra shelf cells. The oracle is unchanged and independent.
 7. Empty plans are never exercised (S1, S3 through S7, C3). All of them pass an empty plan whatever the starting state (`arbitraries.ts:244-258` `min: 1`; `eachTick` and `perStep` have no ticks to look at).
+   - Status (2026-12-01): partly covered. IGOR: `apps/igor/test/empty-plan.test.ts` ("is approved from the seed world, with no actions and every rule clean", "is approved from random worlds, with every rule clean"). The rule semantics for an empty plan with a robot already in a no-go or human zone, or Cloud Crypt over the cap, remain as audited.
 8. Exact limits are not counted in S5, S7, S8 and C5. C6 does count them (`c6.prop.test.ts:18,28`).
+   - Status (2026-12-01): `apps/igor/test/s5.prop.test.ts` "reaches both exact limits: 2 cells outside slow zones, 1 cell in them"; `s7.prop.test.ts` "reaches the exact limit: battery equal to the way back plus the reserve"; `s8.prop.test.ts` "reaches the exact limit: a plan of exactly 120 ticks"; `c5.prop.test.ts` counts exactly 5 touched and exactly 2 destructive.
 9. Test and rule share `apply` when building traces (`assertRuleHolds.ts:64`, `ruleHarness.ts:5`), so a bug in `apply` is invisible to the oracles.
+   - Status (2026-12-01): open. `apps/igor/test/apply.prop.test.ts` covers purity, determinism, battery range and pallet conservation, but oracles still read states built by the domain's own `apply`.
 10. This audit did not run the test suite (no shell available). Run `npm run test:prop` before relying on the non-vacuity ratios above.
+   - Status (2026-12-01): done. The suite has been run since (see LOG.md, `npx vitest run --maxWorkers=1` and `npm run test:prop`).
+

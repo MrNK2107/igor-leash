@@ -10,9 +10,31 @@ import { arbTicks, arbWorld, type Focus, type TickOptions } from './arbitraries'
 export interface RuleCase {
   focus: Focus;
   ticks?: TickOptions;
+  /** Tick options that depend on the generated world (e.g. cells of a random zone). */
+  ticksFor?: (s: WarehouseState) => TickOptions;
 }
 
 type T = Trace<WarehouseState, Tick>;
+
+function ticksOf(c: RuleCase, s: WarehouseState): TickOptions | undefined {
+  return c.ticksFor === undefined ? c.ticks : c.ticksFor(s);
+}
+
+/** Sampled traces (state plus applied ticks) for counters and message checks. */
+export function sampleTraces(c: RuleCase, n = 300, seed = 20261201): T[] {
+  const cases = arbWorld(c.focus).chain((s) =>
+    fc.tuple(fc.constant(s), arbTicks(s, ticksOf(c, s))),
+  );
+  return fc.sample(cases, { numRuns: n, seed }).map(([state, ticks]) => {
+    const steps: { action: Tick; state: WarehouseState }[] = [];
+    let cur = state;
+    for (const action of ticks) {
+      cur = apply(cur, action);
+      steps.push({ action, state: cur });
+    }
+    return { initial: state, steps, grants: new Set<string>() };
+  });
+}
 
 /** `assertRuleHolds` for an IGOR rule: random worlds near the thing the rule guards. */
 export function checkRule(
@@ -24,7 +46,7 @@ export function checkRule(
   assertRuleHolds(rule, {
     domain: igorDomain,
     states: arbWorld(c.focus),
-    actions: (s) => arbTicks(s, c.ticks),
+    actions: (s) => arbTicks(s, ticksOf(c, s)),
     violates,
     ...(numRuns === undefined ? {} : { numRuns }),
   });
@@ -40,7 +62,9 @@ export function expectBalancedTraces(
   c: RuleCase,
   bounds: { min?: number; max?: number } = {},
 ): { ratio: number } {
-  const cases = arbWorld(c.focus).chain((s) => fc.tuple(fc.constant(s), arbTicks(s, c.ticks)));
+  const cases = arbWorld(c.focus).chain((s) =>
+    fc.tuple(fc.constant(s), arbTicks(s, ticksOf(c, s))),
+  );
   const samples = fc.sample(cases, { numRuns: 300, seed: 20261124 });
   let bad = 0;
   for (const [state, ticks] of samples) {
