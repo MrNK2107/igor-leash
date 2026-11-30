@@ -70,8 +70,17 @@ const ws = new WebSocket(await targets());
 await new Promise((r) => (ws.onopen = r));
 let id = 0;
 const pending = new Map();
+const noise = [];
 ws.onmessage = (m) => {
   const msg = JSON.parse(m.data);
+  if (msg.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(msg.params.type)) {
+    noise.push(
+      msg.params.type + ': ' + msg.params.args.map((a) => a.value ?? a.description).join(' '),
+    );
+  }
+  if (msg.method === 'Log.entryAdded' && ['error', 'warning'].includes(msg.params.entry.level)) {
+    noise.push('log ' + msg.params.entry.level + ': ' + msg.params.entry.text);
+  }
   if (msg.id && pending.has(msg.id)) pending.get(msg.id)(msg);
 };
 const send = (method, params = {}) =>
@@ -96,6 +105,7 @@ const clickText = (text) =>
 try {
   await send('Page.enable');
   await send('Runtime.enable');
+  await send('Log.enable');
   await send('Emulation.setDeviceMetricsOverride', {
     width: 1440,
     height: 900,
@@ -103,6 +113,10 @@ try {
     mobile: false,
   });
   await send('Page.navigate', { url: 'http://127.0.0.1:4173/igor/' });
+  await sleep(1500);
+  // The profile persists between runs: clear saved prefs so every run starts from the defaults (3D view).
+  await evalJs('localStorage.clear()');
+  await send('Page.reload');
   await sleep(6000);
   await evalJs(`console.log('ready')`);
   const errors = await evalJs(`document.body.innerText.slice(0, 80)`);
@@ -119,6 +133,38 @@ try {
   console.log(await clickText('2D top-down'));
   await sleep(2500);
   await shot('igor-top-down.png');
+  console.log(
+    'horizontal overflow @1440:',
+    await evalJs('document.documentElement.scrollWidth > innerWidth'),
+  );
+
+  await evalJs('localStorage.clear()');
+
+  // Mobile: 390x844, stacked layout.
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 390,
+    height: 844,
+    deviceScaleFactor: 2,
+    mobile: true,
+  });
+  await send('Page.navigate', { url: 'http://127.0.0.1:4173/igor/' });
+  await sleep(5000);
+  await shot('igor-mobile.png');
+  console.log(
+    'horizontal overflow @390:',
+    await evalJs('document.documentElement.scrollWidth > innerWidth'),
+  );
+  console.log(await clickText('through the loading dock'));
+  await sleep(2500);
+  await shot('igor-mobile-verdict.png');
+  console.log(
+    'horizontal overflow @390 after verdict:',
+    await evalJs('document.documentElement.scrollWidth > innerWidth'),
+  );
+  await evalJs('window.scrollTo(0, document.documentElement.scrollHeight)');
+  await sleep(500);
+  await shot('igor-mobile-dock.png');
+  console.log('console noise:', noise.length === 0 ? 'none' : noise.join('\n  '));
 } finally {
   ws.close();
   chrome.kill();

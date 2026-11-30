@@ -68,7 +68,7 @@ export function Landmarks(props: { dims: Dims; chargers: readonly Cell[]; statio
             zIndexRange={[10, 0]}
             style={{ pointerEvents: 'none' }}
           >
-            <div className="scene-label scene-label-place">CHARGER {i + 1}</div>
+            <div className="scene-label scene-label-place">Charger {i + 1}</div>
           </Html>
         </group>
       ))}
@@ -83,7 +83,7 @@ export function Landmarks(props: { dims: Dims; chargers: readonly Cell[]; statio
           zIndexRange={[10, 0]}
           style={{ pointerEvents: 'none' }}
         >
-          <div className="scene-label scene-label-place">PACKING</div>
+          <div className="scene-label scene-label-place">Packing</div>
         </Html>
       </group>
     </group>

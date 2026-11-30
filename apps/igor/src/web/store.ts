@@ -85,7 +85,7 @@ export type HealthState =
   { status: 'checking' } | { status: 'available' } | { status: 'unavailable'; reason: string };
 
 export interface ModeBadge {
-  label: 'LIVE AI' | 'DEMO (scripted)';
+  label: 'LIVE AI' | 'DEMO · scripted';
   detail: string;
 }
 
@@ -242,14 +242,14 @@ export function modeBadge(s: Pick<IgorState, 'liveEnabled' | 'health' | 'lastRep
       detail: 'Plans come from a language model; Leash still checks all of them.',
     };
   }
-  if (degraded !== undefined) return { label: 'DEMO (scripted)', detail: degraded };
+  if (degraded !== undefined) return { label: 'DEMO · scripted', detail: degraded };
   if (s.health.status === 'unavailable')
-    return { label: 'DEMO (scripted)', detail: s.health.reason };
+    return { label: 'DEMO · scripted', detail: s.health.reason };
   if (s.health.status === 'checking') {
-    return { label: 'DEMO (scripted)', detail: 'Works offline, no key needed.' };
+    return { label: 'DEMO · scripted', detail: 'Works offline, no key needed.' };
   }
   return {
-    label: 'DEMO (scripted)',
+    label: 'DEMO · scripted',
     detail: 'Works offline, no key needed. Live AI is available.',
   };
 }

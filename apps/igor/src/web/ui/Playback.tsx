@@ -1,7 +1,23 @@
+import type { ReactNode } from 'react';
 import { useIgor, useIgorStore } from '../context';
 import { frameIndex, SPEEDS } from '../store';
 
-/** Play / pause / step / restart / speed, and the tick counter. */
+function Icon(props: { children: ReactNode }) {
+  return (
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 12 12"
+      fill="currentColor"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {props.children}
+    </svg>
+  );
+}
+
+/** One compact toolbar: play / pause / step / restart, speed, view. Segmented controls, 32px high. */
 export function Playback() {
   const store = useIgorStore();
   const has = useIgor((s) => s.playback !== null);
@@ -13,41 +29,54 @@ export function Playback() {
   const act = store.getState();
 
   return (
-    <div className="stage-controls" role="toolbar" aria-label="Playback and view controls">
-      <div className="control-group">
+    <div className="stage-toolbar" role="toolbar" aria-label="Playback and view controls">
+      <div className="seg" role="group" aria-label="Playback">
         <button type="button" className="btn" disabled={!has} onClick={() => act.restart()}>
-          <span aria-hidden="true">⏮ </span>Restart
+          <Icon>
+            <path d="M1 1h2v10H1zM11 1v10L4 6z" />
+          </Icon>
+          Restart
         </button>
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn"
           disabled={!has}
           aria-pressed={playing}
           onClick={() => store.getState().togglePlay()}
         >
           {playing ? (
             <>
-              <span aria-hidden="true">⏸ </span>Pause
+              <Icon>
+                <path d="M2 1h3v10H2zM7 1h3v10H7z" />
+              </Icon>
+              Pause
             </>
           ) : (
             <>
-              <span aria-hidden="true">▶ </span>Play
+              <Icon>
+                <path d="M2 1l9 5-9 5z" />
+              </Icon>
+              Play
             </>
           )}
         </button>
         <button type="button" className="btn" disabled={!has} onClick={() => act.step()}>
-          <span aria-hidden="true">⏭ </span>Step
+          <Icon>
+            <path d="M1 1l7 5-7 5zM9 1h2v10H9z" />
+          </Icon>
+          Step
         </button>
-        <span className="tick-readout mono" aria-label="Playback position">
-          {has ? `tick ${index}/${total}` : 'no plan yet'}
-        </span>
       </div>
-      <div className="control-group" role="group" aria-label="Playback speed">
+      <span className="tick-readout mono" aria-label="Playback position">
+        {has ? `tick ${index}/${total}` : 'no plan yet'}
+      </span>
+      <span className="toolbar-spacer" />
+      <div className="seg" role="group" aria-label="Playback speed">
         {SPEEDS.map((s) => (
           <button
             key={s}
             type="button"
-            className="btn btn-small"
+            className="btn mono"
             aria-pressed={speed === s}
             onClick={() => store.getState().setSpeed(s)}
           >
@@ -55,10 +84,10 @@ export function Playback() {
           </button>
         ))}
       </div>
-      <div className="control-group" role="group" aria-label="Camera view">
+      <div className="seg" role="group" aria-label="Camera view">
         <button
           type="button"
-          className="btn btn-small"
+          className="btn"
           aria-pressed={view === 'perspective'}
           onClick={() => store.getState().setView('perspective')}
         >
@@ -66,7 +95,7 @@ export function Playback() {
         </button>
         <button
           type="button"
-          className="btn btn-small"
+          className="btn"
           aria-pressed={view === 'top'}
           onClick={() => store.getState().setView('top')}
         >

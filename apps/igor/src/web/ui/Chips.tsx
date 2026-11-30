@@ -7,13 +7,17 @@ export function Chips(props: { phrases?: readonly string[] }) {
   const busy = useIgor((s) => s.busy);
   const phrases = props.phrases ?? EXAMPLE_PHRASES;
   return (
-    <section className="chips" aria-label="Example commands">
-      <ul className="chip-list">
+    <div className="chips-row">
+      <span className="chips-label" id="chips-label">
+        Examples
+      </span>
+      <ul className="chip-list" aria-labelledby="chips-label">
         {phrases.map((p) => (
           <li key={p}>
             <button
               type="button"
               className="chip"
+              title={p}
               disabled={busy}
               onClick={() => {
                 store.getState().setDraft(p);
@@ -25,6 +29,6 @@ export function Chips(props: { phrases?: readonly string[] }) {
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   );
 }

@@ -10,6 +10,7 @@ import { EXAMPLE_PHRASES } from './adapters';
 import { StoreProvider } from './context';
 import { newStore, CHIPS } from './testing';
 import { Chips } from './ui/Chips';
+import { ErrorBoundary, SceneBoundary } from './ui/ErrorBoundary';
 import { CommandBar } from './ui/CommandBar';
 import { History } from './ui/History';
 import { Mic, detectSpeech, type RecognitionLike } from './ui/Mic';
@@ -55,11 +56,11 @@ describe('CommandBar', () => {
     await userEvent.type(input, `${CHIPS.dock}{Enter}`);
     const panel = await screen.findByRole('region', { name: 'Verdict' });
     await waitFor(() =>
-      expect(within(panel).getByRole('heading')).toHaveProperty('textContent', '✗ REJECTED'),
+      expect(within(panel).getByRole('heading')).toHaveProperty('textContent', 'REJECTED'),
     );
     // heading is the first thing, then the reasons
     expect(panel.firstElementChild?.tagName).toBe('H2');
-    expect(within(panel).getByText('S1', { selector: '.rule-tag' })).toBeTruthy();
+    expect(within(panel).getByText('S1', { selector: '.rule-badge' })).toBeTruthy();
     expect(panel.textContent).toContain(
       'Robot 2 would enter the loading dock, which is a no-go zone.',
     );
@@ -136,12 +137,14 @@ describe('Mic', () => {
 });
 
 describe('ModeBadge', () => {
-  it('shows DEMO (scripted) with a reason and a disabled Live AI switch without a proxy', () => {
+  it('shows DEMO · scripted with its reason once and a disabled Live AI switch without a proxy', () => {
     renderWith(newStore(), <ModeBadge />);
-    expect(screen.getByTestId('mode-badge').textContent).toBe('DEMO (scripted)');
+    expect(screen.getByTestId('mode-badge').textContent).toBe('DEMO · scripted');
     const toggle = screen.getByRole('switch', { name: /live ai/i }) as HTMLButtonElement;
     expect(toggle.disabled).toBe(true);
-    expect(screen.getByTestId('live-reason').textContent).toMatch(/no proxy url/i);
+    expect(screen.getByTestId('mode-detail').textContent).toMatch(/no proxy url/i);
+    // the reason is shown exactly once
+    expect(screen.getAllByText(/no proxy url/i)).toHaveLength(1);
   });
 });
 
@@ -166,7 +169,7 @@ describe('Telemetry, Playback and History', () => {
     expect(store.getState().playback?.playing).toBe(false);
     await userEvent.click(screen.getByRole('button', { name: /step/i }));
     expect(store.getState().playback?.position).toBe(1);
-    expect(screen.getByTestId('tick').textContent).toBe('tick 1');
+    expect(screen.getByTestId('tick').textContent).toBe('1');
     await userEvent.click(screen.getByRole('button', { name: '4x' }));
     expect(store.getState().speed).toBe(4);
     await userEvent.click(screen.getByRole('button', { name: /2D top-down/ }));
@@ -178,7 +181,7 @@ describe('Telemetry, Playback and History', () => {
 });
 
 describe('App', () => {
-  it('renders the shell: logo, one-line explanation, mode badge, back link, chips and command bar', async () => {
+  it('renders the shell: wordmark, one-line purpose, mode badge, reset, all-demos link, chips and command bar', async () => {
     const store = newStore();
     render(<App store={store} />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('IGOR');
@@ -187,10 +190,11 @@ describe('App', () => {
         'Tell the robots what to do. Leash checks every plan against 8 safety rules before anything moves.',
       ),
     ).toBeTruthy();
-    expect(screen.getByTestId('mode-badge').textContent).toBe('DEMO (scripted)');
-    expect(screen.getByRole('link', { name: /back to leash/i }).getAttribute('href')).toBe('../');
-    await screen.findByTestId('scene-stub');
-    expect(screen.getByRole('textbox')).toBeTruthy();
+    expect(screen.getByTestId('mode-badge').textContent).toBe('DEMO · scripted');
+    expect(screen.getByRole('link', { name: /all demos/i }).getAttribute('href')).toBe('../');
+
+    expect(screen.getByRole('button', { name: 'Reset warehouse' })).toBeTruthy();
+    expect(screen.getByRole('switch', { name: /live ai/i })).toBeTruthy();
   });
 
   it('runs the demo path end to end: loading-dock chip, then the headline chip', async () => {
@@ -248,17 +252,7 @@ export function contrast(a: string, b: string): number {
 describe('theme contrast (>= 4.5:1 for text)', () => {
   const t = tokens();
   const bgs = ['bg', 'bg-2', 'panel', 'panel-2'];
-  const fgs = [
-    'text',
-    'muted',
-    'approved',
-    'rejected',
-    'lantern',
-    'nogo',
-    'human',
-    'slow',
-    'focus',
-  ];
+  const fgs = ['text', 'muted', 'accent', 'ok', 'bad', 'warn', 'info', 'ghost', 'nogo'];
   for (const fg of fgs) {
     for (const bg of bgs) {
       it(`${fg} on ${bg}`, () => {
@@ -266,14 +260,67 @@ describe('theme contrast (>= 4.5:1 for text)', () => {
       });
     }
   }
+  it('primary button text on the amber accent', () => {
+    expect(contrast(t.get('accent-ink')!, t.get('accent')!)).toBeGreaterThanOrEqual(4.5);
+  });
   it('uses the palette from the UI theme steering file', () => {
-    expect(t.get('lantern')).toBe('#ffb454');
+    expect(t.get('bg')).toBe('#0b0d14');
+    expect(t.get('bg-2')).toBe('#10131c');
+    expect(t.get('panel')).toBe('#141826');
+    expect(t.get('panel-2')).toBe('#1a1f2e');
+    expect(t.get('line')).toBe('#232a3d');
+    expect(t.get('text')).toBe('#e6e6ef');
+    expect(t.get('muted')).toBe('#9aa3b8');
+    expect(t.get('accent')).toBe('#ffb454');
+    expect(t.get('ok')).toBe('#7bd88f');
+    expect(t.get('bad')).toBe('#ff6b6b');
+    expect(t.get('warn')).toBe('#ffcc33');
+    expect(t.get('info')).toBe('#4d9fff');
+    expect(t.get('ghost')).toBe('#8be9fd');
     expect(t.get('nogo')).toBe('#ff4d4d');
-    expect(t.get('human')).toBe('#4d9fff');
-    expect(t.get('slow')).toBe('#ffcc33');
-    expect(t.get('approved')).toBe('#7bd88f');
-    expect(t.get('rejected')).toBe('#ff6b6b');
-    expect(t.get('floor')).toBe('#1a1f2e');
-    expect(t.get('shelf')).toBe('#2b2f3f');
+  });
+  it('has no display font, honours reduced motion and has an amber focus ring', () => {
+    const css = readFileSync(
+      fileURLToPath(import.meta.url).replace(/ui\.test\.tsx$/, 'theme.css'),
+      'utf8',
+    );
+    expect(css).not.toMatch(/creepster|fantasy|@font-face/i);
+    expect(css).toMatch(/prefers-reduced-motion: reduce/);
+    expect(css).toMatch(/:focus-visible\s*{\s*outline: 2px solid var\(--accent\)/);
+  });
+});
+
+describe('ErrorBoundary', () => {
+  it('shows a plain message with a Reload button instead of a blank page', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    function Boom(): React.ReactNode {
+      throw new Error('boom');
+    }
+    render(
+      <ErrorBoundary>
+        <Boom />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByRole('alert').textContent).toContain('IGOR hit a problem');
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy();
+    spy.mockRestore();
+  });
+
+  it('keeps the console running when only the 3D scene fails', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    function Boom(): React.ReactNode {
+      throw new Error('no webgl');
+    }
+    render(
+      <>
+        <SceneBoundary>
+          <Boom />
+        </SceneBoundary>
+        <p>still here</p>
+      </>,
+    );
+    expect(screen.getByRole('alert').textContent).toContain('WebGL is unavailable');
+    expect(screen.getByText('still here')).toBeTruthy();
+    spy.mockRestore();
   });
 });

@@ -22,7 +22,9 @@ export function History() {
                 onClick={() => store.getState().setDraft(h.text)}
               >
                 <span className={`status status-${h.status}`}>{STATUS_TEXT[h.status]}</span>
-                {h.rules.length > 0 ? <span className="rule-tag">{h.rules.join(' ')}</span> : null}
+                {h.rules.length > 0 ? (
+                  <span className="history-rules mono">{h.rules.join(' ')}</span>
+                ) : null}
                 <span className="history-text">{h.text}</span>
               </button>
             </li>

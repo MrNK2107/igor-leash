@@ -1,5 +1,34 @@
+import { useEffect, useRef } from 'react';
 import { useIgor } from '../context';
 import { RULE_IDS, ruleDescription, type VerdictView } from '../store';
+
+function Pill(props: { tone: 'ok' | 'bad' | 'neutral'; children: string }) {
+  return (
+    <h2 className={`pill pill-${props.tone}`}>
+      <svg
+        viewBox="0 0 16 16"
+        width="14"
+        height="14"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        {props.tone === 'ok' ? (
+          <path d="M3 8.5l3.2 3.2L13 4.8" />
+        ) : props.tone === 'bad' ? (
+          <path d="M4 4l8 8M12 4l-8 8" />
+        ) : (
+          <path d="M8 4.5v4.5M8 11.5v.01" />
+        )}
+      </svg>
+      {props.children}
+    </h2>
+  );
+}
 
 function RuleChecklist(props: { failed: readonly string[] }) {
   const extra = props.failed.filter((r) => !RULE_IDS.includes(r));
@@ -21,18 +50,15 @@ function RuleChecklist(props: { failed: readonly string[] }) {
     </ul>
   );
 }
-
 function VerdictBody(props: { verdict: VerdictView }) {
   const v = props.verdict;
   switch (v.kind) {
     case 'approved':
       return (
         <>
-          <h2 className="verdict-title verdict-approved">
-            <span aria-hidden="true">✓ </span>APPROVED
-          </h2>
+          <Pill tone="ok">APPROVED</Pill>
           <p className="verdict-command">“{v.command}”</p>
-          <p>
+          <p className="verdict-line">
             {v.summary} All 8 safety rules passed, {v.ticks} tick{v.ticks === 1 ? '' : 's'}.
           </p>
           <ol className="plan-steps" aria-label="Plan steps">
@@ -46,15 +72,14 @@ function VerdictBody(props: { verdict: VerdictView }) {
     case 'rejected':
       return (
         <>
-          <h2 className="verdict-title verdict-rejected">
-            <span aria-hidden="true">✗ </span>REJECTED
-          </h2>
+          <Pill tone="bad">REJECTED</Pill>
           <p className="verdict-command">“{v.command}”</p>
-          <p className="verdict-frozen">Nothing moved. Every robot stays where it is.</p>
+          <p className="verdict-line">Nothing moved. Every robot stays where it is.</p>
           <ul className="violations" aria-label="Why it was rejected">
             {v.violations.map((x, i) => (
               <li key={`${i}:${x.rule}:${x.message}`}>
-                <span className="rule-tag">{x.rule}</span> <span>{x.message}</span>
+                <span className="rule-badge mono">{x.rule}</span>
+                <span>{x.message}</span>
               </li>
             ))}
           </ul>
@@ -64,12 +89,10 @@ function VerdictBody(props: { verdict: VerdictView }) {
     case 'no-plan':
       return (
         <>
-          <h2 className="verdict-title verdict-neutral">
-            <span aria-hidden="true">? </span>NO PLAN
-          </h2>
+          <Pill tone="neutral">NO PLAN</Pill>
           <p className="verdict-command">“{v.command}”</p>
-          <p>{v.message}</p>
-          <p className="verdict-frozen">Nothing moved. Try one of the example commands.</p>
+          <p className="verdict-line">{v.message}</p>
+          <p className="muted">Nothing moved. Try one of the examples below.</p>
         </>
       );
   }
@@ -79,22 +102,35 @@ function VerdictBody(props: { verdict: VerdictView }) {
 export function VerdictPanel() {
   const verdict = useIgor((s) => s.verdict);
   const busy = useIgor((s) => s.busy);
+  const ref = useRef<HTMLElement>(null);
+
+  // On a stacked (narrow) layout the verdict sits below the scene: bring it into view.
+  useEffect(() => {
+    if (verdict === null || typeof window === 'undefined') return;
+    const narrow = window.matchMedia?.('(max-width: 899.98px)').matches === true;
+    const el = ref.current;
+    if (narrow && el !== null && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ block: 'start' });
+    }
+  }, [verdict]);
+
   return (
     <section
+      ref={ref}
       className="panel verdict-panel"
       aria-label="Verdict"
       aria-live="polite"
       aria-atomic="true"
     >
       {busy ? (
-        <p className="verdict-wait">Checking the plan against 8 safety rules…</p>
+        <>
+          <h2 className="panel-title">Verdict</h2>
+          <p className="muted">Checking the plan against 8 safety rules…</p>
+        </>
       ) : verdict === null ? (
         <>
-          <h2 className="verdict-title verdict-neutral">AWAITING ORDERS</h2>
-          <p>
-            Pick an example or type a command. Leash checks the plan against rules S1 to S8 and
-            shows the verdict here before anything moves.
-          </p>
+          <h2 className="panel-title">Verdict</h2>
+          <p className="muted">Pick an example or type a command.</p>
         </>
       ) : (
         <VerdictBody verdict={verdict} />

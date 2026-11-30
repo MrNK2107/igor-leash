@@ -233,7 +233,7 @@ describe('live mode', () => {
     expect(s.setLive(true)).toBe(false);
     expect(store.getState().liveEnabled).toBe(false);
     const badge = modeBadge(store.getState());
-    expect(badge.label).toBe('DEMO (scripted)');
+    expect(badge.label).toBe('DEMO · scripted');
     expect(badge.detail).toBe(NO_PROXY_REASON);
   });
 
@@ -297,7 +297,7 @@ describe('live mode', () => {
     expect(s.lastReply?.mode).toBe('scripted');
     expect(s.lastReply?.reason).toMatch(/busy|too many/i);
     const badge = modeBadge(s);
-    expect(badge.label).toBe('DEMO (scripted)');
+    expect(badge.label).toBe('DEMO · scripted');
     expect(badge.detail).toBe(s.lastReply?.reason);
     expect(s.liveEnabled).toBe(true); // the next command tries live again
   });

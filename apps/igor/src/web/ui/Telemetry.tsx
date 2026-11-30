@@ -1,7 +1,19 @@
 import { useIgor } from '../context';
 import { frameIndex, visibleWorld } from '../store';
 
-/** Monospace readout of the world as the playback shows it: tick, cells, battery, carrying. */
+function Tile(props: { value: string; label: string; sub?: string; testId?: string }) {
+  return (
+    <div className="tile">
+      <div className="tile-value" data-testid={props.testId}>
+        {props.value}
+      </div>
+      <div className="tile-label">{props.label}</div>
+      {props.sub !== undefined ? <div className="tile-sub">{props.sub}</div> : null}
+    </div>
+  );
+}
+
+/** Stat tiles (tick, delivered, pallets left) above a table of the world as playback shows it. */
 export function Telemetry() {
   const world = useIgor((s) => visibleWorld(s));
   const total = useIgor((s) => (s.playback === null ? 0 : s.playback.frames.length - 1));
@@ -10,10 +22,16 @@ export function Telemetry() {
   return (
     <section className="panel telemetry" aria-label="Telemetry">
       <h2 className="panel-title">Telemetry</h2>
-      <p className="mono telemetry-line">
-        <span data-testid="tick">tick {index}</span>
-        {total > 0 ? ` / ${total}` : ''} · delivered {world.delivered} · pallets left {pallets}
-      </p>
+      <div className="tiles">
+        <Tile
+          value={String(index)}
+          label="tick"
+          sub={total > 0 ? `of ${total}` : 'idle'}
+          testId="tick"
+        />
+        <Tile value={String(world.delivered)} label="delivered" />
+        <Tile value={String(pallets)} label="pallets left" />
+      </div>
       <table className="mono telemetry-table">
         <thead>
           <tr>

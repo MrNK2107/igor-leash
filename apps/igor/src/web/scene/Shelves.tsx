@@ -66,7 +66,11 @@ export function Aisles(props: { dims: Dims; aisles: readonly Aisle[] }) {
               zIndexRange={[10, 0]}
               style={{ pointerEvents: 'none' }}
             >
-              <div className="scene-label scene-label-place">AISLE {n}</div>
+              <div className="scene-label scene-label-place">
+                <span className="label-long">Aisle </span>
+                <span className="label-short">A</span>
+                {n}
+              </div>
             </Html>
             {Array.from({ length: a.pallets }, (_, i) => (
               <mesh

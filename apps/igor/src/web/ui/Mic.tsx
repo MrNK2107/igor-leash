@@ -73,7 +73,21 @@ export function Mic(props: { ctor?: RecognitionCtor | undefined }) {
       title="Speak a command (fills the bar, you press Enter)"
       onClick={toggle}
     >
-      <span aria-hidden="true">{listening ? '■' : '🎤'}</span>
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <rect x="9" y="3" width="6" height="12" rx="3" />
+        <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+      </svg>
       <span className="btn-text">{listening ? 'Listening' : 'Speak'}</span>
     </button>
   );
