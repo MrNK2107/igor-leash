@@ -2,19 +2,44 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain .mjs without type declarations
 import * as parts from './site-parts.mjs';
 
-const { escapeHtml, proxyOrigin, repoUrlFromRemote, renderHeaders, renderLanding, renderNotFound } =
-  parts as {
-    escapeHtml: (s: string) => string;
-    proxyOrigin: (v: string | undefined) => string | undefined;
-    repoUrlFromRemote: (v: string) => string | undefined;
-    renderHeaders: (o?: { proxyOriginValue?: string }) => string;
-    renderLanding: (o: {
-      igor: { img: string; rules: number };
-      cloudCrypt: { img: string; rules: number };
-      repoUrl?: string;
-    }) => string;
-    renderNotFound: () => string;
+const {
+  buildEvidence,
+  countAuditedRules,
+  parseMutationTotals,
+  parseRedTeamTotals,
+  escapeHtml,
+  proxyOrigin,
+  repoUrlFromRemote,
+  renderHeaders,
+  renderLanding,
+  renderNotFound,
+} = parts as {
+  escapeHtml: (s: string) => string;
+  buildEvidence: (o: {
+    mutationMd: string;
+    redTeamMd: string;
+    auditMd: string;
+    simulatorCount: number;
+  }) => { value: string; label: string; path: string }[];
+  countAuditedRules: (md: string) => number;
+  parseMutationTotals: (md: string) => { total: number; killed: number; survived: number };
+  parseRedTeamTotals: (md: string) => {
+    attempts: number;
+    approved: number;
+    rejected: number;
+    correct: number;
   };
+  proxyOrigin: (v: string | undefined) => string | undefined;
+  repoUrlFromRemote: (v: string) => string | undefined;
+  renderHeaders: (o?: { proxyOriginValue?: string }) => string;
+  renderLanding: (o: {
+    igor: { img: string; rules: number };
+    cloudCrypt: { img: string; rules: number };
+    repoUrl?: string;
+    evidence?: { value: string; label: string; path: string }[];
+  }) => string;
+  renderNotFound: () => string;
+};
 
 const landing = renderLanding({
   igor: { img: 'assets/igor-1.webp', rules: 8 },
@@ -105,5 +130,70 @@ describe('landing meta and sample verdict', () => {
     expect(landing).toContain(
       'Robot 2 would enter the loading dock, which is a no-go zone. This happens at tick 4.',
     );
+  });
+});
+
+const MUT =
+  '**Totals:** 31 mutants across 14 rules: 31 killed, 0 not killed. Rule files identical.';
+const RED =
+  '## Totals\n\n54 attempts: 16 approved, 38 rejected. All 54 verdicts were correct.\n\n## Bugs found\nNone. Nothing.\n';
+const AUDIT = [
+  '### S1 no robot: OK',
+  '### S2 same cell: CONCERN',
+  ...[3, 4, 5, 6, 7, 8].map((n) => `### S${n} x: OK`),
+  ...[1, 2, 3, 4, 5, 6].map((n) => `### C${n} x: OK`),
+].join('\n');
+const docs = { mutationMd: MUT, redTeamMd: RED, auditMd: AUDIT, simulatorCount: 2 };
+
+describe('evidence strip', () => {
+  it('parses the doc totals', () => {
+    expect(parseMutationTotals(MUT)).toEqual({ total: 31, killed: 31, survived: 0 });
+    expect(parseRedTeamTotals(RED)).toEqual({
+      attempts: 54,
+      approved: 16,
+      rejected: 38,
+      correct: 54,
+    });
+    expect(countAuditedRules(AUDIT)).toBe(14);
+  });
+
+  it('returns four tiles when the docs agree', () => {
+    expect(buildEvidence(docs).map((e) => e.value)).toEqual(['31/31', '0', '14', '2']);
+  });
+
+  it('fails the build with a clear message when a doc disagrees', () => {
+    expect(() =>
+      buildEvidence({ ...docs, mutationMd: MUT.replace('31 killed, 0', '30 killed, 1') }),
+    ).toThrow(/mutation report/);
+    expect(() => buildEvidence({ ...docs, mutationMd: 'nothing' })).toThrow(/no "N mutants/);
+    expect(() => buildEvidence({ ...docs, redTeamMd: RED.replace('All 54', 'All 50') })).toThrow(
+      /red-team/,
+    );
+    expect(() => buildEvidence({ ...docs, redTeamMd: RED.replace('None.', 'Found one.') })).toThrow(
+      /Bugs found/,
+    );
+    expect(() => buildEvidence({ ...docs, auditMd: '### S1 a: OK' })).toThrow(/covers 1 rules/);
+    expect(() => buildEvidence({ ...docs, simulatorCount: 1 })).toThrow(/1 reference simulators/);
+  });
+
+  it('renders links with a real repo and plain paths with the placeholder', () => {
+    const evidence = buildEvidence(docs);
+    const linked = renderLanding({
+      igor: { img: 'a.webp', rules: 8 },
+      cloudCrypt: { img: 'b.webp', rules: 6 },
+      repoUrl: 'https://github.com/o/r',
+      evidence,
+    });
+    expect(linked).toContain('href="https://github.com/o/r/blob/main/docs/mutation-report.md"');
+    expect(linked.indexOf('Evidence')).toBeLessThan(linked.indexOf('How it works'));
+    expect(linked.indexOf('id="demos"')).toBeLessThan(linked.indexOf('Evidence'));
+    const plain = renderLanding({
+      igor: { img: 'a.webp', rules: 8 },
+      cloudCrypt: { img: 'b.webp', rules: 6 },
+      evidence,
+    });
+    expect(plain).toContain('<span class="src">docs/mutation-report.md</span>');
+    expect(plain).not.toContain('/blob/main/');
+    expect(plain).not.toMatch(/<script/i);
   });
 });

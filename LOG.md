@@ -317,3 +317,10 @@ Scope: `deploy/proxy` only. No change in `packages/leash/src`, apps, rules or do
 - Result: no disagreement; no `it.fails` and no Finding needed. Tests and docs only; no source, rule or skeleton file changed.
 - Orchestrator (Claude Code), 2026-12-01 03:23: second fresh-clone CI rehearsal caught a TYPE ERROR committed in e294e78: `apps/cloud-crypt/test/reference-apply.prop.test.ts` called Cloud Crypt's two-argument `compile` with IGOR's three-argument shape (TS2554). Vitest does not type-check, so the tests passed; the Kiro run reported typecheck clean, and the orchestrator verified only tests for that step. Fixed (dropped the extra argument and the unused import). Process fix: the orchestrator now runs `npm run typecheck` itself after every agent run, not only the tests.
 - Orchestrator, 2026-12-01 03:25: third fresh-clone CI rehearsal on cdc265c, every `ci.yml` step: npm ci, typecheck, lint, format:check, vitest 864 passed + 3 expected fail, test:prop 86, docs:mcp:check, check-leash-frozen, build-site, check:csp: all green.
+
+## 2026-12-01 (Kiro leash-builder agent: landing evidence strip)
+- Added an Evidence strip (four mono stat tiles with source paths) between the app cards and "How it works": 31/31 mutants killed, 0 unsafe approvals in 54 red-team attempts, 14 rules audited, 2 reference simulators.
+- `buildEvidence` in `scripts/lib/site-parts.mjs` parses the mutation report totals line, the red-team totals line and "Bugs found: None", counts audit headings and checks the two `reference-apply.ts` files. `scripts/build-site.mjs` fails with a clear message if any doc disagrees with the rendered numbers.
+- Links go to `<REPO_URL>/blob/main/<path>`; with the placeholder URL the path is plain mono text. No JS, inline CSS, existing tokens; 4 columns, 2x2 under 900px, 1 column under 480px.
+- Tests in `scripts/lib/site-parts.test.ts` (17 pass). Rebuilt site and screenshots: no horizontal overflow, mobile layout checked. The 1440x900 shot only covers the viewport above the strip.
+- No skeleton, rule or domain file changed; no Finding needed.

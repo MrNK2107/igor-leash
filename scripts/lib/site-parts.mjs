@@ -82,6 +82,15 @@ h1{font-size:36px;line-height:1.15;font-weight:600;margin:12px 0 16px;max-width:
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 footer div{max-width:1120px;margin:0 auto;padding:16px 24px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .hero-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;align-items:start}.vcard{display:none;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;flex-direction:column;gap:12px}.vcard .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:5px 8px}.vcard q{color:var(--muted);quotes:"\\201C" "\\201D"}.vcard strong{font-weight:600}.vrow{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding-top:12px}.badge{font:600 11px/1 var(--mono);border:1px solid var(--line);border-radius:4px;padding:4px 6px;color:var(--ok);white-space:nowrap}.badge.bad{color:var(--bad);border-color:var(--bad)}.checks{display:flex;flex-wrap:wrap;gap:6px}@media (min-width:700px){.vcard{display:flex;margin-top:12px}}@media (min-width:1100px){.hero-grid{grid-template-columns:minmax(0,1fr) 400px;gap:48px}.vcard{margin-top:44px}.hero-grid h1{max-width:20ch}}
+.evidence{padding:0 0 48px}
+.ev-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:12px 0 0;padding:0;list-style:none}
+.ev-grid li{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:6px}
+.ev-grid b{font:600 28px/1.2 var(--mono);font-variant-numeric:tabular-nums}
+.ev-grid span.what{color:#c9cde0}
+.ev-grid .src{margin-top:auto;padding-top:6px;font:12px/1.4 var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.ev-grid a.src{color:var(--info)}
+@media (max-width:899.98px){.ev-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:479.98px){.ev-grid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:899.98px){
 .top{padding:0 16px}.tag{display:none}
 main{padding:0 16px}.hero{padding:40px 0 28px}h1{font-size:28px}
@@ -93,6 +102,112 @@ footer div{padding:16px}
   .replace(/\n/g, '')
   .trim();
 
+function fail(msg) {
+  throw new Error(
+    'Landing evidence is out of date: ' + msg + ' Update the docs or scripts/lib/site-parts.mjs.',
+  );
+}
+
+/** "31 mutants across 14 rules: 31 killed, 0 not killed." in docs/mutation-report.md. */
+export function parseMutationTotals(md) {
+  const m = /\*\*Totals:\*\*\s+(\d+)\s+mutants[^:]*:\s+(\d+)\s+killed,\s+(\d+)\s+not killed/.exec(
+    String(md).replace(/\s+/g, ' '),
+  );
+  if (!m)
+    fail('docs/mutation-report.md has no "N mutants ...: N killed, N not killed" totals line.');
+  return { total: Number(m[1]), killed: Number(m[2]), survived: Number(m[3]) };
+}
+
+/** "54 attempts: 16 approved, 38 rejected. All 54 verdicts were correct." in the red-team doc. */
+export function parseRedTeamTotals(md) {
+  const m =
+    /(\d+)\s+attempts:\s+(\d+)\s+approved,\s+(\d+)\s+rejected\.\s+All\s+(\d+)\s+verdicts\s+were\s+correct/.exec(
+      String(md).replace(/\s+/g, ' '),
+    );
+  if (!m)
+    fail(
+      'docs/kiro-mcp-session.md has no "N attempts: ... All N verdicts were correct" totals line.',
+    );
+  const [attempts, approved, rejected, correct] = m.slice(1).map(Number);
+  return { attempts, approved, rejected, correct };
+}
+
+/** Counts "### S1 ...: OK|CONCERN" style rule headings in docs/rule-audit.md. */
+export function countAuditedRules(md) {
+  return (String(md).match(/^###\s+[SC]\d+\s.*:\s*(?:OK|CONCERN)\s*$/gm) ?? []).length;
+}
+
+/**
+ * Checks the docs against the numbers the landing page shows and returns the four tiles.
+ * Throws with a clear message when a doc disagrees, so the page cannot go stale silently.
+ */
+export function buildEvidence({ mutationMd, redTeamMd, auditMd, simulatorCount }) {
+  const mut = parseMutationTotals(mutationMd);
+  if (mut.total !== 31 || mut.killed !== 31 || mut.survived !== 0)
+    fail(
+      'mutation report says ' +
+        mut.killed +
+        '/' +
+        mut.total +
+        ' killed (' +
+        mut.survived +
+        ' survived), the page shows 31/31.',
+    );
+  const red = parseRedTeamTotals(redTeamMd);
+  if (red.attempts !== 54 || red.correct !== 54 || red.approved + red.rejected !== 54)
+    fail(
+      'red-team doc says ' +
+        red.attempts +
+        ' attempts, ' +
+        red.correct +
+        ' correct, the page shows 54 with all correct.',
+    );
+  if (!/^## Bugs found\s+None\./m.test(String(redTeamMd)))
+    fail(
+      'red-team doc no longer says "Bugs found: None", so "0 unsafe plans approved" is not supported.',
+    );
+  const audited = countAuditedRules(auditMd);
+  if (audited !== 14) fail('rule audit covers ' + audited + ' rules, the page shows 14.');
+  if (simulatorCount !== 2)
+    fail('found ' + simulatorCount + ' reference simulators, the page shows 2.');
+  return [
+    { value: '31/31', label: 'rule weakenings caught', path: 'docs/mutation-report.md' },
+    {
+      value: '0',
+      label: 'unsafe plans approved in a 54-attack Kiro red team',
+      path: 'docs/kiro-mcp-session.md',
+    },
+    {
+      value: '14',
+      label: 'rules audited by an independent Kiro agent',
+      path: 'docs/rule-audit.md',
+    },
+    {
+      value: '2',
+      label: 'independent reference simulators cross-check every state',
+      path: 'DESIGN.md',
+    },
+  ];
+}
+
+function evidenceSection(evidence, repo) {
+  const linkable = repo !== PLACEHOLDER_REPO_URL;
+  const items = evidence
+    .map((e) => {
+      const src = linkable
+        ? `<a class="src" href="${escapeHtml(repo + '/blob/main/' + e.path)}" rel="noopener">${escapeHtml(e.path)}</a>`
+        : `<span class="src">${escapeHtml(e.path)}</span>`;
+      return `<li><b>${escapeHtml(e.value)}</b><span class="what">${escapeHtml(e.label)}</span>${src}</li>`;
+    })
+    .join('\n');
+  return `<section class="evidence" aria-labelledby="evidence">
+<div class="eyebrow" id="evidence">Evidence</div>
+<ul class="ev-grid">
+${items}
+</ul>
+</section>
+`;
+}
 const MARK = `<svg viewBox="0 0 24 24" fill="none" stroke="#ffb454" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>`;
 
 const FAVICON = `data:image/svg+xml,${encodeURIComponent(
@@ -128,7 +243,7 @@ function verdictCard() {
  * The landing page: one self-contained HTML file (inline CSS, no scripts, no external requests).
  * All links are relative, so it works at a domain root and under any sub-path.
  */
-export function renderLanding({ igor, cloudCrypt, repoUrl }) {
+export function renderLanding({ igor, cloudCrypt, repoUrl, evidence }) {
   const repo = repoUrl ?? PLACEHOLDER_REPO_URL;
   return `<!doctype html>
 <html lang="en">
@@ -195,7 +310,7 @@ ${card({
   alt: 'Cloud Crypt console: the plan to delete two old buckets is rejected by rule C2 until the operator confirms each delete.',
 })}
 </section>
-<section class="how" aria-labelledby="how">
+${evidence === undefined ? '' : evidenceSection(evidence, repo)}<section class="how" aria-labelledby="how">
 <div class="eyebrow" id="how">How it works</div>
 <ol class="steps">
 <li><span class="n">01</span><h3>Propose</h3><p>The model turns a request into a plan of named references. It never writes coordinates or ids, and anything not in the catalog fails before any rule runs.</p></li>

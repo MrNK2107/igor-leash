@@ -26,6 +26,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   PLACEHOLDER_REPO_URL,
+  buildEvidence,
   proxyOrigin,
   repoUrlFromRemote,
   renderHeaders,
@@ -172,6 +173,14 @@ writeFileSync(
     igor: { img: igorImg, rules: countRules('igor', 's') },
     cloudCrypt: { img: cloudCryptImg, rules: countRules('cloud-crypt', 'c') },
     repoUrl,
+    evidence: buildEvidence({
+      mutationMd: readFileSync(join(repoRoot, 'docs', 'mutation-report.md'), 'utf8'),
+      redTeamMd: readFileSync(join(repoRoot, 'docs', 'kiro-mcp-session.md'), 'utf8'),
+      auditMd: readFileSync(join(repoRoot, 'docs', 'rule-audit.md'), 'utf8'),
+      simulatorCount: ['igor', 'cloud-crypt'].filter((a) =>
+        existsSync(join(repoRoot, 'apps', a, 'test', 'reference-apply.ts')),
+      ).length,
+    }),
   }),
 );
 writeFileSync(join(outDir, '404.html'), renderNotFound());
