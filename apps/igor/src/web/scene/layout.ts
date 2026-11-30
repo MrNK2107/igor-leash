@@ -57,11 +57,35 @@ export function outlineSegments(d: Dims, cells: readonly Cell[]): Float32Array {
   return new Float32Array(out);
 }
 
-/** Camera distance that keeps the whole floor in view for a given canvas aspect ratio. */
+/** Default viewing angle on wide canvases; steeper views are used when the canvas is narrower. */
+export const BASE_ELEVATION = (52 * Math.PI) / 180;
+const MAX_ELEVATION = (72 * Math.PI) / 180;
+/** Floor margin (cells) and framing slack used by the perspective fit. */
+const FIT_PAD = 0.6;
+const FIT_MARGIN = 1.08;
+
+/**
+ * Elevation (radians) at which the tilted floor looks as wide-to-tall as the canvas: wide canvases keep
+ * the base angle, narrower ones look down more steeply so the floor fills the height.
+ */
+export function fitElevation(d: Dims, aspect: number): number {
+  const sin = d.width / (d.height * Math.max(0.3, aspect));
+  const e = Math.asin(Math.min(1, Math.max(Math.sin(BASE_ELEVATION), sin)));
+  return Math.min(MAX_ELEVATION, Math.round(e * 100) / 100);
+}
+
+/**
+ * Camera distance that fits the floor's bounding box (plus a small pad) inside both the vertical and the
+ * horizontal field of view, for a camera looking at the floor centre from `elevationRad`.
+ * The nearest edge is the widest on screen, so it sets the horizontal limit.
+ */
 export function fitDistance(d: Dims, aspect: number, fovDeg: number, elevationRad: number): number {
-  const tanHalf = Math.tan((fovDeg * Math.PI) / 360);
-  const widthFit = (d.width / 2 + 1.2) / (tanHalf * Math.max(0.3, aspect));
-  const depthExtent = d.height * Math.sin(elevationRad) + 1.2 * Math.cos(elevationRad);
-  const heightFit = (depthExtent / 2 + 1.0) / tanHalf;
-  return Math.max(widthFit, heightFit) * 1.2;
+  const tanV = Math.tan((fovDeg * Math.PI) / 360);
+  const tanH = tanV * Math.max(0.3, aspect);
+  const halfW = d.width / 2 + FIT_PAD;
+  const halfD = d.height / 2 + FIT_PAD;
+  const near = halfD * Math.cos(elevationRad);
+  const byWidth = (halfW * FIT_MARGIN) / tanH + near;
+  const byHeight = (halfD * Math.sin(elevationRad) * FIT_MARGIN) / tanV + near;
+  return Math.max(byWidth, byHeight);
 }

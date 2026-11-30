@@ -3,7 +3,7 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { useStore } from 'zustand';
 import { frameIndex, type IgorStore } from '../store';
 import { Floor, Landmarks } from './Floor';
-import { COLORS, fitDistance, type Dims } from './layout';
+import { COLORS, fitDistance, fitElevation, type Dims } from './layout';
 import { RejectionMarker } from './Rejection';
 import { Robots } from './Robots';
 import { Aisles, Shelves } from './Shelves';
@@ -11,7 +11,6 @@ import { Trails } from './Trails';
 import { Zones } from './Zones';
 
 const FOV = 38;
-const ELEVATION = (52 * Math.PI) / 180;
 
 function Cameras(props: { dims: Dims; top: boolean }) {
   const { dims, top } = props;
@@ -35,13 +34,16 @@ function Cameras(props: { dims: Dims; top: boolean }) {
     );
   }
 
-  const d = Math.round(fitDistance(dims, aspect, FOV, ELEVATION) * 2) / 2;
-  const pos: [number, number, number] = [0, Math.sin(ELEVATION) * d, Math.cos(ELEVATION) * d];
+  const elevation = fitElevation(dims, aspect);
+  // OrbitControls measures its polar angle from straight up.
+  const polar = Math.PI / 2 - elevation;
+  const d = Math.round(fitDistance(dims, aspect, FOV, elevation) * 2) / 2;
+  const pos: [number, number, number] = [0, Math.sin(elevation) * d, Math.cos(elevation) * d];
   return (
     <>
       <PerspectiveCamera
         makeDefault
-        key={`persp-${d}`}
+        key={`persp-${d}-${elevation}`}
         fov={FOV}
         near={0.1}
         far={300}
@@ -49,12 +51,12 @@ function Cameras(props: { dims: Dims; top: boolean }) {
       />
       {/* orbit is limited so the whole floor always stays in view */}
       <OrbitControls
-        key={`orbit-${d}`}
+        key={`orbit-${d}-${elevation}`}
         makeDefault
         enablePan={false}
         enableDamping
-        minPolarAngle={ELEVATION - 0.28}
-        maxPolarAngle={ELEVATION + 0.2}
+        minPolarAngle={Math.max(0, polar - 0.036)}
+        maxPolarAngle={polar + 0.444}
         minAzimuthAngle={-0.45}
         maxAzimuthAngle={0.45}
         minDistance={d * 0.92}

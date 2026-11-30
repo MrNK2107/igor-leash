@@ -15,6 +15,7 @@ import {
 import { providerAdapter } from 'leash/llm/provider';
 import { z } from 'zod';
 import { durableBudgetStore } from './budgetDO';
+import { isLeashSystemPrompt, isPlanShapedReply } from './guard';
 
 export { BudgetDO } from './budgetDO';
 
@@ -287,6 +288,15 @@ async function handlePlan(
     );
   }
 
+  // Open-relay guard: only Leash's own prompt shape goes upstream. Checked before any budget is spent.
+  if (!isLeashSystemPrompt(body.system)) {
+    return respond(
+      400,
+      { kind: 'bad_input', message: 'This proxy only plans actions for the Leash demos.' },
+      origin,
+    );
+  }
+
   const day = new Date(deps.clock.now()).toISOString().slice(0, 10);
   const clientId = await hashClient(
     request.headers.get('cf-connecting-ip') ?? 'unknown',
@@ -320,6 +330,13 @@ async function handlePlan(
   );
   if (!result.ok) return errorResponse(result.error, origin);
   const { text: replyText, costUsd, mode } = result.value;
+  // The guard has already settled the real cost; a non-plan reply is still refused.
+  if (!isPlanShapedReply(replyText)) {
+    return errorResponse(
+      { kind: 'bad_output', message: 'The model did not return a plan.' },
+      origin,
+    );
+  }
   return respond(200, { text: replyText, costUsd, mode }, origin);
 }
 

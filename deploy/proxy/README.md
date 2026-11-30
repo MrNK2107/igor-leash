@@ -11,6 +11,13 @@ A Cloudflare Worker with one Durable Object. It sits between the browser and one
 
 All budget logic is the skeleton's `createBudgetGuard`. `src/worker.ts` is routing, validation and glue. `src/budgetDO.ts` stores the counters atomically.
 
+## Threat model: what the proxy refuses
+
+The proxy must not become a free general-purpose LLM that burns `DAILY_CAP_USD` and switches live mode off for real visitors.
+
+- **Input.** `system` must start with the exact preamble `buildSystemPrompt` emits (read from the skeleton at load time, so it cannot drift) and every later line must match the catalog grammar (`- verb: ...`, `    args: ...`, `Names:`, `- entity`, `    name: summary`). Anything else is 400 `bad_input`, before budget is reserved or the provider is called. Lines are capped at 400 characters.
+- **Output.** The provider text must parse as one JSON object with a string `summary` and an array `steps`. Otherwise the answer is 502 `bad_output` (the client repairs or falls back to scripted). The real cost is still settled with the budget guard.
+- **Not covered.** A catalog description or name line can still carry a short free-form sentence inside the grammar. The size caps (system, input, output tokens), per-client limits and the daily/total caps bound what that is worth.
 ## Local checks
 
 ```sh
@@ -81,3 +88,4 @@ See `.env.example` at the repo root for every variable, where it goes, and a dum
 | `MAX_OUTPUT_TOKENS`                       | var      | 512                       | Reply token limit (requests are clamped)    |
 | `ALLOWED_ORIGINS`                         | var      | see `wrangler.toml`       | CORS allow-list                             |
 | `VITE_PROXY_URL`                          | build    | empty                     | Proxy base URL for the site build           |
+
