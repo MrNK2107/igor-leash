@@ -220,7 +220,7 @@ Running notes for the Kiro write-up: what worked, what broke, spec vs vibe examp
 - Orchestrator: `wrangler dev --local` parsed `wrangler.toml` and bound every var and the DO, but workerd could not create its working directory under this session's sandbox ("Access is denied"); not bypassed. The owner should run `npm run dev -w deploy/proxy` once before deploying.
 
 - Orchestrator (Claude Code), 2026-12-01 02:10: production CSP check. Served `dist/site` with the exact `Content-Security-Policy` from the generated `_headers` (plus nosniff and COOP) and loaded `/`, `/igor/` and `/cloud-crypt/` in headless Chrome with the GPU: no console errors or exceptions (CORRECTION, 02:20: this check only scanned console log text and missed a real CSP violation event, zod 4's `Function('')` eval probe on both app pages; Kiro's `scripts/check-csp.mjs` caught it and it is now fixed with `z.config({ jitless: true })`); IGOR's WebGL canvas rendered and returned REJECTED S1, Cloud Crypt returned REJECTED C2. No inline scripts in any page; the only URLs inside the bundles are documentation strings.
-## 2026-12-01 morning report (orchestrator Claude Code; night run from 00:15, updated 02:57)
+## 2026-12-01 morning report (orchestrator Claude Code; night run from 00:15, updated 03:13)
 
 Done (all verified and committed on `main`, 15 commits from b8824a6):
 - Cloud Crypt web UI (spec `cloud-crypt-web-ui`, 9/9 tasks) and the IGOR UI moved to one ops-console standard (steering `ui-theme.md` rewritten; Creepster removed; plain-English IGOR steps; focus moves to the verdict).
@@ -232,7 +232,8 @@ Done (all verified and committed on `main`, 15 commits from b8824a6):
 - Mutation testing: `npm run mutate` weakens each of the 14 rules (31 mutants) and checks its tests fail; 31/31 killed, rule files restored byte-identical (`docs/mutation-report.md`).
 - Audit follow-up: every concern in `docs/rule-audit.md` now has a status line; S7 walled-off robots and S6 two-human-zone worlds are generated and counted.
 - Proxy hardening: an independent review subagent found no way past the USD caps but found budget-draining abuse paths; all fixed with tests (strict prompt/reply/repair shapes, IPv6 /64 keys, paged DO sweep, cached `/health`, early 413). Owner item: the client does not abort its fetch on the 6 s timeout (`packages/leash/src/llm/fallback.ts`, frozen).
-- Numbers: vitest 844 passed + 3 expected-fail known-gap markers (82 files); property tests 82; mutants 31/31 killed; skeleton source unchanged since `leash-v1`.
+- Web layers: a second independent review found no way to run an unapproved plan; three display bugs fixed (rules that never ran now show "not checked", the real live-timeout reason, a Reset marker in history).
+- Numbers: vitest 860 passed + 3 expected-fail known-gap markers (82 files); property tests 82; mutants 31/31 killed; skeleton source unchanged since `leash-v1`.
 
 Draft video (outside the repo): `Desktop/projects/kiroween-video/out/leash-draft.mp4`, 128 s (includes a rule-audit segment): ElevenLabs "Chris" voice-over (checked by speech-to-text), app footage recorded from `dist/site`, an animated "Built with Kiro" scene from real data, cards. Rebuild steps in that folder's README. About 1,000 ElevenLabs characters left.
 
