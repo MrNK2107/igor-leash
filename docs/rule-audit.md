@@ -154,7 +154,7 @@ How this was done:
 8. Exact limits are not counted in S5, S7, S8 and C5. C6 does count them (`c6.prop.test.ts:18,28`).
    - Status (2026-12-01): `apps/igor/test/s5.prop.test.ts` "reaches both exact limits: 2 cells outside slow zones, 1 cell in them"; `s7.prop.test.ts` "reaches the exact limit: battery equal to the way back plus the reserve"; `s8.prop.test.ts` "reaches the exact limit: a plan of exactly 120 ticks"; `c5.prop.test.ts` counts exactly 5 touched and exactly 2 destructive.
 9. Test and rule share `apply` when building traces (`assertRuleHolds.ts:64`, `ruleHarness.ts:5`), so a bug in `apply` is invisible to the oracles.
-   - Status (2026-12-01): open. `apps/igor/test/apply.prop.test.ts` covers purity, determinism, battery range and pallet conservation, but oracles still read states built by the domain's own `apply`.
+   - Status (2026-12-01): IGOR done, Cloud Crypt open. `apps/igor/test/reference-apply.ts` is an independent simulator (types only imported, written from spec requirement 3). `reference-apply.prop.test.ts` compares it with `apply` per tick (positions, battery, carrying, aisle pallets, delivered) on 900 random cases (plain, goal-focused, delivery) and every compilable scripted demo; counters require moves, pickups, deliveries and charging. No disagreement found. The oracles still read states built by `apply`, but `apply` itself is now cross-checked. Cloud Crypt's `apply` has no reference simulator yet.
 10. This audit did not run the test suite (no shell available). Run `npm run test:prop` before relying on the non-vacuity ratios above.
    - Status (2026-12-01): done. The suite has been run since (see LOG.md, `npx vitest run --maxWorkers=1` and `npm run test:prop`).
 
