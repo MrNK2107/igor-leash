@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "igor": {
+      "command": "node",
+      "args": ["scripts/run-ts.mjs", "apps/igor/src/mcp-server.ts"],
+      "env": { "NODE_OPTIONS": "--max-old-space-size=512" },
+      "disabled": false,
+      "autoApprove": ["get_state", "propose_plan", "verify_plan", "replay"]
+    },
+    "cloud-crypt": {
+      "command": "node",
+      "args": ["scripts/run-ts.mjs", "apps/cloud-crypt/src/mcp-server.ts"],
+      "env": { "NODE_OPTIONS": "--max-old-space-size=512" },
+      "disabled": false,
+      "autoApprove": ["get_state", "propose_plan", "verify_plan", "replay"]
+    }
+  }
+}

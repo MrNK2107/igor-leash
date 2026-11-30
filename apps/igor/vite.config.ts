@@ -1,11 +1,12 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// The site is served under /igor/ (see scripts/build-site and the deploy spec).
+// Relative base: the site works under any sub-path (Cloudflare Pages root, GitHub Pages /repo/igor/).
+// scripts/build-site.mjs copies dist into dist/site/igor/.
 // three, @react-three/fiber and drei are pulled in only by the lazily imported scene module,
 // so Vite puts them in their own chunk and the page shell loads first.
 export default defineConfig({
-  base: '/igor/',
+  base: './',
   plugins: [react()],
   build: {
     outDir: 'dist',

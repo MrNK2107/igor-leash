@@ -1,0 +1,39 @@
+# Cloudflare Worker "leash-proxy" with one Durable Object (BudgetDO).
+# Non-secret variables only. Secrets are set with `wrangler secret put` (see README.md):
+#   LLM_API_KEY   provider key
+#   SALT_SECRET   random string mixed into the daily client-id hash
+name = "leash-proxy"
+main = "src/worker.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# Never write request logs: prompts and client addresses must not be stored.
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "BUDGET"
+class_name = "BudgetDO"
+
+# SQLite-backed Durable Object (available on the free plan).
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["BudgetDO"]
+
+[vars]
+LLM_MODEL = "gpt-4o-mini"
+# Price per million tokens (USD) for LLM_MODEL. Keep in step with the model.
+PRICE_INPUT_USD_PER_MTOK = "0.15"
+PRICE_OUTPUT_USD_PER_MTOK = "0.60"
+DAILY_CAP_USD = "2"
+TOTAL_CAP_USD = "40"
+# Kill switch: anything but "true" makes /health report live:false.
+LIVE_ENABLED = "true"
+PER_IP_PER_MINUTE = "6"
+PER_IP_PER_DAY = "40"
+MAX_INPUT_CHARS = "280"
+MAX_OUTPUT_TOKENS = "512"
+MAX_SYSTEM_CHARS = "8000"
+# Comma-separated site origins allowed to call the proxy. `https://*.x.pages.dev` allows
+# every subdomain (preview builds). REPLACE the first entry with your Pages URL.
+ALLOWED_ORIGINS = "https://leash-demo.pages.dev,http://localhost:5173,http://localhost:4173"

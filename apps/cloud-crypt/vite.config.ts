@@ -1,9 +1,10 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// The site is served under /cloud-crypt/ (see scripts/build-site and the deploy spec).
+// Relative base: the site works under any sub-path (Cloudflare Pages root, GitHub Pages /repo/cloud-crypt/).
+// scripts/build-site.mjs copies dist into dist/site/cloud-crypt/.
 export default defineConfig({
-  base: '/cloud-crypt/',
+  base: './',
   plugins: [react()],
   build: { outDir: 'dist', emptyOutDir: true },
 });

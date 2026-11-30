@@ -1,5 +1,5 @@
 {
-  "enabled": false,
+  "enabled": true,
   "name": "Skeleton freeze reminder",
   "description": "After tag leash-v1, edits to packages/leash/src must be recorded as a Finding in LOG.md. Enable after the Nov 22 checkpoint tag. Asks the agent only; changes nothing by itself.",
   "version": "1",

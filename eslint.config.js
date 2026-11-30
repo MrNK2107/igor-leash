@@ -45,7 +45,9 @@ const pureRules = {
 const TESTS = ['**/*.test.ts', '**/*.test.tsx', '**/test/**/*.ts'];
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**', '.kiro/**'] },
+  {
+    ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**', '**/.wrangler/**', '.kiro/**'],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -222,6 +224,8 @@ export default tseslint.config(
   // Scripts and configs are plain Node.
   {
     files: ['scripts/**', '*.config.*'],
-    languageOptions: { globals: { process: 'readonly', URL: 'readonly' } },
+    languageOptions: {
+      globals: { process: 'readonly', URL: 'readonly' },
+    },
   },
 );

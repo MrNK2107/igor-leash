@@ -8,3 +8,9 @@ coverage/
 
 # Local AI-tool config (not part of the project)
 .claude/
+
+# Wrangler local state and dry-run output
+.wrangler/
+
+# Wrangler local secrets for 'wrangler dev'
+.dev.vars

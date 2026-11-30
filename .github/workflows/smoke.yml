@@ -1,0 +1,53 @@
+name: Smoke (deployed site)
+
+# Weekly check that the live demo still works until Jan 29 2027.
+# Set repository variables (Settings > Secrets and variables > Actions > Variables):
+#   SITE_URL    e.g. https://leash-demo.pages.dev   (required)
+#   PROXY_URL   e.g. https://leash-proxy.<account>.workers.dev   (optional)
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: 'Site URL, default is the repository variable SITE_URL'
+        required: false
+      proxy_url:
+        description: 'Proxy URL, default is the repository variable PROXY_URL'
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE_URL: ${{ inputs.site_url || vars.SITE_URL }}
+      PROXY_URL: ${{ inputs.proxy_url || vars.PROXY_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Smoke test the deployment
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "::error::Set the repository variable SITE_URL (or pass site_url)."
+            exit 1
+          fi
+          if [ -n "$PROXY_URL" ]; then
+            npm run smoke:deploy -- "$SITE_URL" "$PROXY_URL"
+          else
+            npm run smoke:deploy -- "$SITE_URL"
+          fi

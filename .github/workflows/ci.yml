@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The frozen-skeleton check compares against the `leash-v1` tag.
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Format check
+        run: npm run format:check
+      - name: Unit tests
+        run: npm test
+      - name: Property tests
+        run: npm run test:prop
+      - name: MCP docs are up to date
+        run: npm run docs:mcp:check
+      - name: Skeleton is frozen (or has a Finding in LOG.md)
+        run: node scripts/check-leash-frozen.mjs
+
+      - name: Build the site
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: node scripts/build-site.mjs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: dist/site
+          if-no-files-found: error
+          retention-days: 14

@@ -19,7 +19,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "docs:mcp": "node scripts/gen-mcp-docs.mjs",
-    "docs:mcp:check": "node scripts/gen-mcp-docs.mjs --check"
+    "docs:mcp:check": "node scripts/gen-mcp-docs.mjs --check",
+    "build:site": "node scripts/build-site.mjs",
+    "smoke:deploy": "node scripts/smoke-deploy.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
