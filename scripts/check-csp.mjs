@@ -60,25 +60,6 @@ function findChrome() {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const problems = [];
 const fail = (page, what) => problems.push(`[${page}] ${what}`);
-const notes = new Set();
-
-// zod 4 probes for eval support with `try { Function('') } catch {}` and falls back to its
-// non-JIT parser. Under our CSP that probe fires a securitypolicyviolation event (and a
-// DevTools console message) although nothing breaks. It is tolerated, but only when the reported
-// source position really is an empty-string Function(...) call; any other eval is a failure.
-// See LOG.md (Finding, 2026-12-01).
-async function isKnownZodProbe(v) {
-  if (v.directive !== 'script-src-elem' && v.directive !== 'script-src') return false;
-  if (v.blocked !== 'eval' || typeof v.file !== 'string' || !v.file.startsWith(server.url))
-    return false;
-  try {
-    const source = (await (await fetch(v.file)).text()).split('\n')[v.line - 1] ?? '';
-    const near = source.slice(Math.max(0, v.column - 60), v.column + 20);
-    return /Function\((``|""|'')\)/.test(near);
-  } catch {
-    return false;
-  }
-}
 
 const headersText = existsSync(join(siteDir, '_headers'))
   ? readFileSync(join(siteDir, '_headers'), 'utf8')
@@ -302,14 +283,10 @@ try {
 
     const violations = await evalJs('JSON.stringify(window.__cspViolations || [])');
     for (const v of JSON.parse(violations ?? '[]')) {
-      if (await isKnownZodProbe(v)) {
-        notes.add("zod feature probe `Function('')` blocked by CSP (caught by zod, harmless)");
-      } else {
-        fail(
-          page.label,
-          `CSP violation: ${v.directive} blocked ${v.blocked} at ${v.file}:${v.line}:${v.column}`,
-        );
-      }
+      fail(
+        page.label,
+        `CSP violation: ${v.directive} blocked ${v.blocked} at ${v.file}:${v.line}:${v.column}`,
+      );
     }
     console.log(
       `${problems.some((p) => p.startsWith(`[${page.label}]`)) ? 'FAIL' : 'ok  '} ${page.path}`,
@@ -328,5 +305,4 @@ if (problems.length > 0) {
   for (const p of problems.slice(0, 20)) console.error('  ' + p.slice(0, 400));
   process.exit(1);
 }
-for (const n of notes) console.log('note: ' + n);
 console.log('check-csp: no CSP violations, console errors or exceptions');

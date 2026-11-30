@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Rate-limited, spend-capped LLM proxy (Cloudflare Worker + one Durable Object) for the Leash demo.",
   "scripts": {
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
   },
