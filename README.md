@@ -59,7 +59,7 @@ words -> LLM adapter -> Plan (catalog names only) -> zod schema vs catalog
 
 | Check | Result |
 |---|---|
-| Unit and component tests | 864 passing, plus 3 documented known-gap markers |
+| Unit and component tests | 881 passing, plus 3 documented known-gap markers |
 | Property tests (fast-check, independent oracle per rule) | 86 passing; both domains' state updates cross-checked by independent reference simulators; exact limits and boundaries counted; non-vacuity guard fails any test that never sees a violation |
 | Mutation checks | `npm run mutate`: 31 mutants across all 14 rules (S1-S8, C1-C6), 31 killed, 0 survived; see [docs/mutation-report.md](docs/mutation-report.md) |
 | Skeleton freeze | skeleton source identical to `leash-v1` after the second app (one test fix since, recorded) |
