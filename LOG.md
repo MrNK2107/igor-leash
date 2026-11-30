@@ -310,3 +310,8 @@ Scope: `deploy/proxy` only. No change in `packages/leash/src`, apps, rules or do
 - `apps/igor/test/reference-apply.prop.test.ts` compares it with `apply` after every tick on 900 random cases and on every compilable scripted demo. Counters require moves, pickups, deliveries and charging to occur.
 - Result: no disagreement; no `it.fails` needed. No source, rule or skeleton file changed.
 - Cloud Crypt's `apply` is still unchecked by a reference simulator; concern 9 stays open there.
+
+## 2026-12-01 (Kiro leash-builder agent: Cloud Crypt reference simulator)
+- Closed rule-audit concern 9 for Cloud Crypt: `apps/cloud-crypt/test/reference-apply.ts` re-implements op semantics (delete is final, stop/start skip buckets, scale only on groups, snapshot is a no-op) and the cost model (whole dollars, 30-day month, stopped database = costPerDay x 6) from the spec and 2026-11-24 findings, importing only types.
+- `reference-apply.prop.test.ts` compares status, instance count and projected monthly cost after every op on 900 random cases (three op mixes) and every compilable scripted demo; it requires delete, stop, start, scale and snapshot to occur.
+- Result: no disagreement; no `it.fails` and no Finding needed. Tests and docs only; no source, rule or skeleton file changed.
