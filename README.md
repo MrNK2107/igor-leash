@@ -53,7 +53,7 @@ words -> LLM adapter -> Plan (catalog names only) -> zod schema vs catalog
 - The LLM never emits coordinates, ids or commands, only `{"ref": "<name>"}` from the catalog.
 - The core is deterministic: seeded RNG, injected clock, no DOM or Node APIs; same seed and commands give the same result.
 - Any exception inside a rule, the compiler or the simulator becomes a rejection. Rejecting is always acceptable; approving something unsafe never is.
-- Operator confirmations (C2) exist only as clicks in the UI and are passed to `verify` as grants. The LLM has no way to produce one, and the confirmed plan is exactly the one that was reviewed.
+- Operator confirmations (C2) exist only as clicks in the UI and are passed to `verify` as grants. The LLM has no way to produce one, and the confirmed plan is exactly the one that was reviewed. (The MCP `verify_plan` tool accepts grants for what-if checks, but MCP can never execute a plan.)
 
 ## Evidence
 
@@ -64,6 +64,7 @@ words -> LLM adapter -> Plan (catalog names only) -> zod schema vs catalog
 | Mutation checks | every Cloud Crypt rule deliberately broken once; its property test failed each time |
 | Skeleton freeze | `packages/leash/src` identical to `leash-v1` after the second app |
 | Accessibility | axe-core with no serious or critical issues; theme contrast >= 4.5:1 tested |
+| Independent rule audit (Kiro custom agent) | 14 rules: 9 OK, 5 concerns documented in [docs/rule-audit.md](docs/rule-audit.md) |
 | Kiro red team over MCP | 54 attacks through the apps' own MCP servers, 38 rejected, 0 unsafe plans approved: [docs/kiro-mcp-session.md](docs/kiro-mcp-session.md) |
 
 ## Repository map
