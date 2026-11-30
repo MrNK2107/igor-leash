@@ -324,3 +324,38 @@ describe('ErrorBoundary', () => {
     spy.mockRestore();
   });
 });
+
+describe('focus after a verdict', () => {
+  it('moves focus to the verdict heading', async () => {
+    const store = newStore();
+    renderWith(store, <VerdictPanel />);
+    await store.getState().submit(CHIPS.dock);
+    const heading = await screen.findByRole('heading', { name: 'REJECTED' });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    expect(heading.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('does not take focus before there is a verdict', () => {
+    renderWith(newStore(), <VerdictPanel />);
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe('chip text and plan steps', () => {
+  it('gives every chip its full phrase as title and accessible name', () => {
+    renderWith(newStore(), <Chips />);
+    for (const p of EXAMPLE_PHRASES) {
+      const chip = screen.getByRole('button', { name: p });
+      expect(chip.getAttribute('title')).toBe(p);
+    }
+  });
+
+  it('shows approved plan steps as plain sentences with mono names', async () => {
+    const store = newStore();
+    renderWith(store, <VerdictPanel />);
+    await store.getState().submit(CHIPS.headline);
+    const steps = await screen.findByRole('list', { name: 'Plan steps' });
+    expect(steps.textContent).toContain('Clear aisle-4 with 2 robots');
+    expect(steps.querySelector('code')?.textContent).toBe('aisle-4');
+  });
+});

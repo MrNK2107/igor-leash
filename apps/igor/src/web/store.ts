@@ -1,7 +1,8 @@
-import type { Plan, Violation } from 'leash';
+import type { Violation } from 'leash';
 import type { FetchLike, LlmAdapter, Timer } from 'leash/llm';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { igorRules } from '../domain/rules/index';
+import { describeStep } from './describeStep';
 import { initialWorld } from '../domain/world';
 import type { Cell, WarehouseState } from '../domain/types';
 import {
@@ -131,18 +132,8 @@ export interface StoreDeps {
   seed?: number;
 }
 
-/** Plan steps in words, e.g. "clear aisle: aisle 4, robots 2". Display only. */
-export function describePlanStep(step: Plan['steps'][number]): string {
-  const arg = (v: Plan['steps'][number]['args'][string]): string => {
-    if (Array.isArray(v)) return v.map((r: { ref: string }) => r.ref).join(', ');
-    if (typeof v === 'object') return (v as { ref: string }).ref;
-    return String(v);
-  };
-  const args = Object.entries(step.args)
-    .map(([k, v]) => `${k}: ${arg(v)}`)
-    .join('; ');
-  return `${step.verb.replace(/_/g, ' ')}${args === '' ? '' : ` (${args})`}`;
-}
+/** Plan steps in plain words (see describeStep). Display only. */
+export const describePlanStep = describeStep;
 
 export function viewOf(outcome: CommandOutcome, command: string): VerdictView {
   switch (outcome.kind) {

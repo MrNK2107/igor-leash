@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { useIgor } from '../context';
+import { stepParts } from '../describeStep';
 import { RULE_IDS, ruleDescription, type VerdictView } from '../store';
 
 function Pill(props: { tone: 'ok' | 'bad' | 'neutral'; children: string }) {
   return (
-    <h2 className={`pill pill-${props.tone}`}>
+    <h2 className={`pill pill-${props.tone}`} tabIndex={-1}>
       <svg
         viewBox="0 0 16 16"
         width="14"
@@ -63,7 +64,19 @@ function VerdictBody(props: { verdict: VerdictView }) {
           </p>
           <ol className="plan-steps" aria-label="Plan steps">
             {v.steps.map((s, i) => (
-              <li key={`${i}:${s}`}>{s}</li>
+              <li key={`${i}:${s}`}>
+                <span>
+                  {stepParts(s).map((part, j) =>
+                    j % 2 === 1 ? (
+                      <code key={j} className="mono">
+                        {part}
+                      </code>
+                    ) : (
+                      part
+                    ),
+                  )}
+                </span>
+              </li>
             ))}
           </ol>
           <RuleChecklist failed={[]} />
@@ -106,13 +119,14 @@ export function VerdictPanel() {
 
   // On a stacked (narrow) layout the verdict sits below the scene: bring it into view.
   useEffect(() => {
-    if (verdict === null || typeof window === 'undefined') return;
+    if (verdict === null || busy || typeof window === 'undefined') return;
     const narrow = window.matchMedia?.('(max-width: 899.98px)').matches === true;
     const el = ref.current;
-    if (narrow && el !== null && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ block: 'start' });
-    }
-  }, [verdict]);
+    if (el === null) return;
+    if (narrow && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'start' });
+    // Keyboard and screen-reader users land on the result; no scroll jump on desktop.
+    el.querySelector<HTMLElement>('.pill')?.focus({ preventScroll: true });
+  }, [verdict, busy]);
 
   return (
     <section

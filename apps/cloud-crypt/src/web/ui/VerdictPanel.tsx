@@ -6,7 +6,7 @@ import { ConfirmList } from './ConfirmList';
 
 function Pill(props: { tone: 'ok' | 'bad' | 'neutral'; children: string }) {
   return (
-    <h2 className={`pill pill-${props.tone}`}>
+    <h2 className={`pill pill-${props.tone}`} tabIndex={-1}>
       <svg
         viewBox="0 0 16 16"
         width="14"
@@ -112,13 +112,14 @@ export function VerdictPanel() {
 
   // On a stacked (narrow) layout the verdict sits below the cards: bring it into view.
   useEffect(() => {
-    if (verdict === null || typeof window === 'undefined') return;
+    if (verdict === null || busy || typeof window === 'undefined') return;
     const narrow = window.matchMedia?.('(max-width: 899.98px)').matches === true;
     const el = ref.current;
-    if (narrow && el !== null && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ block: 'start' });
-    }
-  }, [verdict]);
+    if (el === null) return;
+    if (narrow && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'start' });
+    // Keyboard and screen-reader users land on the result; no scroll jump on desktop.
+    el.querySelector<HTMLElement>('.pill')?.focus({ preventScroll: true });
+  }, [verdict, busy]);
 
   return (
     <section

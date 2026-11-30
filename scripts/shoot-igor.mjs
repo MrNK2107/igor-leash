@@ -154,6 +154,9 @@ try {
   if (toChip < 0) throw new Error('keyboard: IGOR example chip is unreachable');
   await pressKey(send, 'Enter');
   await sleep(1500);
+  const onHeading = await evalJs("document.activeElement?.matches('.verdict-panel h2') === true");
+  console.log('keyboard: focus moved to verdict heading:', onHeading);
+  if (!onHeading) throw new Error('keyboard: focus did not move to the verdict heading');
   const rejected = await evalJs('/rejected/i.test(document.body.innerText)');
   console.log('keyboard: verdict shown via keyboard only:', rejected);
   if (!rejected) throw new Error('keyboard flow did not show a verdict');

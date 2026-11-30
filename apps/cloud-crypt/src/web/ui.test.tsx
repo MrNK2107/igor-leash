@@ -327,3 +327,23 @@ describe('theme', () => {
     expect(css).toMatch(/:focus-visible\s*{\s*outline: 2px solid var\(--accent\)/);
   });
 });
+
+describe('focus after a verdict', () => {
+  it('moves focus to the verdict heading, and one Tab reaches the first Confirm checkbox', async () => {
+    const store = newStore();
+    renderWith(store, <VerdictPanel />);
+    await store.getState().submit(CHIPS.oldBuckets);
+    const heading = await screen.findByRole('heading', { name: 'REJECTED' });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    expect(heading.getAttribute('tabindex')).toBe('-1');
+    await userEvent.tab();
+    expect(document.activeElement).toBe(
+      screen.getByRole('checkbox', { name: 'Confirm delete bucket old-logs-2023' }),
+    );
+  });
+
+  it('does not take focus before there is a verdict', () => {
+    renderWith(newStore(), <VerdictPanel />);
+    expect(document.activeElement).toBe(document.body);
+  });
+});

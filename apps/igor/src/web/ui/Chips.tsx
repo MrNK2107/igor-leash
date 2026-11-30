@@ -18,6 +18,7 @@ export function Chips(props: { phrases?: readonly string[] }) {
               type="button"
               className="chip"
               title={p}
+              aria-label={p}
               disabled={busy}
               onClick={() => {
                 store.getState().setDraft(p);

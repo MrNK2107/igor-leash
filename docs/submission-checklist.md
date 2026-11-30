@@ -1,0 +1,43 @@
+# Submission checklist (human steps)
+
+Everything that needs no account is done and committed. These steps need your accounts, in this order. Deadline: **Fri Dec 4, 2:00 PM PT (Dec 5, 3:30 AM IST)**; plan to submit Dec 3.
+
+## Today
+- [ ] **Kiro credits:** request the 4,000 free credits on the hackathon Resources tab by **Dec 1, 12:00 PM PT (Dec 2, 1:30 AM IST)**.
+
+## 1. GitHub (about 10 min)
+- [ ] Create a public repo and push: `git remote add origin https://github.com/<you>/<repo>.git && git push -u origin main && git push origin leash-v1`.
+- [ ] Check GitHub detects the MIT license (repo About box) and that `.kiro/` is visible (38 files tracked).
+- [ ] Settings > Pages > Source: **GitHub Actions**. The `pages` workflow publishes the scripted-only mirror.
+- [ ] Confirm the `CI` workflow is green on `main`.
+
+## 2. Live AI proxy + site (about 30 min): follow `deploy/proxy/README.md` "Deploy runbook"
+- [ ] Provider: separate key, **hard** monthly limit <= `TOTAL_CAP_USD` (40), usage alert at 50%.
+- [ ] `cd deploy/proxy && npx wrangler login`
+- [ ] `npx wrangler secret put LLM_API_KEY` and `npx wrangler secret put SALT_SECRET` (`openssl rand -hex 32`). **Both are required**; without `SALT_SECRET` client hashes use an empty salt.
+- [ ] Set `ALLOWED_ORIGINS` in `wrangler.toml` to the Pages URL, then `npx wrangler deploy`; `curl <proxy>/health` -> `{"live":true,...}`.
+- [ ] Cloudflare Pages project from the repo: build `npm run build:site`, output `dist/site`, env `VITE_PROXY_URL=<proxy>` (and `REPO_URL` is derived from the git remote).
+- [ ] `npm run smoke:deploy -- https://<site> https://<proxy>` exits 0.
+- [ ] Abuse drill (spec task 8): hit `/plan` beyond the limits from a script; expect 429 then 402, and the spend counter stays under the caps. Record in LOG.md.
+- [ ] Repo variables `SITE_URL`, `PROXY_URL` for the weekly smoke workflow; calendar reminder for **Jan 29 2027** (keep the demo up until then).
+
+## 3. Video (draft exists)
+- [ ] Draft: `Desktop/projects/kiroween-video/out/leash-draft.mp4` (114 s, voice-over, app footage, cards). See that folder's README.
+- [ ] Optional: record 15-20 s of the Kiro IDE (specs folder, a hook firing property tests, an MCP `verify_plan` call) to replace the segment-4 card.
+- [ ] Rerun the end card with real URLs: `LIVE_URL=... REPO_URL=... node tools/cards.mjs && node tools/clips.mjs`.
+- [ ] Upload to YouTube as **public**, no copyrighted music; keep "Voice: ElevenLabs" on the end card.
+
+## 4. Fill in the URLs
+- [ ] `README.md` top table (live demo, mirror, video) and `ABOUT.md` (the TODO comment at the top).
+
+## 5. Devpost
+- [ ] Category: **Skeleton Crew**. Story: paste `ABOUT.md`. Built with: TypeScript, React, Vite, three.js / React Three Fiber, zustand, zod, fast-check, Vitest, MCP SDK, Cloudflare Workers + Durable Objects + Pages, Kiro.
+- [ ] Links: repo, live URL, YouTube.
+- [ ] Kiro usage write-up: the "Built with Kiro" section of `ABOUT.md` plus `docs/kiro-mcp-session.md` and `LOG.md`.
+- [ ] Student bonus: LinkedIn, student email, year and degree, school.
+- [ ] Optional bonus prizes: blog post mentioning Kiroween 2026; social post starting with `#KiroweenHackathon26`.
+
+## Already verified (no account needed)
+- [x] LICENSE is MIT; `.kiro/` tracked and not ignored; no `.env` or secrets tracked.
+- [x] ABOUT.md rewritten for Skeleton Crew; IDEA.md marked superseded.
+- [x] `npm run build:site` works offline in scripted mode; landing page plus both apps.

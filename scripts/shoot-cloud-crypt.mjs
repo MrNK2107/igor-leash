@@ -149,8 +149,12 @@ try {
   console.log('keyboard: tabs to example chip', toChip, await describeFocus(evalJs));
   await pressKey(send, 'Enter');
   await sleep(700);
+  const onHeading = await evalJs("document.activeElement?.matches('.verdict-panel h2') === true");
+  console.log('keyboard: focus moved to verdict heading:', onHeading);
+  if (!onHeading) throw new Error('keyboard: focus did not move to the verdict heading');
   const toBox = await tabTo(send, evalJs, "e.matches('.confirm input[type=checkbox]')");
   console.log('keyboard: tabs to first confirm checkbox', toBox, await describeFocus(evalJs));
+  if (toBox !== 1) throw new Error(`keyboard: expected 1 Tab from the heading, got ${toBox}`);
   await shot('cloud-crypt-keyboard.png');
   let toggled = 0;
   for (;;) {

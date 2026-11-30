@@ -1,3 +1,5 @@
+> **Superseded (2026-11-13).** These are the original brainstorming notes for a Frankenstein-category entry (IGOR with ROS 2). The project became **Leash** in the Skeleton Crew category: one safety skeleton, two apps, ROS cut. Current docs: [README.md](README.md), [ABOUT.md](ABOUT.md), [DESIGN.md](DESIGN.md). Kept for the build history.
+
 # Kiroween 2026 — IGOR
 
 > The assistant that brings your robot fleet to life.
