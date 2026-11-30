@@ -218,3 +218,25 @@ Running notes for the Kiro write-up: what worked, what broke, spec vs vibe examp
 - Orchestrator (Claude Code), 2026-12-01 01:45: verified both leash-builder runs. Audit coverage: tests only, no rule/domain/skeleton source changed; vitest 766 passed + 3 expected-fail known-gap markers (81 files), test:prop 78 passed, all with CI=true. Flaky test: reproduced once in about eight full runs, traced to `rng.prop.test.ts` (no RNG bias: 20000 draws spread 1182-1330 per value); Kiro raised the draws to 2000, which took 2.9 s against the 5 s CI timeout, so the orchestrator lowered it to 1000 (1.5 s, P(miss) about 1e-20 per case). Four further full CI-mode runs green. README, ABOUT and the video script now say the skeleton's source is unchanged since `leash-v1` (`git diff leash-v1 -- packages/leash/src ':!*.test.ts'` empty) instead of "diff empty".
 - Orchestrator (Claude Code), 2026-12-01 ~02:00: fresh-clone CI rehearsal. `npm ci` on a clean clone of `main` FAILED: package-lock.json out of sync (`Missing: @emnapi/runtime@2.0.0-beta.2`, an optional wasm sub-dependency). Fixed with `npm install --package-lock-only` (no version changes; two nested optional entries corrected), commit 971d078. Rerun on a new clean clone: npm ci, typecheck, lint, format:check, vitest 766 passed + 3 expected fail, test:prop 78, docs:mcp:check, check-leash-frozen (passes via the 2026-12-01 Finding), build-site (14 files, 1.9 MB) all green. CI would have failed on the first step without this.
 - Orchestrator: `wrangler dev --local` parsed `wrangler.toml` and bound every var and the DO, but workerd could not create its working directory under this session's sandbox ("Access is denied"); not bypassed. The owner should run `npm run dev -w deploy/proxy` once before deploying.
+
+## 2026-12-01 morning report (orchestrator Claude Code; night run from 00:15, updated 02:05)
+
+Done (all verified and committed on `main`, 15 commits from b8824a6):
+- Cloud Crypt web UI (spec `cloud-crypt-web-ui`, 9/9 tasks) and the IGOR UI moved to one ops-console standard (steering `ui-theme.md` rewritten; Creepster removed; plain-English IGOR steps; focus moves to the verdict).
+- Spec `deploy-and-demo-mode` tasks 1-4, 7, 9: CI, `npm run build:site` (landing + both apps, Open Graph), Cloudflare Worker proxy + BudgetDO (per-IP limits, daily and total caps, open-relay guard), weekly smoke workflow, GitHub Pages mirror.
+- Kiro depth: `.kiro/settings/mcp.json`; Kiro red-teamed the rules through the apps' own MCP servers (112 calls, 54 attacks, 0 unsafe approvals: `docs/kiro-mcp-session.md`); two custom agents in `.kiro/agents/` (`rule-auditor` wrote `docs/rule-audit.md`, `leash-builder` closed its test gaps and fixed a flaky skeleton test with a recorded Finding).
+- Fresh-clone CI rehearsal caught a lockfile drift that would have failed CI's first step; fixed, whole pipeline green from a clean clone.
+- Docs: README (judge-facing), ABOUT.md (Skeleton Crew story), IDEA.md marked superseded, `docs/submission-checklist.md`, video script.
+- Numbers: vitest 766 passed + 3 expected-fail known-gap markers (81 files); property tests 78; skeleton source unchanged since `leash-v1`.
+
+Draft video (outside the repo): `Desktop/projects/kiroween-video/out/leash-draft.mp4`, 114 s: ElevenLabs "Chris" voice-over (checked by speech-to-text), app footage recorded from `dist/site`, an animated "Built with Kiro" scene from real data, cards. Rebuild steps in that folder's README. About 1,000 ElevenLabs characters left.
+
+Decisions for the owner:
+1. Branch `proposal/strict-s2-s3-s6` (rebased on main, 775 tests green, NOT merged): S2 also checks cells passed through, S3 catches crossing paths, S6 rejects plans that end inside a human zone. Side effect: S2 now also rejects follow-the-leader (stepping into a cell vacated in the same tick); demo chips keep their verdicts. Merge with `git merge --ff-only proposal/strict-s2-s3-s6`, or delete the branch to keep today's semantics (documented by the markers in `apps/igor/test/known-gaps.test.ts`).
+2. Proxy model: `LLM_MODEL` defaults to `gpt-4o-mini` with matching prices in `wrangler.toml`; change both if you use another provider.
+
+Needs your accounts, in order: `docs/submission-checklist.md` (Kiro credits by Dec 2 01:30 IST; GitHub repo + push + `leash-v1` tag; Cloudflare login, secrets, deploy; provider hard spend cap; YouTube upload; Devpost).
+
+Machine changes made tonight to free memory: stopped 12 Docker containers (`lekhak-lekhak-1` and the Supabase stack `supabase_*_prime_project_tracker`; restore: start Docker Desktop, `docker start lekhak-lekhak-1`, and `supabase start` in prime_project_tracker), `wsl --shutdown`, closed Roblox. Chrome, ChatGPT and WhatsApp were left open.
+
+Not done: Lighthouse scores (`npx -y lighthouse` was blocked by the auto-mode permission classifier and Chrome remote debugging is off); `wrangler dev` could not start workerd inside this session's sandbox (config parsed fine; run `npm run dev -w deploy/proxy` once yourself).
