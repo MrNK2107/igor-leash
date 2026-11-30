@@ -22,3 +22,14 @@
   Done when: public video link in README; timer shows < 3:00.
 - [ ] 11. Final pre-submit checklist: repo public, LICENSE (MIT), `/.kiro` committed (`git ls-files .kiro` non-empty), `.gitignore` has no `.kiro`, URLs working, no secrets, `ABOUT.md` rewritten for Skeleton Crew.
   Done when: checklist recorded in LOG.md on Dec 3.
+
+## Added 2026-12-01 from review findings (night run)
+
+- [x] 12. Open-relay guard: `/plan` accepts only Leash-shaped system prompts and plan-shaped replies, checked before any budget is spent.
+  Done when: worker tests cover a foreign prompt (400, no provider call, no spend) and a prose reply (`bad_output`). (commit b0a97ef)
+- [x] 13. Lockfile reproducible from a clean clone.
+  Done when: `npm ci` plus the whole CI pipeline pass on a fresh clone. (commit 971d078)
+- [x] 14. Live-mode contract: the apps' real adapters against the real Worker handler.
+  Done when: health, approved and rejected chips, bad origin, 429 and the kill switch are covered for both apps. (commit 10fd2da)
+- [x] 15. Production CSP check in CI (`npm run check:csp`), with zod in jitless mode so no eval runs under the policy.
+  Done when: all three pages load under the exact `_headers` policy with zero violations; a stricter policy makes the check fail. (commits 10fd2da, 5dfc233)

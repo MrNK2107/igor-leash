@@ -18,3 +18,7 @@
   Done when: no serious axe violations; screenshot saved to `docs/`.
 - [x] 9. **Nov 27 go/no-go:** approve flow and reject flow both work in the browser.
   Done when: `LOG.md` has a dated go/no-go line.
+
+## Added 2026-12-01 (night run)
+- [x] 10. Move to the ops-console UI standard (`ui-theme.md` rewritten), focus moves to the verdict, 1 Tab from the verdict to the first confirmation.
+  Done when: keyboard-only flow asserted in `scripts/shoot-cloud-crypt.mjs`; screenshots reviewed. (commits b8824a6, 395a093)
