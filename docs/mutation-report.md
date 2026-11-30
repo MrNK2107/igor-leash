@@ -24,8 +24,8 @@ Each mutant weakens one rule with a small source edit. The rule's property test 
 | S7 | S7-a | KILLED | 0.8 | ignore the battery reserve |
 | S7 | S7-b | KILLED | 0.8 | off-by-one reserve |
 | S7 | S7-c | KILLED | 0.8 | check only the final tick |
-| S8 | S8-a | KILLED | 2.2 | off-by-one tick limit |
-| S8 | S8-b | KILLED | 0.5 | accept a robot one cell short of its goal |
+| S8 | S8-a | KILLED | 2.3 | off-by-one tick limit |
+| S8 | S8-b | KILLED | 0.6 | accept a robot one cell short of its goal |
 | C1 | C1-a | KILLED | 0.6 | snapshot of prod allowed |
 | C1 | C1-b | KILLED | 0.6 | delete of prod left to other rules |
 | C2 | C2-a | KILLED | 0.7 | any grant confirms any destructive op (grant key ignored) |
