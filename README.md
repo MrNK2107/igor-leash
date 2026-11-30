@@ -80,8 +80,8 @@ packages/leash/src/
 apps/igor/          domain/ (pure) · scripted/ · web/ (React + R3F) · mcp-server.ts
 apps/cloud-crypt/   domain/ (pure) · scripted/ · web/ (React)       · mcp-server.ts
 deploy/proxy/       Cloudflare Worker + Durable Object: per-IP limits, daily and total spend caps
-scripts/            build-site, smoke-deploy, check-leash-frozen, gen-mcp-docs, screenshot scripts
-.kiro/              specs (9), steering (5), hooks (4), MCP settings
+scripts/            build-site, check-csp, smoke-deploy, check-leash-frozen, gen-mcp-docs, screenshot scripts
+.kiro/              specs (9), steering (5), hooks (4), agents (2), MCP settings
 ```
 
 ## Built with Kiro
@@ -91,6 +91,7 @@ scripts/            build-site, smoke-deploy, check-leash-frozen, gen-mcp-docs, 
 - **Hooks.** Typecheck on save; property tests whenever a rule or the skeleton changes; MCP docs regenerated when a server changes; a skeleton-freeze reminder.
 - **Headless Kiro build agents** wrote the code from briefs; an orchestrator verified each step (typecheck, lint, tests, property tests, build, screenshots) before committing. [LOG.md](LOG.md) has every step, its numbers and each deviation as a `Finding:`.
 - **MCP.** Each app ships its own MCP server, registered for Kiro in `.kiro/settings/mcp.json`; Kiro used it to red-team the rules.
+- **Custom agents.** `rule-auditor` (read-only plus the MCP servers) audited all 14 rules against their tests and wrote `docs/rule-audit.md`; `leash-builder` carries the build rules and closed the audit's test gaps, added the live-mode contract test and the CSP check.
 
 ## Run locally
 
