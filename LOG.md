@@ -220,7 +220,7 @@ Running notes for the Kiro write-up: what worked, what broke, spec vs vibe examp
 - Orchestrator: `wrangler dev --local` parsed `wrangler.toml` and bound every var and the DO, but workerd could not create its working directory under this session's sandbox ("Access is denied"); not bypassed. The owner should run `npm run dev -w deploy/proxy` once before deploying.
 
 - Orchestrator (Claude Code), 2026-12-01 02:10: production CSP check. Served `dist/site` with the exact `Content-Security-Policy` from the generated `_headers` (plus nosniff and COOP) and loaded `/`, `/igor/` and `/cloud-crypt/` in headless Chrome with the GPU: no console errors or exceptions (CORRECTION, 02:20: this check only scanned console log text and missed a real CSP violation event, zod 4's `Function('')` eval probe on both app pages; Kiro's `scripts/check-csp.mjs` caught it and it is now fixed with `z.config({ jitless: true })`); IGOR's WebGL canvas rendered and returned REJECTED S1, Cloud Crypt returned REJECTED C2. No inline scripts in any page; the only URLs inside the bundles are documentation strings.
-## 2026-12-01 morning report (orchestrator Claude Code; night run from 00:15, updated 02:05)
+## 2026-12-01 morning report (orchestrator Claude Code; night run from 00:15, updated 02:22)
 
 Done (all verified and committed on `main`, 15 commits from b8824a6):
 - Cloud Crypt web UI (spec `cloud-crypt-web-ui`, 9/9 tasks) and the IGOR UI moved to one ops-console standard (steering `ui-theme.md` rewritten; Creepster removed; plain-English IGOR steps; focus moves to the verdict).
@@ -228,7 +228,8 @@ Done (all verified and committed on `main`, 15 commits from b8824a6):
 - Kiro depth: `.kiro/settings/mcp.json`; Kiro red-teamed the rules through the apps' own MCP servers (112 calls, 54 attacks, 0 unsafe approvals: `docs/kiro-mcp-session.md`); two custom agents in `.kiro/agents/` (`rule-auditor` wrote `docs/rule-audit.md`, `leash-builder` closed its test gaps and fixed a flaky skeleton test with a recorded Finding).
 - Fresh-clone CI rehearsal caught a lockfile drift that would have failed CI's first step; fixed, whole pipeline green from a clean clone.
 - Docs: README (judge-facing), ABOUT.md (Skeleton Crew story), IDEA.md marked superseded, `docs/submission-checklist.md`, video script.
-- Numbers: vitest 766 passed + 3 expected-fail known-gap markers (81 files); property tests 78; skeleton source unchanged since `leash-v1`.
+- Live mode end to end: a contract test runs each app's real store, adapters and fallback against the real Worker handler (12 cases: health, approved and rejected chips, bad origin, 429, kill switch). Production CSP: `npm run check:csp` (now in CI) loads all three pages under the exact `_headers` policy; it caught zod 4's eval probe, fixed with jitless mode.
+- Numbers: vitest 778 passed + 3 expected-fail known-gap markers (82 files); property tests 78; skeleton source unchanged since `leash-v1`.
 
 Draft video (outside the repo): `Desktop/projects/kiroween-video/out/leash-draft.mp4`, 128 s (includes a rule-audit segment): ElevenLabs "Chris" voice-over (checked by speech-to-text), app footage recorded from `dist/site`, an animated "Built with Kiro" scene from real data, cards. Rebuild steps in that folder's README. About 1,000 ElevenLabs characters left.
 

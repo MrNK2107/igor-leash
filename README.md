@@ -59,7 +59,7 @@ words -> LLM adapter -> Plan (catalog names only) -> zod schema vs catalog
 
 | Check | Result |
 |---|---|
-| Unit and component tests | 766 passing (81 files), plus 3 documented known-gap markers |
+| Unit and component tests | 778 passing (82 files), plus 3 documented known-gap markers |
 | Property tests (fast-check, independent oracle per rule) | 78 passing; exact limits and boundaries counted; non-vacuity guard fails any test that never sees a violation |
 | Mutation checks | every Cloud Crypt rule deliberately broken once; its property test failed each time |
 | Skeleton freeze | skeleton source identical to `leash-v1` after the second app (one test fix since, recorded) |
