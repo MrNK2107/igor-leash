@@ -85,6 +85,14 @@ function Shell() {
         <VerdictPanel />
         <OpList />
         <History />
+        <section className="panel scope" aria-label="Scope">
+          <h2 className="panel-title">Scope</h2>
+          <p className="scope-text">
+            Simulated cloud with 14 resources and a cost model in whole dollars. No real cloud
+            account is touched. Leash checks plans against 6 rules before any operation runs. Not a
+            billing tool.
+          </p>
+        </section>
       </aside>
 
       <footer className="dock" id="command">

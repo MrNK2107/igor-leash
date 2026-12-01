@@ -20,7 +20,7 @@ export function History() {
         <ul className="history-list">
           {history.map((h) =>
             h.status === 'reset' ? (
-              <li key={h.id} className="history-reset">
+              <li key={h.id} className="history-reset" title={h.text}>
                 <span className="status status-reset">{LABEL.reset}</span>
                 <span className="history-text">{h.text}</span>
               </li>
@@ -29,6 +29,7 @@ export function History() {
                 <button
                   type="button"
                   className="history-item"
+                  title={h.text}
                   onClick={() => store.getState().setDraft(h.text)}
                   aria-label={`Reuse command: ${h.text} (${LABEL[h.status]})`}
                 >

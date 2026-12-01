@@ -346,3 +346,18 @@ Needs your accounts, in order: `docs/submission-checklist.md` (Kiro credits by D
 Machine changes made tonight to free memory: stopped 12 Docker containers (`lekhak-lekhak-1` and the Supabase stack `supabase_*_prime_project_tracker`; restore: start Docker Desktop, `docker start lekhak-lekhak-1`, and `supabase start` in prime_project_tracker), `wsl --shutdown`, closed Roblox. Chrome, ChatGPT and WhatsApp were left open.
 
 Not done: Lighthouse scores (`npx -y lighthouse` was blocked by the auto-mode permission classifier and Chrome remote debugging is off); `wrangler dev` could not start workerd inside this session's sandbox (config parsed fine; run `npm run dev -w deploy/proxy` once yourself).
+
+
+## 2026-12-01 (Kiro leash-builder agent: UI pass against PACT)
+
+- History rows (both apps): `.history-list` column is now `minmax(0, 1fr)`, so the existing ellipsis works. Each item carries `title` = full command. Test: `polish.test.tsx` in both apps.
+- IGOR rule chips: `.rule-list-grid` (4 x 2, centered) when no chip is "not checked"; wrapping layout otherwise. Test: class present after an approved plan.
+- IGOR Telemetry: status pill `IDLE/PLAYING/PAUSED/DONE` from playback only (`playbackState`). Test: pure mapping plus a full run through the store.
+- Top bar (both apps): at >= 1200px badge and caption share one line and only the parenthetical reason shows; below that the full sentence shows. Badge `title` holds the full sentence. Test: `splitDetail`, title, and the reason is in the DOM once (existing "exactly once" test still passes).
+- SCOPE panel (both apps): last card in the side column, text as specified. Test: renders, is last child, mentions 8 / 6 rules.
+- Cloud Crypt tiles: `align-items: start` and padding 8px 12px, so the three tiles are compact. Layout is for the orchestrator's screenshots.
+- Mobile chip scroller (both apps): right-edge `mask-image` fade (last 24px) and `scroll-padding-inline` so focused chips stay fully visible. CSS only.
+- Finding: the chip fade is under the existing `max-width: 899.98px` block (where the row already scrolls), not 640px, so 641-899px also gets the hint. The fade also covers the last chip when the row does not overflow; no JS overflow detection added.
+- Finding: IGOR history buttons lost their hint title "Put this command back in the command bar" in favor of the full command text (requested). Cloud Crypt tiles are equal height only by content (`align-items: start`), not forced equal; the two small tiles have similar content.
+- Checks run: typecheck, lint, vitest on both `src/web` dirs (199 pass), prettier, both builds. Full suite and prop tests not run, as instructed. No domain, store, adapter or `packages/leash/src` change.
+- Orchestrator verification (Kiro run 30): typecheck, lint, format clean; vitest 906 passed + 3 expected fail; test:prop 86; build:site and check:csp clean; screenshots retaken (no horizontal overflow at 1440 or 390) and compared with PACT. Two follow-ups sent back to Kiro: the top-bar caption "(no proxy URL)." reads as a fragment, and the Cloud Crypt stat tiles are now uneven heights.

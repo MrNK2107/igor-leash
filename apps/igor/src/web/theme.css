@@ -162,6 +162,20 @@ ol {
   gap: 2px;
   max-width: 300px;
 }
+@media (min-width: 1200px) {
+  .mode {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    max-width: none;
+  }
+  .mode-lead {
+    display: none;
+  }
+  .mode-detail {
+    white-space: nowrap;
+  }
+}
 .badge {
   display: inline-flex;
   align-items: center;
@@ -393,12 +407,42 @@ ol {
   border-radius: var(--radius);
 }
 .panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin-bottom: 8px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
+}
+
+.panel-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 8px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+}
+.panel-pill-playing {
+  color: var(--ok);
+  background: rgba(123, 216, 143, 0.1);
+}
+.panel-pill-done {
+  color: var(--accent);
+}
+.scope-text {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
 .verdict-panel {
@@ -486,6 +530,13 @@ ol {
   flex-wrap: wrap;
   gap: 4px;
 }
+.rule-list-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.rule-list-grid .rule {
+  text-align: center;
+}
 .rule {
   padding: 0 6px;
   font-family: var(--mono);
@@ -568,6 +619,7 @@ ol {
 
 .history-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   max-height: 240px;
   overflow-x: hidden;
@@ -798,6 +850,9 @@ ol {
     max-width: 100%;
     overflow-x: auto;
     padding-bottom: 4px;
+    scroll-padding-inline: 8px 32px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
     scrollbar-width: thin;
     scrollbar-color: var(--line) transparent;
   }

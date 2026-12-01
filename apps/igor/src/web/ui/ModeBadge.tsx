@@ -6,6 +6,16 @@ import { modeBadge } from '../store';
  * Mode badge with its reason as a sub-label (the only place a reason is shown), plus the
  * "Live AI" switch. The switch is disabled unless the proxy's /health said live.
  */
+/** Splits a trailing parenthetical reason off a detail: the short form keeps just the reason. */
+export function splitDetail(detail: string): { lead: string; reason: string } {
+  const i = detail.lastIndexOf('(');
+  const closed = /\)\.?\s*$/.test(detail);
+  if (i <= 0 || !closed) {
+    return { lead: '', reason: detail };
+  }
+  return { lead: detail.slice(0, i), reason: detail.slice(i) };
+}
+
 export function ModeBadge() {
   const store = useIgorStore();
   const liveEnabled = useIgor((s) => s.liveEnabled);
@@ -13,6 +23,7 @@ export function ModeBadge() {
   const lastReply = useIgor((s) => s.lastReply);
   const badge = modeBadge({ liveEnabled, health, lastReply });
   const detailId = useId();
+  const { lead, reason } = splitDetail(badge.detail);
   const canToggle = health.status === 'available';
   return (
     <>
@@ -20,11 +31,13 @@ export function ModeBadge() {
         <span
           className={badge.label === 'LIVE AI' ? 'badge badge-live' : 'badge badge-demo'}
           data-testid="mode-badge"
+          title={badge.detail}
         >
           {badge.label}
         </span>
         <span className="mode-detail" id={detailId} data-testid="mode-detail">
-          {badge.detail}
+          {lead === '' ? null : <span className="mode-lead">{lead}</span>}
+          <span className="mode-reason">{reason}</span>
         </span>
       </div>
       <button

@@ -13,15 +13,39 @@ function Tile(props: { value: string; label: string; sub?: string; testId?: stri
   );
 }
 
+export type TelemetryState = 'IDLE' | 'PLAYING' | 'PAUSED' | 'DONE';
+
+/** Display label for the playback state; derived from playback only. */
+export function playbackState(p: {
+  started: boolean;
+  playing: boolean;
+  index: number;
+  total: number;
+}): TelemetryState {
+  if (!p.started) return 'IDLE';
+  if (p.index >= p.total && !p.playing) return 'DONE';
+  return p.playing ? 'PLAYING' : 'PAUSED';
+}
+
 /** Stat tiles (tick, delivered, pallets left) above a table of the world as playback shows it. */
 export function Telemetry() {
   const world = useIgor((s) => visibleWorld(s));
   const total = useIgor((s) => (s.playback === null ? 0 : s.playback.frames.length - 1));
   const index = useIgor((s) => (s.playback === null ? 0 : frameIndex(s.playback)));
+  const playing = useIgor((s) => s.playback?.playing ?? false);
+  const state = playbackState({ started: total > 0, playing, index, total });
   const pallets = world.aisles.reduce((n, a) => n + a.pallets, 0);
   return (
     <section className="panel telemetry" aria-label="Telemetry">
-      <h2 className="panel-title">Telemetry</h2>
+      <h2 className="panel-title">
+        Telemetry
+        <span
+          className={`panel-pill panel-pill-${state.toLowerCase()}`}
+          data-testid="telemetry-state"
+        >
+          {state}
+        </span>
+      </h2>
       <div className="tiles">
         <Tile
           value={String(index)}

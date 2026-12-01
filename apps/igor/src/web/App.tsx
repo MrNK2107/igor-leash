@@ -121,6 +121,14 @@ function Shell() {
         <VerdictPanel />
         <Telemetry />
         <History />
+        <section className="panel scope" aria-label="Scope">
+          <h2 className="panel-title">Scope</h2>
+          <p className="scope-text">
+            Grid simulation of four warehouse robots. Moves are discrete ticks; battery and timing
+            are simplified. Leash checks plans against 8 rules before anything moves. Not a robot
+            controller.
+          </p>
+        </section>
       </aside>
 
       <footer className="dock" id="command">

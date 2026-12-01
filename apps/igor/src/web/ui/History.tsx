@@ -20,7 +20,7 @@ export function History() {
         <ol className="history-list">
           {history.map((h) =>
             h.status === 'reset' ? (
-              <li key={h.id} className="history-reset">
+              <li key={h.id} className="history-reset" title={h.text}>
                 <span className="status status-reset">{STATUS_TEXT.reset}</span>
                 <span className="history-text">{h.text}</span>
               </li>
@@ -29,7 +29,7 @@ export function History() {
                 <button
                   type="button"
                   className="history-item"
-                  title="Put this command back in the command bar"
+                  title={h.text}
                   onClick={() => store.getState().setDraft(h.text)}
                 >
                   <span className={`status status-${h.status}`}>{STATUS_TEXT[h.status]}</span>

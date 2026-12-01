@@ -39,7 +39,10 @@ function RuleChecklist(props: { failed: readonly string[] }) {
   // verify returns before any rule runs for these, so no domain rule was checked.
   const unchecked = props.failed.some((r) => EARLY_STAGES.includes(r));
   return (
-    <ul className="rule-list" aria-label="Safety rules checked">
+    <ul
+      className={unchecked ? 'rule-list' : 'rule-list rule-list-grid'}
+      aria-label="Safety rules checked"
+    >
       {[...RULE_IDS, ...extra].map((id) => {
         const failed = props.failed.includes(id);
         const skipped = unchecked && !failed;
