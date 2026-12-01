@@ -385,3 +385,10 @@ Not done: Lighthouse scores (`npx -y lighthouse` was blocked by the auto-mode pe
 - Finding: the CI count check will fail if someone changes the test count without editing the README row and ABOUT sentence, by design; the regexes expect "N passing" in the README row and "N unit and component tests passing" / "N property tests passing" in ABOUT.
 - No change in `packages/leash/src`, apps, rules, domains or proxy.
 - Orchestrator verification (Kiro run 31): typecheck, lint, format clean; the exact CI step `npm test -- --reporter=default --reporter=json --outputFile=...` gave 912 passed + 3 expected fail, and `docs:numbers:check` matched it; changing README to 913 made the check fail (negative test). No stray files found outside the repo.
+
+## 2026-12-01 (Kiro leash-builder agent: README follow-up)
+- README judge table: **Design and polish** row now describes the design (shared ops-console standard in ui-theme.md, red ring at violation cell and tick, ghost resources, status pills, scope panels, focus and reduced-motion, mobile, axe-core, CSP check); screenshot links kept. The tests/mutation sentence was dropped from the table (Evidence section has it).
+- Added the blank line after the judge table; removed the stray empty line in the Repository map code block.
+- Checked every relative link in README.md and ABOUT.md with Test-Path: all resolve, nothing to fix.
+- Finding: none. No change in packages/leash/src, apps, rules or proxy.
+- Orchestrator verification (Kiro run 33): format and docs:numbers checks pass; the axe-core tests and check:csp named in the new row both passed in the orchestrator's runs after Kiro run 30/31.
