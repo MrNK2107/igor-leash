@@ -6,14 +6,21 @@ import { modeBadge } from '../store';
  * Mode badge with its reason as a sub-label (the only place a reason is shown), plus the
  * "Live AI" switch. The switch is disabled unless the proxy's /health said live.
  */
-/** Splits a trailing parenthetical reason off a detail: the short form keeps just the reason. */
-export function splitDetail(detail: string): { lead: string; reason: string } {
+/** Splits a trailing parenthetical reason off a detail: the short form keeps just the reason, as a complete phrase without parentheses. */
+export function splitDetail(detail: string): { lead: string; reason: string; short: string } {
   const i = detail.lastIndexOf('(');
   const closed = /\)\.?\s*$/.test(detail);
   if (i <= 0 || !closed) {
-    return { lead: '', reason: detail };
+    return { lead: '', reason: detail, short: detail };
   }
-  return { lead: detail.slice(0, i), reason: detail.slice(i) };
+  const inner = detail
+    .slice(i + 1)
+    .replace(/\)\.?\s*$/, '')
+    .trim();
+  const short = /^no proxy url$/i.test(inner)
+    ? 'Live AI not configured · no proxy URL'
+    : inner.charAt(0).toUpperCase() + inner.slice(1);
+  return { lead: detail.slice(0, i), reason: detail.slice(i), short };
 }
 
 export function ModeBadge() {
@@ -23,7 +30,7 @@ export function ModeBadge() {
   const lastReply = useCrypt((s) => s.lastReply);
   const badge = modeBadge({ liveEnabled, health, lastReply });
   const detailId = useId();
-  const { lead, reason } = splitDetail(badge.detail);
+  const { lead, reason, short } = splitDetail(badge.detail);
   const canToggle = health.status === 'available';
   return (
     <>
@@ -38,6 +45,7 @@ export function ModeBadge() {
         <span className="mode-detail" id={detailId} data-testid="mode-detail">
           {lead === '' ? null : <span className="mode-lead">{lead}</span>}
           <span className="mode-reason">{reason}</span>
+          {lead === '' ? null : <span className="mode-short">{short}</span>}
         </span>
       </div>
       <button

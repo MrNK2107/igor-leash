@@ -169,8 +169,12 @@ ol {
     gap: 8px;
     max-width: none;
   }
-  .mode-lead {
+  .mode-lead,
+  .mode-reason:not(:only-child) {
     display: none;
+  }
+  .mode .mode-short {
+    display: inline;
   }
   .mode-detail {
     white-space: nowrap;
@@ -196,6 +200,9 @@ ol {
 .badge-live {
   color: var(--ok);
   border-color: var(--ok);
+}
+.mode-short {
+  display: none;
 }
 .mode-detail {
   color: var(--muted);

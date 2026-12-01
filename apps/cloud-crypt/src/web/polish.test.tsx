@@ -31,6 +31,9 @@ describe('UI polish: mode badge', () => {
     expect(splitDetail('Live AI is not set up for this build (no proxy URL).').reason).toBe(
       '(no proxy URL).',
     );
+    expect(splitDetail('Live AI is not set up for this build (no proxy URL).').short).toBe(
+      'Live AI not configured · no proxy URL',
+    );
     expect(splitDetail('Works offline, no key needed.').lead).toBe('');
     render(
       <StoreProvider store={newStore()}>
@@ -39,7 +42,7 @@ describe('UI polish: mode badge', () => {
     );
     expect(screen.getByTestId('mode-badge').getAttribute('title')).toMatch(/no proxy url/i);
     expect(screen.getByTestId('mode-detail').textContent).toMatch(/no proxy url/i);
-    expect(screen.getAllByText(/no proxy url/i)).toHaveLength(1);
+    expect(screen.getByText('Live AI not configured · no proxy URL')).toBeTruthy();
   });
 });
 

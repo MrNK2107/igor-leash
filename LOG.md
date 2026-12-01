@@ -361,3 +361,12 @@ Not done: Lighthouse scores (`npx -y lighthouse` was blocked by the auto-mode pe
 - Finding: IGOR history buttons lost their hint title "Put this command back in the command bar" in favor of the full command text (requested). Cloud Crypt tiles are equal height only by content (`align-items: start`), not forced equal; the two small tiles have similar content.
 - Checks run: typecheck, lint, vitest on both `src/web` dirs (199 pass), prettier, both builds. Full suite and prop tests not run, as instructed. No domain, store, adapter or `packages/leash/src` change.
 - Orchestrator verification (Kiro run 30): typecheck, lint, format clean; vitest 906 passed + 3 expected fail; test:prop 86; build:site and check:csp clean; screenshots retaken (no horizontal overflow at 1440 or 390) and compared with PACT. Two follow-ups sent back to Kiro: the top-bar caption "(no proxy URL)." reads as a fragment, and the Cloud Crypt stat tiles are now uneven heights.
+
+## 2026-12-01 (Kiro leash-builder agent: UI follow-up)
+
+- Top bar, both apps: at >= 1200px the DEMO caption shows the complete phrase "Live AI not configured · no proxy URL" (new `short` field of `splitDetail`); under 1200px and in the badge `title` the full sentence is unchanged. Other details (live, unavailable, degraded) are unchanged; a parenthetical in a degraded reason would show as a capitalised phrase without parentheses at >= 1200px.
+- The long and short forms are both in the DOM and CSS shows one, so the igor ui.test 'once' assertion now checks two occurrences, both inside the badge detail.
+- Cloud Crypt tiles: row uses align-items: stretch, tiles are flex columns, and the sub-caption of tiles 2 and 3 sits at the bottom (margin-top: auto). Numbers, meter and preview line untouched.
+- No rule, domain, store, adapter or packages/leash/src change. No Finding.
+- Checks: typecheck, lint, web vitest (199 passed), both app builds, prettier. Full suite and screenshots not run, as instructed.
+- Orchestrator verification (Kiro run 32): typecheck, lint, format clean; web tests 199 passed; build:site ok; screenshots retaken, tiles equal height, caption reads "Live AI not configured · no proxy URL", no horizontal overflow. One IGOR ui.test assertion changed (reason text now appears in both the long and short badge spans); it is about badge text, not a verdict.

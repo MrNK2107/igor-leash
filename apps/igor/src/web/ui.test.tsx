@@ -143,8 +143,11 @@ describe('ModeBadge', () => {
     const toggle = screen.getByRole('switch', { name: /live ai/i }) as HTMLButtonElement;
     expect(toggle.disabled).toBe(true);
     expect(screen.getByTestId('mode-detail').textContent).toMatch(/no proxy url/i);
-    // the reason is shown exactly once
-    expect(screen.getAllByText(/no proxy url/i)).toHaveLength(1);
+    // the reason lives only in the badge detail: a long and a short form, CSS shows one
+    expect(screen.getAllByText(/no proxy url/i)).toHaveLength(2);
+    for (const el of screen.getAllByText(/no proxy url/i)) {
+      expect(screen.getByTestId('mode-detail').contains(el)).toBe(true);
+    }
   });
 });
 
