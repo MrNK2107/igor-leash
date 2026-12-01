@@ -10,6 +10,8 @@ import {
   type Timer,
 } from 'leash/llm';
 import { z } from 'zod';
+import { initialWorld } from '../domain/world';
+import { catalog } from '../domain/catalog';
 import { igorScripts } from '../scripted/scripts';
 
 /** The scripted adapter: no key, no network. This is the default mode. */
@@ -54,6 +56,116 @@ function hasForeignNegation(scripts: readonly Script[], text: string): boolean {
   return words(text).some((w) => w !== 'do' && NEGATIONS.has(w.replace("'", '')) && !own.has(w));
 }
 
+const CATALOG_NAMES = catalog(initialWorld(1)).entities;
+const REFERENCE_LIST = [
+  'robot',
+  'robots',
+  'aisle',
+  'charger',
+  'zone',
+  'dock',
+  'shelf',
+  'station',
+  'bay',
+];
+
+/** Words that never name anything; they may stay unmatched without changing the request. */
+const FILLER: ReadonlySet<string> = new Set([
+  'please',
+  'the',
+  'a',
+  'an',
+  'now',
+  'then',
+  'and',
+  'to',
+  'all',
+  'it',
+  'them',
+  'quickly',
+  'just',
+  'so',
+  'also',
+  'of',
+  'for',
+  'me',
+  'can',
+  'could',
+  'you',
+  'would',
+  'kindly',
+  'right',
+  'asap',
+  'thanks',
+  'thank',
+  'i',
+  'want',
+  'need',
+  'like',
+  'that',
+  'this',
+  'these',
+  'those',
+  'its',
+  'their',
+  'up',
+  'out',
+  'in',
+  'on',
+  'at',
+  'with',
+  'by',
+  'is',
+  'are',
+  'be',
+  'my',
+  'our',
+  'us',
+  'we',
+]);
+
+/** Words that refer to something in the world, besides the names in the catalog. */
+const REFERENCE_WORDS: ReadonlySet<string> = new Set(REFERENCE_LIST);
+
+/** Tokens of every catalog name and every name a script plans with. */
+function referenceTokens(scripts: readonly Script[]): ReadonlySet<string> {
+  const out = new Set<string>(REFERENCE_WORDS);
+  const add = (name: string) => {
+    for (const w of words(name)) if (!FILLER.has(w)) out.add(w);
+  };
+  for (const list of Object.values(CATALOG_NAMES)) for (const e of list) add(e.name);
+  const walk = (v: unknown): void => {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (typeof v === 'object' && v !== null) {
+      const r = (v as { ref?: unknown }).ref;
+      if (typeof r === 'string') add(r);
+      else Object.values(v).forEach(walk);
+    }
+  };
+  for (const s of scripts) walk(s.plan.steps);
+  return out;
+}
+
+/**
+ * True when the request has words beyond the matched phrase that name a number or something in
+ * the world: "charge robot 1 and robot 2" matches "charge robot 1" but means more.
+ */
+function hasDroppedClause(scripts: readonly Script[], text: string): boolean {
+  if (matchScript(scripts, text) === undefined) return false;
+  const input = words(text);
+  const inputSet = new Set(input);
+  // The matched phrase is the longest one whose words all appear in the input.
+  let best: Set<string> = new Set();
+  for (const s of scripts) {
+    for (const p of s.phrases) {
+      const pw = new Set(words(p));
+      if (pw.size > best.size && [...pw].every((w) => inputSet.has(w))) best = pw;
+    }
+  }
+  const refs = referenceTokens(scripts);
+  return input.some((w) => !best.has(w) && !FILLER.has(w) && (/\d/.test(w) || refs.has(w)));
+}
+
 /**
  * Wraps a scripted adapter so a request containing a negation answers like unknown text:
  * nothing is planned. Needed because phrase matching ignores what the extra words mean.
@@ -63,7 +175,12 @@ export function rejectNegations(inner: LlmAdapter, scripts: readonly Script[]): 
     name: inner.name,
     complete(req, caller) {
       const text = userTextOf(req.user);
-      return inner.complete(hasForeignNegation(scripts, text) ? { ...req, user: '' } : req, caller);
+      return inner.complete(
+        hasForeignNegation(scripts, text) || hasDroppedClause(scripts, text)
+          ? { ...req, user: '' }
+          : req,
+        caller,
+      );
     },
   };
 }

@@ -333,3 +333,8 @@ Scope: `deploy/proxy` only. No change in `packages/leash/src`, apps, rules or do
 - Finding: `userTextOf` is not exported from `leash/llm` (frozen), so each app's `adapters.ts` keeps a 3-line copy that cuts at the `\n\n[repair]` marker. Owner: export `userTextOf` and `REPAIR_MARKER` from `leash/llm` so the copies can go.
 - Finding: `matchScript` in `packages/leash/src/llm/scripted.ts` accepts any input where the phrase tokens are at least half of the input, so negations pass. Fixed in the apps only; a skeleton fix (reject inputs with negation words) would cover both apps.
 - Finding: `issue()` in `packages/leash/src/core/verify.ts:23` freezes the actions array but not the action objects. Hardening suggestion for the owner: deep-freeze them. Skeleton is frozen, not changed.
+
+## 2026-12-01 (orchestrator: demo-mode dropped-clause guard)
+- Demo mode matched "charge robot 1 and robot 2" to the "charge robot 1" script and silently dropped robot 2. Both apps' `rejectNegations` wrapper now also refuses a request whose words outside the matched phrase name a number or something in the world (catalog names, names the scripts plan with, generic nouns like robot/aisle/bucket). Filler words ("please", "now") are still allowed.
+- Tests renamed to `adapters.guard.test.ts` (negations + dropped clauses). The 6 new dropped-clause cases fail on the old adapters and pass now; every phrase of every script still matches.
+- Checks: typecheck, eslint, prettier clean; web tests 190 passed.
