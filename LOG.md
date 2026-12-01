@@ -220,34 +220,6 @@ Running notes for the Kiro write-up: what worked, what broke, spec vs vibe examp
 - Orchestrator: `wrangler dev --local` parsed `wrangler.toml` and bound every var and the DO, but workerd could not create its working directory under this session's sandbox ("Access is denied"); not bypassed. The owner should run `npm run dev -w deploy/proxy` once before deploying.
 
 - Orchestrator (Claude Code), 2026-12-01 02:10: production CSP check. Served `dist/site` with the exact `Content-Security-Policy` from the generated `_headers` (plus nosniff and COOP) and loaded `/`, `/igor/` and `/cloud-crypt/` in headless Chrome with the GPU: no console errors or exceptions (CORRECTION, 02:20: this check only scanned console log text and missed a real CSP violation event, zod 4's `Function('')` eval probe on both app pages; Kiro's `scripts/check-csp.mjs` caught it and it is now fixed with `z.config({ jitless: true })`); IGOR's WebGL canvas rendered and returned REJECTED S1, Cloud Crypt returned REJECTED C2. No inline scripts in any page; the only URLs inside the bundles are documentation strings.
-## 2026-12-01 morning report (orchestrator Claude Code; night run from 00:15, updated 03:38)
-
-Done (all verified and committed on `main`, 15 commits from b8824a6):
-- Cloud Crypt web UI (spec `cloud-crypt-web-ui`, 9/9 tasks) and the IGOR UI moved to one ops-console standard (steering `ui-theme.md` rewritten; Creepster removed; plain-English IGOR steps; focus moves to the verdict).
-- Spec `deploy-and-demo-mode` tasks 1-4, 7, 9: CI, `npm run build:site` (landing + both apps, Open Graph), Cloudflare Worker proxy + BudgetDO (per-IP limits, daily and total caps, open-relay guard), weekly smoke workflow, GitHub Pages mirror.
-- Kiro depth: `.kiro/settings/mcp.json`; Kiro red-teamed the rules through the apps' own MCP servers (112 calls, 54 attacks, 0 unsafe approvals: `docs/kiro-mcp-session.md`); two custom agents in `.kiro/agents/` (`rule-auditor` wrote `docs/rule-audit.md`, `leash-builder` closed its test gaps and fixed a flaky skeleton test with a recorded Finding).
-- Fresh-clone CI rehearsal caught a lockfile drift that would have failed CI's first step; fixed, whole pipeline green from a clean clone.
-- Docs: README (judge-facing), ABOUT.md (Skeleton Crew story), IDEA.md marked superseded, `docs/submission-checklist.md`, video script.
-- Live mode end to end: a contract test runs each app's real store, adapters and fallback against the real Worker handler (12 cases: health, approved and rejected chips, bad origin, 429, kill switch). Production CSP: `npm run check:csp` (now in CI) loads all three pages under the exact `_headers` policy; it caught zod 4's eval probe, fixed with jitless mode.
-- Mutation testing: `npm run mutate` weakens each of the 14 rules (31 mutants) and checks its tests fail; 31/31 killed, rule files restored byte-identical (`docs/mutation-report.md`).
-- Audit follow-up: every concern in `docs/rule-audit.md` now has a status line; S7 walled-off robots and S6 two-human-zone worlds are generated and counted.
-- Proxy hardening: an independent review subagent found no way past the USD caps but found budget-draining abuse paths; all fixed with tests (strict prompt/reply/repair shapes, IPv6 /64 keys, paged DO sweep, cached `/health`, early 413). Owner item: the client does not abort its fetch on the 6 s timeout (`packages/leash/src/llm/fallback.ts`, frozen).
-- Web layers: a second independent review found no way to run an unapproved plan; three display bugs fixed (rules that never ran now show "not checked", the real live-timeout reason, a Reset marker in history).
-- Domain and demo: a third independent review (domains, A* planner, scripted matching, MCP) found no safety issue; fixed IGOR charging that picked an occupied charger, and demo mode now refuses negated commands ("don't scale down staging" used to return the scale-down plan). Owner item: deep-freeze verified actions in `packages/leash/src/core/verify.ts` (frozen).
-- Numbers: vitest 881 passed + 3 expected-fail known-gap markers; property tests 86 (incl. independent reference simulators for both domains); mutants 31/31 killed; skeleton source unchanged since `leash-v1`.
-
-Video (outside the repo): `Desktop/projects/kiroween-video/out/leash-final.mp4`, 128 s, -14 LUFS, plus captions `out/leash-draft.srt` (39 cues) and a burned-in version; includes a rule-audit segment: ElevenLabs "Chris" voice-over (checked by speech-to-text), app footage recorded from `dist/site`, an animated "Built with Kiro" scene from real data, cards. Rebuild steps in that folder's README. About 1,000 ElevenLabs characters left.
-
-Decisions for the owner:
-1. Branch `proposal/strict-s2-s3-s6` (head 8db03b6, rebased on main b87c055, 791 tests and 82 property tests green, 40/40 mutants killed, NOT merged): S2 also checks cells passed through, S3 catches crossing paths, S6 rejects plans that end inside a human zone. Side effect: S2 now also rejects follow-the-leader (stepping into a cell vacated in the same tick); demo chips keep their verdicts. Merge with `git merge --ff-only proposal/strict-s2-s3-s6`, or delete the branch to keep today's semantics (documented by the markers in `apps/igor/test/known-gaps.test.ts`).
-2. Proxy model: `LLM_MODEL` defaults to `gpt-4o-mini` with matching prices in `wrangler.toml`; change both if you use another provider.
-
-Needs your accounts, in order: `docs/submission-checklist.md` (Kiro credits by Dec 2 01:30 IST; GitHub repo + push + `leash-v1` tag; Cloudflare login, secrets, deploy; provider hard spend cap; YouTube upload; Devpost).
-
-Machine changes made tonight to free memory: stopped 12 Docker containers (`lekhak-lekhak-1` and the Supabase stack `supabase_*_prime_project_tracker`; restore: start Docker Desktop, `docker start lekhak-lekhak-1`, and `supabase start` in prime_project_tracker), `wsl --shutdown`, closed Roblox. Chrome, ChatGPT and WhatsApp were left open.
-
-Not done: Lighthouse scores (`npx -y lighthouse` was blocked by the auto-mode permission classifier and Chrome remote debugging is off); `wrangler dev` could not start workerd inside this session's sandbox (config parsed fine; run `npm run dev -w deploy/proxy` once yourself).
-
 ## 2026-12-01 (Kiro leash-builder agent: live contract + CSP check)
 
 - Added `deploy/proxy/test/contract.test.ts` (12 tests). It runs the real Worker `handleRequest` (in-memory budget store, fake provider fetch) against each app's real `createIgorStore` / `createCryptStore`, `checkProxyHealth`, live adapter and `runCommand`, with `fetch` routed into the handler and an allowed `Origin`.
@@ -344,3 +316,35 @@ Scope: `deploy/proxy` only. No change in `packages/leash/src`, apps, rules or do
   - History rows cut text mid-word with no ellipsis: the list is a grid and its items kept `min-width: auto`, so nowrap text widened the row past the panel. Both apps now use `grid-template-columns: minmax(0, 1fr)`; rows end in an ellipsis on desktop and mobile.
   - IGOR's eight rule chips wrapped with S8 alone on a second row. They now form an even 4 x 2 grid; the wrapping layout stays when the wide "not checked" labels appear.
 - Checks: rebuilt both apps, reshot (no mobile horizontal overflow), prettier clean, web tests 190 passed. Screenshots in `docs/` refreshed.
+
+## 2026-12-01 hand-off report (orchestrator Claude Code; night run from 00:15, last updated 21:30)
+
+This is the current summary; it is kept as the last section of this log.
+
+Done (all verified and committed on `main`, 49 commits from b8824a6):
+- Cloud Crypt web UI (spec `cloud-crypt-web-ui`, 9/9 tasks) and the IGOR UI moved to one ops-console standard (steering `ui-theme.md` rewritten; Creepster removed; plain-English IGOR steps; focus moves to the verdict).
+- Spec `deploy-and-demo-mode` tasks 1-4, 7, 9: CI, `npm run build:site` (landing + both apps, Open Graph), Cloudflare Worker proxy + BudgetDO (per-IP limits, daily and total caps, open-relay guard), weekly smoke workflow, GitHub Pages mirror.
+- Kiro depth: `.kiro/settings/mcp.json`; Kiro red-teamed the rules through the apps' own MCP servers (112 calls, 54 attacks, 0 unsafe approvals: `docs/kiro-mcp-session.md`); two custom agents in `.kiro/agents/` (`rule-auditor` wrote `docs/rule-audit.md`, `leash-builder` closed its test gaps and fixed a flaky skeleton test with a recorded Finding).
+- Fresh-clone CI rehearsal caught a lockfile drift that would have failed CI's first step; fixed, whole pipeline green from a clean clone.
+- Docs: README (judge-facing), ABOUT.md (Skeleton Crew story), IDEA.md marked superseded, `docs/submission-checklist.md`, video script.
+- Live mode end to end: a contract test runs each app's real store, adapters and fallback against the real Worker handler (12 cases: health, approved and rejected chips, bad origin, 429, kill switch). Production CSP: `npm run check:csp` (now in CI) loads all three pages under the exact `_headers` policy; it caught zod 4's eval probe, fixed with jitless mode.
+- Mutation testing: `npm run mutate` weakens each of the 14 rules (31 mutants) and checks its tests fail; 31/31 killed, rule files restored byte-identical (`docs/mutation-report.md`).
+- Audit follow-up: every concern in `docs/rule-audit.md` now has a status line; S7 walled-off robots and S6 two-human-zone worlds are generated and counted.
+- Proxy hardening: an independent review subagent found no way past the USD caps but found budget-draining abuse paths; all fixed with tests (strict prompt/reply/repair shapes, IPv6 /64 keys, paged DO sweep, cached `/health`, early 413). Owner item: the client does not abort its fetch on the 6 s timeout (`packages/leash/src/llm/fallback.ts`, frozen).
+- Web layers: a second independent review found no way to run an unapproved plan; three display bugs fixed (rules that never ran now show "not checked", the real live-timeout reason, a Reset marker in history).
+- Domain and demo: a third independent review (domains, A* planner, scripted matching, MCP) found no safety issue; fixed IGOR charging that picked an occupied charger, and demo mode now refuses negated commands ("don't scale down staging" used to return the scale-down plan) and requests with a dropped clause ("charge robot 1 and robot 2" used to plan only robot 1). Owner item: deep-freeze verified actions in `packages/leash/src/core/verify.ts` (frozen).
+- UI pass against PACT's console (evening): history rows now ellipsize instead of cutting mid-word; IGOR's eight rule chips sit in an even 4 x 2 grid. Screenshots in `docs/` retaken.
+- Final fresh-clone CI rehearsal on 8fa460d: all 10 `ci.yml` steps green (npm ci, typecheck, lint, format, tests, property tests, MCP docs, frozen skeleton, site build, CSP).
+- Numbers: vitest 897 passed + 3 expected-fail known-gap markers; property tests 86 (incl. independent reference simulators for both domains); mutants 31/31 killed; skeleton source unchanged since `leash-v1`.
+
+Video (outside the repo): `Desktop/projects/kiroween-video/out/leash-final.mp4`, 128 s, -14 LUFS, plus captions `out/leash-draft.srt` (39 cues) and a burned-in version; includes a rule-audit segment: ElevenLabs "Chris" voice-over (checked by speech-to-text), app footage recorded from `dist/site`, an animated "Built with Kiro" scene from real data, cards. Rebuild steps in that folder's README. About 1,000 ElevenLabs characters left.
+
+Decisions for the owner:
+1. Branch `proposal/strict-s2-s3-s6` (head 0e9a249, rebased on main 8fa460d; typecheck, lint, format clean; 906 tests and 86 property tests green; 40/40 mutants killed before the rebase, which changed no rule file; NOT merged): S2 also checks cells passed through, S3 catches crossing paths, S6 rejects plans that end inside a human zone. Side effect: S2 now also rejects follow-the-leader (stepping into a cell vacated in the same tick); demo chips keep their verdicts. Merge with `git merge --ff-only proposal/strict-s2-s3-s6`, or delete the branch to keep today's semantics (documented by the markers in `apps/igor/test/known-gaps.test.ts`).
+2. Proxy model: `LLM_MODEL` defaults to `gpt-4o-mini` with matching prices in `wrangler.toml`; change both if you use another provider.
+
+Needs your accounts, in order: `docs/submission-checklist.md` (Kiro credits by Dec 2 01:30 IST; GitHub repo + push + `leash-v1` tag; Cloudflare login, secrets, deploy; provider hard spend cap; YouTube upload; Devpost).
+
+Machine changes made tonight to free memory: stopped 12 Docker containers (`lekhak-lekhak-1` and the Supabase stack `supabase_*_prime_project_tracker`; restore: start Docker Desktop, `docker start lekhak-lekhak-1`, and `supabase start` in prime_project_tracker), `wsl --shutdown`, closed Roblox. Chrome, ChatGPT and WhatsApp were left open.
+
+Not done: Lighthouse scores (`npx -y lighthouse` was blocked by the auto-mode permission classifier and Chrome remote debugging is off); `wrangler dev` could not start workerd inside this session's sandbox (config parsed fine; run `npm run dev -w deploy/proxy` once yourself).
