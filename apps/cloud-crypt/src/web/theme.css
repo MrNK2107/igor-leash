@@ -764,7 +764,6 @@ code {
 }
 
 .history-list {
-  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 4px;
   max-height: 260px;
