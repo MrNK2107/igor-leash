@@ -486,6 +486,14 @@ ol {
   flex-wrap: wrap;
   gap: 4px;
 }
+/* Eight short chips: an even 4 x 2 grid instead of a row with one orphan. */
+.rule-list:not(:has(.rule-skip)) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.rule-list:not(:has(.rule-skip)) .rule {
+  text-align: center;
+}
 .rule {
   padding: 0 6px;
   font-family: var(--mono);
@@ -567,6 +575,7 @@ ol {
 }
 
 .history-list {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 4px;
   max-height: 240px;

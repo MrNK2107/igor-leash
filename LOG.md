@@ -338,3 +338,9 @@ Scope: `deploy/proxy` only. No change in `packages/leash/src`, apps, rules or do
 - Demo mode matched "charge robot 1 and robot 2" to the "charge robot 1" script and silently dropped robot 2. Both apps' `rejectNegations` wrapper now also refuses a request whose words outside the matched phrase name a number or something in the world (catalog names, names the scripts plan with, generic nouns like robot/aisle/bucket). Filler words ("please", "now") are still allowed.
 - Tests renamed to `adapters.guard.test.ts` (negations + dropped clauses). The 6 new dropped-clause cases fail on the old adapters and pass now; every phrase of every script still matches.
 - Checks: typecheck, eslint, prettier clean; web tests 190 passed.
+
+## 2026-12-01 (orchestrator: UI pass against PACT)
+- Fresh screenshots of both apps and the landing page compared with PACT's sim3d console. Layout, type scale, palette and stat tiles hold to the standard. Two defects found and fixed (CSS only, by the orchestrator):
+  - History rows cut text mid-word with no ellipsis: the list is a grid and its items kept `min-width: auto`, so nowrap text widened the row past the panel. Both apps now use `grid-template-columns: minmax(0, 1fr)`; rows end in an ellipsis on desktop and mobile.
+  - IGOR's eight rule chips wrapped with S8 alone on a second row. They now form an even 4 x 2 grid; the wrapping layout stays when the wide "not checked" labels appear.
+- Checks: rebuilt both apps, reshot (no mobile horizontal overflow), prettier clean, web tests 190 passed. Screenshots in `docs/` refreshed.
