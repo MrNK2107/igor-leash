@@ -37,7 +37,9 @@ jobs:
       - name: Format check
         run: npm run format:check
       - name: Unit tests
-        run: npm test
+        run: npm test -- --reporter=default --reporter=json --outputFile=${{ runner.temp }}/vitest.json
+      - name: README and ABOUT test counts match the run
+        run: npm run docs:numbers:check -- ${{ runner.temp }}/vitest.json
       - name: Property tests
         run: npm run test:prop
       - name: MCP docs are up to date

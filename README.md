@@ -12,6 +12,8 @@ Kiroween 2026 · Skeleton Crew · one skeleton, two applications · MIT
 | **Video (< 3 min)** | _YouTube link (pending)_ |
 | **Story and Kiro write-up** | [ABOUT.md](ABOUT.md) |
 
+> **Simulation only.** IGOR is a grid simulation of warehouse robots, not a robot controller, and Cloud Crypt touches no real cloud account. Leash checks plans against written rules; it does not make the model truthful or the rules complete (the known gaps are listed in [docs/rule-audit.md](docs/rule-audit.md)). Live AI is optional, off unless the site is built with a proxy URL, and capped on spend.
+
 ![IGOR rejecting a plan that would send a robot through the loading dock](docs/igor-rejected.png)
 
 ## Try it in 30 seconds
@@ -23,6 +25,15 @@ Kiroween 2026 · Skeleton Crew · one skeleton, two applications · MIT
 
 No sign-in, no key, no network: both apps default to a scripted mode that covers every example. Live AI turns on only when the site is built with a proxy URL.
 
+## For judges
+
+| Criterion | Where to look |
+|---|---|
+| **Impact** | A model that can act on the world needs a check that does not depend on the model. Leash is that check, and the same one runs a robot fleet and a cloud account. Try the rejections above; the rules are in [`.kiro/steering/safety-rules.md`](.kiro/steering/safety-rules.md), and [`docs/rule-audit.md`](docs/rule-audit.md) lists where they are still weak. |
+| **Kiro implementation depth** | Nine specs with requirements, design and tasks in [`.kiro/specs`](.kiro/specs); five steering files in [`.kiro/steering`](.kiro/steering); four hooks in [`.kiro/hooks`](.kiro/hooks); two custom agents in [`.kiro/agents`](.kiro/agents); each app's own MCP server, registered in [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json). Kiro attacked the rules through those servers: [`docs/kiro-mcp-session.md`](docs/kiro-mcp-session.md). Every build run, number and deviation is in [LOG.md](LOG.md). |
+| **Design and polish** | Two different apps on one skeleton that did not change after `leash-v1`. Tests, property tests with independent oracles and 31 mutation checks ([`docs/mutation-report.md`](docs/mutation-report.md)) back the rules. Screenshots: [IGOR](docs/igor-rejected.png), [Cloud Crypt](docs/cloud-crypt-rejected-c2.png), [landing page](docs/landing.png), [mobile](docs/igor-mobile.png). |
+| **Innovation** | The verifier sits outside the model: the model names catalog items, never coordinates or ids, and operator confirmations cannot come from the model. A bad plan is rejected before anything moves, with a reason an operator can read. See [How it works](#how-it-works). |
+| **Presentation** | Video under 3 minutes (link at the top; pending upload), with a script in [`docs/video-script.md`](docs/video-script.md). The site needs no sign-in or key: both apps run a scripted mode with clickable examples. Story and Kiro write-up: [ABOUT.md](ABOUT.md). |
 ## Two apps, one unchanged skeleton
 
 | | **IGOR** (`apps/igor`) | **Cloud Crypt** (`apps/cloud-crypt`) |
@@ -59,7 +70,7 @@ words -> LLM adapter -> Plan (catalog names only) -> zod schema vs catalog
 
 | Check | Result |
 |---|---|
-| Unit and component tests | 881 passing, plus 3 documented known-gap markers |
+| Unit and component tests | 912 passing, plus 3 documented known-gap markers |
 | Property tests (fast-check, independent oracle per rule) | 86 passing; both domains' state updates cross-checked by independent reference simulators; exact limits and boundaries counted; non-vacuity guard fails any test that never sees a violation |
 | Mutation checks | `npm run mutate`: 31 mutants across all 14 rules (S1-S8, C1-C6), 31 killed, 0 survived; see [docs/mutation-report.md](docs/mutation-report.md) |
 | Skeleton freeze | skeleton source identical to `leash-v1` after the second app (one test fix since, recorded) |
@@ -83,6 +94,7 @@ apps/cloud-crypt/   domain/ (pure) · scripted/ · web/ (React)       · mcp-ser
 deploy/proxy/       Cloudflare Worker + Durable Object: per-IP limits, daily and total spend caps
 scripts/            build-site, check-csp, smoke-deploy, check-leash-frozen, gen-mcp-docs, screenshot scripts
 .kiro/              specs (9), steering (5), hooks (4), agents (2), MCP settings
+
 ```
 
 ## Built with Kiro
@@ -112,6 +124,7 @@ npm run build:site                # both apps + landing page in dist/site
 | `npm test` / `npm run test:prop` | All tests / property tests only |
 | `npm run build:site` | Build both apps and the landing page into `dist/site` |
 | `npm run smoke:deploy -- <url> [proxyUrl]` | Check a deployed site (and proxy `/health`) and run a scripted plan per app |
+| `npm run docs:numbers:check [-- <vitest.json>]` | Check that README and ABOUT agree on the test counts (and match a vitest JSON report if given) |
 | `npm run docs:mcp` | Regenerate [docs/mcp-tools.md](docs/mcp-tools.md) |
 | `npm run mutate` | Weaken each safety rule (31 mutants) and check its tests fail; slow, not in CI; writes [docs/mutation-report.md](docs/mutation-report.md) |
 

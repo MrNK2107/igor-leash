@@ -20,6 +20,7 @@
     "format:check": "prettier --check .",
     "docs:mcp": "node scripts/gen-mcp-docs.mjs",
     "docs:mcp:check": "node scripts/gen-mcp-docs.mjs --check",
+    "docs:numbers:check": "node scripts/check-doc-numbers.mjs",
     "build:site": "node scripts/build-site.mjs",
     "smoke:deploy": "node scripts/smoke-deploy.mjs",
     "mutate": "node scripts/mutate-rules.mjs",

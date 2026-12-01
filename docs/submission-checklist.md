@@ -3,11 +3,11 @@
 Everything that needs no account is done and committed. These steps need your accounts, in this order. Deadline: **Fri Dec 4, 2:00 PM PT (Dec 5, 3:30 AM IST)**; plan to submit Dec 3.
 
 ## Today
-- [ ] **Kiro credits:** request the 4,000 free credits on the hackathon Resources tab by **Dec 1, 12:00 PM PT (Dec 2, 1:30 AM IST)**.
+- [x] **Kiro credits:** the 4,000 free credits were requested; the owner confirmed them on Dec 1.
 
 ## 1. GitHub (about 10 min)
 - [ ] Create a public repo and push: `git remote add origin https://github.com/<you>/<repo>.git && git push -u origin main && git push origin leash-v1`.
-- [ ] Check GitHub detects the MIT license (repo About box) and that `.kiro/` is visible (38 files tracked).
+- [ ] Check GitHub detects the MIT license (repo About box) and that `.kiro/` is visible (40 files tracked).
 - [ ] Settings > Pages > Source: **GitHub Actions**. The `pages` workflow publishes the scripted-only mirror.
 - [ ] Confirm the `CI` workflow is green on `main`. It has only run on Windows so far (including a fresh-clone rehearsal); the first push is its first Linux run. If the `CSP check` step cannot find Chrome, set `CHROME_PATH` in the workflow.
 
@@ -42,3 +42,6 @@ Everything that needs no account is done and committed. These steps need your ac
 - [x] LICENSE is MIT; `.kiro/` tracked and not ignored; no `.env` or secrets tracked.
 - [x] ABOUT.md rewritten for Skeleton Crew; IDEA.md marked superseded.
 - [x] `npm run build:site` works offline in scripted mode; landing page plus both apps.
+- [x] Fresh-clone CI rehearsal green on all 10 `ci.yml` steps (Dec 1 evening, commit 8fa460d).
+- [x] Numbers in README and ABOUT: 912 tests passing (+3 known-gap markers), 86 property tests; `npm run docs:numbers:check` compares the two files.
+- Open owner decision (not an account step): branch `proposal/strict-s2-s3-s6` (head 0e9a249, rebased on main, not merged) makes S2, S3 and S6 stricter. Merge with `git merge --ff-only proposal/strict-s2-s3-s6` or delete it. Details: "Decisions for the owner" in the "2026-12-01 hand-off report" section of LOG.md.
