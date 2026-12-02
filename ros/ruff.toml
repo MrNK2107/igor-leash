@@ -1,0 +1,9 @@
+# Ruff settings for every Python package in the colcon workspace (make ros-lint).
+line-length = 100
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[format]
+quote-style = "single"

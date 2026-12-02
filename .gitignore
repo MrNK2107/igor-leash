@@ -14,3 +14,9 @@ coverage/
 
 # Wrangler local secrets for 'wrangler dev'
 .dev.vars
+
+# ROS 2: colcon output lives in ~/.cache/igor inside WSL, so only Python caches can appear here
+ros/**/__pycache__/
+ros/**/*.py[cod]
+ros/**/.pytest_cache/
+ros/**/.ruff_cache/

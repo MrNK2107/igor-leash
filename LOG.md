@@ -367,6 +367,10 @@ Scope: `deploy/proxy` only. No change in `packages/leash/src`, apps, rules or do
 - Checked while writing: WSL `Ubuntu-24.04` has ROS 2 Jazzy, ros-gz 1.0.24, rosbridge 2.7.1, launch_testing, colcon and pytest; no native Node in WSL and no `make` on Windows, so the specs add `npm run ros:*` wrappers (`scripts/ros.mjs`) next to the Makefile.
 - Open for the owner: S8 stays 120 ticks on big maps (demo plans are designed to fit); `ros2.md`'s cell-to-metric line holds in World coordinates only, the ROS `map` frame is ENU (y = -(y + 0.5)).
 
+## 2026-12-03 (Kiro run 37: ROS 2 workspace skeleton)
+- Kiro run 37 (Opus 5.5): ROS 2 workspace skeleton (igor-ros2 task 1). `ros/igor_interfaces` (RobotMove, PlanStep, Plan, Violation, Verdict, RobotState, SubmitPlan as in design §3), empty ament_python packages `igor_gate`, `igor_executor`, `igor_monitor`, `igor_bringup`, ament_cmake data package `igor_gazebo`, `ros/ruff.toml`, `ros/README.md`, root `Makefile` (Windows_NT branch forwards to WSL; colcon out of tree in `~/.cache/igor`, one worker; `ros-setup` venv with `ruff==0.17.6`; extra `ros-lint`), `scripts/ros.mjs`, npm `ros:build|test|smoke|demo`.
+- Checks: `npm run ros:build` exit 0 (6 packages, ~21 s); `ros2 interface show igor_interfaces/msg/Plan` prints the Plan fields; `npm run ros:test` exit 0 (0 tests yet); `make ros-lint` clean; prettier and eslint clean on the new files; no build output or caches in the checkout.
+- Lesson: `wsl.exe` passes arguments through a Linux shell that drops backslashes, so `scripts/ros.mjs` hands `wslpath` a `C:/Users/...` path. Second lesson: PowerShell here-strings eat backtick-letter pairs (`` `n `` became a newline inside a CMake comment); write files whose text contains backticks without expandable strings.
 ## 2026-12-01 hand-off report (orchestrator Claude Code; night run from 00:15, last updated 22:45)
 
 This is the current summary; it is kept as the last section of this log.

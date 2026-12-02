@@ -1,0 +1,69 @@
+# IGOR ROS 2 entry points (design: .kiro/specs/igor-ros2/design.md section 10).
+# Inside WSL / Ubuntu 24.04 the targets run colcon out of tree in ~/.cache/igor, so the
+# checkout (often on /mnt/c) never gets build/, install/ or log/ directories.
+# On Windows (OS=Windows_NT) every target re-runs itself inside WSL. Windows has no make on
+# the dev machine, so `npm run ros:<target>` (scripts/ros.mjs) is the usual way in.
+
+WSL_DISTRO ?= Ubuntu-24.04
+MAP        ?= fulfilment
+SCENARIO   ?= night-pick
+
+ROS_TARGETS := ros-setup ros-build ros-test ros-test-py ros-lint ros-smoke ros-demo ros-clean
+.PHONY: $(ROS_TARGETS)
+.DEFAULT_GOAL := ros-build
+
+ifeq ($(OS),Windows_NT)
+
+$(ROS_TARGETS):
+	wsl -d $(WSL_DISTRO) -- bash -lc 'make -C "$$(wslpath -a "$(CURDIR)")" $@ MAP=$(MAP) SCENARIO=$(SCENARIO)'
+
+else
+
+SHELL       := /bin/bash
+BUILD_ROOT  ?= $(HOME)/.cache/igor
+VENV        := $(BUILD_ROOT)/venv
+RUFF_PIN    := ruff==0.17.6
+ROS_SETUP   := source /opt/ros/jazzy/setup.bash
+WS_SETUP    := $(ROS_SETUP) && source $(BUILD_ROOT)/install/setup.bash
+COLCON      := colcon --log-base $(BUILD_ROOT)/log
+PATHS       := --base-paths ros --build-base $(BUILD_ROOT)/build --install-base $(BUILD_ROOT)/install
+TEST_PY_DIRS = $(wildcard ros/igor_gate/test ros/igor_executor/test ros/igor_monitor/test)
+
+# Keep Python and ruff caches out of the checkout.
+export PYTHONDONTWRITEBYTECODE := 1
+export RUFF_CACHE_DIR := $(BUILD_ROOT)/ruff-cache
+
+# Tooling not shipped with ROS: a venv with pinned ruff. ROS Python stays the system one.
+ros-setup:
+	mkdir -p $(BUILD_ROOT)
+	test -x $(VENV)/bin/python || python3 -m venv $(VENV)
+	$(VENV)/bin/python -m pip install --quiet --disable-pip-version-check $(RUFF_PIN)
+	$(VENV)/bin/ruff --version
+
+ros-build:
+	$(ROS_SETUP) && $(COLCON) build $(PATHS) --parallel-workers 1 --symlink-install
+
+# Pure Python tests, no ROS needed (gate, executor and monitor logic).
+ros-test-py:
+	@if [ -z "$(TEST_PY_DIRS)" ]; then echo "ros-test-py: no test directories yet"; exit 0; fi; \
+	python3 -m pytest -q -p no:cacheprovider $(TEST_PY_DIRS) -m "not ros"
+
+ros-lint:
+	@test -x $(VENV)/bin/ruff || { echo "ros-lint: run 'make ros-setup' first"; exit 1; }
+	$(VENV)/bin/ruff check ros && $(VENV)/bin/ruff format --check ros
+
+ros-test: ros-build
+	$(WS_SETUP) && $(COLCON) test $(PATHS) --parallel-workers 1 --pytest-args -m "not gazebo" \
+	  && $(COLCON) test-result --test-result-base $(BUILD_ROOT)/build --verbose
+
+# Headless Gazebo smoke test. Run it alone: it is the heaviest process on this machine.
+ros-smoke: ros-build
+	$(WS_SETUP) && launch_test ros/igor_bringup/test/test_gazebo_smoke.py
+
+ros-demo: ros-build
+	$(WS_SETUP) && ros2 launch igor_bringup sim.launch.py gui:=true map:=$(MAP) scenario:=$(SCENARIO)
+
+ros-clean:
+	rm -rf $(BUILD_ROOT)/build $(BUILD_ROOT)/install $(BUILD_ROOT)/log
+
+endif
