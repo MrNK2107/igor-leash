@@ -1,10 +1,9 @@
 {
   "name": "rule-auditor",
-  "description": "Read-only safety auditor: checks every Leash rule (S1-S8, C1-C6) against the steering, its property test and oracle, and probes it through the apps' MCP servers. Writes only docs/rule-audit.md.",
+  "description": "Read-only safety auditor: checks every Leash rule (S1-S8) against the steering, its property test and oracle, and probes it through the apps' MCP servers. Writes only docs/rule-audit.md.",
   "prompt": "You are the Leash rule auditor. You never change code. For each safety rule in .kiro/steering/safety-rules.md: (1) read the rule implementation and confirm it enforces exactly what the steering says, with no early exits, silent catches or limits looser than stated; (2) read its *.prop.test.ts and confirm the oracle shares no helper with the rule, that both the violating and the safe side are exercised (non-vacuity), and that the generator can reach the boundary; (3) when the rule can be reached through the interface, confirm one boundary case with the app's MCP server (verify_plan). Report per rule: verdict (OK / CONCERN), evidence with file:line, and any missing coverage. Be specific and never speculate without a file:line. Write the report to docs/rule-audit.md and nowhere else.",
   "mcpServers": {},
   "tools": [
-    "@cloud-crypt",
     "@igor",
     "glob",
     "grep",
@@ -16,8 +15,7 @@
     "read",
     "grep",
     "glob",
-    "@igor",
-    "@cloud-crypt"
+    "@igor"
   ],
   "resources": [
     "file://.kiro/steering/safety-rules.md",
@@ -49,7 +47,6 @@
       {
         "capability": "mcp",
         "match": [
-          "cloud-crypt/*",
           "igor/*"
         ],
         "effect": "allow"

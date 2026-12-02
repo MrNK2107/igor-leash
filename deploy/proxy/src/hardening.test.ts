@@ -7,14 +7,8 @@ import {
   worstCaseUsd,
   type BudgetStore,
 } from 'leash/llm';
-import type { Catalog, Plan } from 'leash';
+import type { Catalog } from 'leash';
 import { describe, expect, it, vi } from 'vitest';
-import { catalog as cloudCatalog } from '../../../apps/cloud-crypt/src/domain/catalog';
-import type { CloudState } from '../../../apps/cloud-crypt/src/domain/types';
-import { seedWorld } from '../../../apps/cloud-crypt/src/domain/world';
-import { cloudCryptScripts } from '../../../apps/cloud-crypt/src/scripted';
-import { createCloudCryptScriptedAdapter } from '../../../apps/cloud-crypt/src/web/adapters';
-import { decide } from '../../../apps/cloud-crypt/src/web/pipeline';
 import { catalog as igorCatalog } from '../../../apps/igor/src/domain/catalog';
 import type { WarehouseState } from '../../../apps/igor/src/domain/types';
 import { initialWorld } from '../../../apps/igor/src/domain/world';
@@ -98,47 +92,11 @@ async function igorWorlds(): Promise<WarehouseState[]> {
   return worlds;
 }
 
-async function cryptWorlds(): Promise<CloudState[]> {
-  const scripted = createCloudCryptScriptedAdapter();
-  const grantsFor = (w: CloudState) =>
-    Object.values(cloudCatalog(w).entities)
-      .flatMap((names) => names.map((n) => n.name))
-      .flatMap((n) => [`confirm:delete:${n}`, `confirm:stop:${n}`]);
-  const worlds = [seedWorld()];
-  let cumulative = seedWorld();
-  for (const script of cloudCryptScripts) {
-    for (const phrase of script.phrases) {
-      for (const start of [seedWorld(), cumulative]) {
-        const r = await scripted.complete(
-          {
-            system: buildSystemPrompt(cloudCatalog(start)),
-            user: phrase,
-            maxOutputTokens: 512,
-          },
-          { clientId: 't' },
-        );
-        if (!r.ok) continue;
-        const plan = JSON.parse(r.value.text) as Plan;
-        const d = decide(start, plan, grantsFor(start));
-        if (d.kind === 'approved') {
-          worlds.push(d.finalWorld);
-          if (start === cumulative) cumulative = d.finalWorld;
-        }
-      }
-    }
-  }
-  return worlds;
-}
-
 describe('relay guard: catalog text', () => {
   it('accepts the real prompt of every seed world and of worlds after every scripted demo', async () => {
     const prompts: string[] = [];
     for (const w of await igorWorlds()) prompts.push(buildSystemPrompt(igorCatalog(w)));
-    const crypt = await cryptWorlds();
-    for (const w of crypt) prompts.push(buildSystemPrompt(cloudCatalog(w)));
-    // Deleted resources really are part of what was tested.
-    expect(crypt.some((w) => w.resources.some((r) => r.status === 'deleted'))).toBe(true);
-    expect(prompts.length).toBeGreaterThan(6);
+    expect(prompts.length).toBeGreaterThan(3);
     for (const p of prompts) {
       expect(isLeashSystemPrompt(p)).toBe(true);
       expect(declaredVerbs(p)?.size).toBeGreaterThan(0);

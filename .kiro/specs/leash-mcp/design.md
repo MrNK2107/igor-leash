@@ -15,4 +15,4 @@ scripts/gen-mcp-docs.mjs builds a server for the toy domain + both apps, writes 
 - `planId` = first 12 hex of SHA-256 over canonical JSON (Node `crypto` is fine in this Node-only package).
 - Output is JSON in text content plus `structuredContent` where the SDK supports it.
 - Transport: stdio for local use (Kiro `mcp.json` entry per app, documented in the README). No network server.
-- Kiro-side use: `.kiro/settings/mcp.json` template registers `igor` and `cloud-crypt` servers so the agent can verify plans while building.
+- Kiro-side use: `.kiro/settings/mcp.json` template registers the `igor` server so the agent can verify plans while building.

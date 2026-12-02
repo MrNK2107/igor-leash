@@ -1,6 +1,6 @@
 /* global setTimeout, clearTimeout, fetch, WebSocket, console */
 // CSP regression check. Serves dist/site with the exact headers from dist/site/_headers, opens
-// /, /igor/ and /cloud-crypt/ in headless Chrome over CDP, clicks one example chip per app and
+// / and /igor/ in headless Chrome over CDP, clicks one example chip in the app and
 // fails (exit 1) on any CSP violation, console error, uncaught exception, missing/different CSP
 // header, or if the verdict text does not appear.
 // Usage: node scripts/check-csp.mjs     (run `npm run build:site` first)
@@ -23,12 +23,6 @@ const PAGES = [
     label: 'IGOR',
     chip: 'through the loading dock',
     verdict: 'REJECTED',
-  },
-  {
-    path: '/cloud-crypt/',
-    label: 'Cloud Crypt',
-    chip: 'scale down staging',
-    verdict: 'APPROVED',
   },
 ];
 

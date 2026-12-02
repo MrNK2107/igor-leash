@@ -19,7 +19,7 @@ LOG.md            running build log (challenges, lessons, `Finding:` lines)
 ABOUT.md          Devpost write-up
 ```
 
-- Cloud Crypt (`apps/cloud-crypt`) was retired on 2026-12-02; it lives only in git history.
+- The second demo app (a cloud operator, rules C1-C6) was retired on 2026-12-02; it lives only in git history and in `.kiro/specs/archive/`.
 - One spec per subsystem in `.kiro/specs/<name>/` with `requirements.md`, `design.md`, `tasks.md`.
 - Keep `LOG.md` current; it feeds the Devpost "Challenges" and "What I learned" sections.
 - When Kiro does something notable (spec vs vibe, hook caught a bug, MCP debugged a plan), add a dated line to `LOG.md`.

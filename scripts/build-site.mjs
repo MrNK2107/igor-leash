@@ -1,7 +1,6 @@
 // Builds the whole static site into dist/site:
 //   /                landing page (one self-contained HTML file)
 //   /igor/           apps/igor build
-//   /cloud-crypt/    apps/cloud-crypt build
 //   /assets/         landing screenshots (content-hashed names)
 //   /_headers        Cloudflare Pages headers (CSP, cache)
 //   /404.html
@@ -41,7 +40,6 @@ const SHOT_LIMIT_BYTES = 150 * 1024;
 
 const SHOTS = {
   igor: 'docs/igor-rejected.png',
-  cloudCrypt: 'docs/cloud-crypt-rejected-c2.png',
 };
 
 function fail(message) {
@@ -126,24 +124,17 @@ function totalSize(dir) {
 
 if (!skipBuild) {
   buildApp('apps/igor');
-  buildApp('apps/cloud-crypt');
 }
-for (const app of ['igor', 'cloud-crypt']) {
-  if (!existsSync(join(repoRoot, 'apps', app, 'dist', 'index.html'))) {
-    fail(`apps/${app}/dist/index.html is missing. Run without --skip-build.`);
-  }
+if (!existsSync(join(repoRoot, 'apps', 'igor', 'dist', 'index.html'))) {
+  fail('apps/igor/dist/index.html is missing. Run without --skip-build.');
 }
 
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 cpSync(join(repoRoot, 'apps', 'igor', 'dist'), join(outDir, 'igor'), { recursive: true });
-cpSync(join(repoRoot, 'apps', 'cloud-crypt', 'dist'), join(outDir, 'cloud-crypt'), {
-  recursive: true,
-});
 
 await publishOgImage();
 const igorImg = await publishShot(SHOTS.igor, 'igor');
-const cloudCryptImg = await publishShot(SHOTS.cloudCrypt, 'cloud-crypt');
 
 let repoUrl = process.env['REPO_URL']?.trim() || undefined;
 if (repoUrl === undefined) {
@@ -171,13 +162,12 @@ writeFileSync(
   join(outDir, 'index.html'),
   renderLanding({
     igor: { img: igorImg, rules: countRules('igor', 's') },
-    cloudCrypt: { img: cloudCryptImg, rules: countRules('cloud-crypt', 'c') },
     repoUrl,
     evidence: buildEvidence({
       mutationMd: readFileSync(join(repoRoot, 'docs', 'mutation-report.md'), 'utf8'),
       redTeamMd: readFileSync(join(repoRoot, 'docs', 'kiro-mcp-session.md'), 'utf8'),
       auditMd: readFileSync(join(repoRoot, 'docs', 'rule-audit.md'), 'utf8'),
-      simulatorCount: ['igor', 'cloud-crypt'].filter((a) =>
+      simulatorCount: ['igor'].filter((a) =>
         existsSync(join(repoRoot, 'apps', a, 'test', 'reference-apply.ts')),
       ).length,
     }),

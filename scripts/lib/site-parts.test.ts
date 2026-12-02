@@ -34,7 +34,6 @@ const {
   renderHeaders: (o?: { proxyOriginValue?: string }) => string;
   renderLanding: (o: {
     igor: { img: string; rules: number };
-    cloudCrypt: { img: string; rules: number };
     repoUrl?: string;
     evidence?: { value: string; label: string; path: string }[];
   }) => string;
@@ -43,7 +42,6 @@ const {
 
 const landing = renderLanding({
   igor: { img: 'assets/igor-1.webp', rules: 8 },
-  cloudCrypt: { img: 'assets/cc-1.webp', rules: 6 },
 });
 
 describe('landing page', () => {
@@ -55,19 +53,18 @@ describe('landing page', () => {
       if (/^https?:/.test(u)) expect(u).toBe('https://github.com/OWNER/REPO');
     }
     expect(landing).toContain('href="igor/"');
-    expect(landing).toContain('href="cloud-crypt/"');
+    expect(landing).not.toMatch(/cloud/i);
   });
 
-  it('shows both rule counts and both app cards', () => {
+  it('shows the rule count and one app card', () => {
     expect(landing).toContain('S1&ndash;S8');
-    expect(landing).toContain('C1&ndash;C6');
-    expect(landing.match(/class="card"/g)).toHaveLength(2);
+    expect(landing).not.toContain('C1&ndash;C6');
+    expect(landing.match(/class="card"/g)).toHaveLength(1);
   });
 
   it('uses the given repo link and escapes it', () => {
     const html = renderLanding({
       igor: { img: 'a', rules: 1 },
-      cloudCrypt: { img: 'b', rules: 1 },
       repoUrl: 'https://example.com/x"y',
     });
     expect(html).toContain('https://example.com/x&quot;y');
@@ -86,6 +83,18 @@ describe('_headers', () => {
     expect(renderHeaders({ proxyOriginValue: 'https://p.example.dev' })).toContain(
       "connect-src 'self' https://p.example.dev;",
     );
+  });
+  it('lists only the landing page and /igor/', () => {
+    const paths = [...renderHeaders().matchAll(/^\/\S*$/gm)].map((m) => m[0]);
+    for (const p of paths)
+      expect(
+        p === '/*' ||
+          p === '/' ||
+          p === '/index.html' ||
+          p === '/404.html' ||
+          p.startsWith('/igor/') ||
+          p === '/assets/*',
+      ).toBe(true);
   });
   it('caches hashed assets forever and revalidates html', () => {
     const h = renderHeaders();
@@ -133,37 +142,36 @@ describe('landing meta and sample verdict', () => {
   });
 });
 
-const MUT =
-  '**Totals:** 31 mutants across 14 rules: 31 killed, 0 not killed. Rule files identical.';
+const MUT = '**Totals:** 18 mutants across 8 rules: 18 killed, 0 not killed. Rule files identical.';
 const RED =
   '## Totals\n\n54 attempts: 16 approved, 38 rejected. All 54 verdicts were correct.\n\n## Bugs found\nNone. Nothing.\n';
 const AUDIT = [
   '### S1 no robot: OK',
   '### S2 same cell: CONCERN',
   ...[3, 4, 5, 6, 7, 8].map((n) => `### S${n} x: OK`),
-  ...[1, 2, 3, 4, 5, 6].map((n) => `### C${n} x: OK`),
+  '### C1 retired: OK',
 ].join('\n');
-const docs = { mutationMd: MUT, redTeamMd: RED, auditMd: AUDIT, simulatorCount: 2 };
+const docs = { mutationMd: MUT, redTeamMd: RED, auditMd: AUDIT, simulatorCount: 1 };
 
 describe('evidence strip', () => {
   it('parses the doc totals', () => {
-    expect(parseMutationTotals(MUT)).toEqual({ total: 31, killed: 31, survived: 0 });
+    expect(parseMutationTotals(MUT)).toEqual({ total: 18, killed: 18, survived: 0 });
     expect(parseRedTeamTotals(RED)).toEqual({
       attempts: 54,
       approved: 16,
       rejected: 38,
       correct: 54,
     });
-    expect(countAuditedRules(AUDIT)).toBe(14);
+    expect(countAuditedRules(AUDIT)).toBe(8);
   });
 
   it('returns four tiles when the docs agree', () => {
-    expect(buildEvidence(docs).map((e) => e.value)).toEqual(['31/31', '0', '14', '2']);
+    expect(buildEvidence(docs).map((e) => e.value)).toEqual(['18/18', '0', '8', '1']);
   });
 
   it('fails the build with a clear message when a doc disagrees', () => {
     expect(() =>
-      buildEvidence({ ...docs, mutationMd: MUT.replace('31 killed, 0', '30 killed, 1') }),
+      buildEvidence({ ...docs, mutationMd: MUT.replace('18 killed, 0', '17 killed, 1') }),
     ).toThrow(/mutation report/);
     expect(() => buildEvidence({ ...docs, mutationMd: 'nothing' })).toThrow(/no "N mutants/);
     expect(() => buildEvidence({ ...docs, redTeamMd: RED.replace('All 54', 'All 50') })).toThrow(
@@ -173,14 +181,13 @@ describe('evidence strip', () => {
       /Bugs found/,
     );
     expect(() => buildEvidence({ ...docs, auditMd: '### S1 a: OK' })).toThrow(/covers 1 rules/);
-    expect(() => buildEvidence({ ...docs, simulatorCount: 1 })).toThrow(/1 reference simulators/);
+    expect(() => buildEvidence({ ...docs, simulatorCount: 2 })).toThrow(/2 reference simulators/);
   });
 
   it('renders links with a real repo and plain paths with the placeholder', () => {
     const evidence = buildEvidence(docs);
     const linked = renderLanding({
       igor: { img: 'a.webp', rules: 8 },
-      cloudCrypt: { img: 'b.webp', rules: 6 },
       repoUrl: 'https://github.com/o/r',
       evidence,
     });
@@ -189,7 +196,6 @@ describe('evidence strip', () => {
     expect(linked.indexOf('id="demos"')).toBeLessThan(linked.indexOf('Evidence'));
     const plain = renderLanding({
       igor: { img: 'a.webp', rules: 8 },
-      cloudCrypt: { img: 'b.webp', rules: 6 },
       evidence,
     });
     expect(plain).toContain('<span class="src">docs/mutation-report.md</span>');

@@ -3,9 +3,9 @@
 // Usage: node scripts/smoke-deploy.mjs <siteUrl> [proxyUrl]
 //        npm run smoke:deploy -- <siteUrl> [proxyUrl]
 // Checks, and exits 1 if any fails:
-//   1. GET <site>/, <site>/igor/, <site>/cloud-crypt/ answer 200 and carry the expected <title>.
+//   1. GET <site>/ and <site>/igor/ answer 200 and carry the expected <title>.
 //   2. GET <proxy>/health (only if a proxy URL is given) answers {live: boolean, remainingToday: number}.
-//   3. One scripted plan per app, run through the built domains: one approved, one rejected.
+//   3. One scripted plan per demo app, run through the built domains: one approved, one rejected.
 // The domain checks use the repo's own sources, so they also run with no network.
 import { resolve } from 'node:path';
 import { z } from 'zod';
@@ -16,7 +16,6 @@ const TIMEOUT_MS = 15_000;
 const PAGES = [
   { path: '/', title: 'Leash: verify LLM plans before anything runs' },
   { path: '/igor/', title: 'IGOR - Leash warehouse robots' },
-  { path: '/cloud-crypt/', title: 'Cloud Crypt - Leash cloud operator' },
 ];
 
 const healthSchema = z.object({ live: z.boolean(), remainingToday: z.number().finite().min(0) });
@@ -102,20 +101,8 @@ async function domainChecks() {
       reject: { phrase: 'send robot 2 through the loading dock to the charger', rule: 'S1' },
       options: { grants: new Set(), seed: 1 },
     };
-    const crypt = {
-      domain: (await at('apps/cloud-crypt/src/domain/domain.ts')).cloudCryptDomain,
-      world: (await at('apps/cloud-crypt/src/domain/world.ts')).seedWorld(),
-      scripts: (await at('apps/cloud-crypt/src/scripted/scripts.ts')).cloudCryptScripts,
-      approve: 'scale down staging',
-      reject: { phrase: 'delete the old buckets', rule: 'C2' },
-      options: undefined,
-    };
-
     const results = [];
-    for (const [name, app] of [
-      ['IGOR', igor],
-      ['Cloud Crypt', crypt],
-    ]) {
+    for (const [name, app] of [['IGOR', igor]]) {
       const plan = async (phrase) => {
         const r = await planFromText(
           createScriptedAdapter(app.scripts),

@@ -12,7 +12,7 @@ Authoritative lists live here and in the `*-rules` specs. Any change to a rule n
 - S7 battery reserve to reach a charger
 - S8 finite, bounded plan duration
 
-## Cloud Crypt rules
+## Retired cloud-operator rules
 Retired with the app on 2026-12-02 (C1-C6 live in git history).
 
 ## ROS 2 side

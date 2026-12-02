@@ -38,11 +38,6 @@ An app entry file only needs `serveStdio(createMcpServer(domain, opts))`. Run a 
       "command": "node",
       "args": ["scripts/run-ts.mjs", "apps/igor/src/mcp-server.ts"],
       "disabled": false
-    },
-    "cloud-crypt": {
-      "command": "node",
-      "args": ["scripts/run-ts.mjs", "apps/cloud-crypt/src/mcp-server.ts"],
-      "disabled": true
     }
   }
 }

@@ -3,7 +3,7 @@
 IGOR is a warehouse robot fleet you command in plain English. An untrusted LLM turns the command into a plan of named references; **Leash**, a deterministic TypeScript safety verifier, resolves and checks the whole plan against rules S1–S8; only an approved plan is executed, first in the browser simulator and, in ROS mode, by real ROS 2 nodes driving robots in Gazebo. Every rejection is a plain-English `Violation`, and nothing moves.
 
 - Hackathon: Kiroween 2026, **Frankenstein** category (stitch together technologies that should not fit: a language model, a formal-style rule verifier, ROS 2 Jazzy + Gazebo Harmonic, and a 3D browser console, joined by one shared world file). Deadline Fri Dec 4 2026 2:00 PM PT.
-- Changed on 2026-12-02 from Skeleton Crew: **Cloud Crypt is retired** (removed from the build, the site and the docs). ROS 2 is **in scope again**.
+- Changed on 2026-12-02 from Skeleton Crew: **the second demo app (a cloud operator) is retired** (removed from the build, the site and the docs). ROS 2 is **in scope again**.
 - All code is new (started after Oct 30 2026). Never copy code from prior projects (AisleZero, PACT, AeroPACT). PACT is a **quality bar and source of ideas** only: read it to learn what good world building looks like, then write fresh code.
 - Architecture source of truth: `DESIGN.md`. Specs: `.kiro/specs/*`.
 - Judging (20% each): impact, Kiro implementation depth, design/polish, innovation, presentation (video < 3 min, end to end).

@@ -4,7 +4,6 @@
   "prompt": "You are the Kiro build agent for the Leash monorepo. Orchestrator: Claude Code verifies your work afterwards. Hard rules: (1) packages/leash/src is frozen at tag leash-v1; if a change is unavoidable add a '- Finding:' line to LOG.md under today's dated section. (2) Never weaken a safety rule or a test assertion about verdicts or state; if a rule seems wrong, stop and report it. (3) The web layers contain no safety logic; every decision comes from verify. (4) Pin exact dependency versions; no network besides npm install of pinned packages. (5) Before finishing run npm run typecheck, npm run lint, targeted vitest, then npx vitest run --maxWorkers=1 and npm run test:prop -- --maxWorkers=1, and npx prettier --write on your files. (6) Memory is scarce: one heavy process at a time, NODE_OPTIONS=--max-old-space-size=2048 for node commands, short output, kill every server and Chrome you start. (7) Write files with the file-write tool, not PowerShell here-strings (they eat backticks). (8) Never git commit, tag, push or deploy. (9) Append a dated section to LOG.md with short factual bullets and Finding: lines. End with a 5-line summary.",
   "mcpServers": {},
   "tools": [
-    "@cloud-crypt",
     "@igor",
     "code",
     "glob",
@@ -19,8 +18,7 @@
     "grep",
     "glob",
     "code",
-    "@igor",
-    "@cloud-crypt"
+    "@igor"
   ],
   "resources": [
     "file://.kiro/steering/product.md",
@@ -41,7 +39,6 @@
       {
         "capability": "mcp",
         "match": [
-          "cloud-crypt/*",
           "igor/*"
         ],
         "effect": "allow"

@@ -54,7 +54,7 @@ h1{font-size:36px;line-height:1.15;font-weight:600;margin:12px 0 16px;max-width:
 .lead{font-size:16px;line-height:1.6;color:#c9cde0;max-width:80ch;margin:0 0 20px}
 .note{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:6px 10px;color:var(--muted);font-size:13px}
 .note i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding-bottom:48px}
+.cards{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding-bottom:48px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;overflow:hidden}
 .card figure{margin:0;background:var(--bg-2);border-bottom:1px solid var(--line)}
 .card img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top left}
@@ -108,7 +108,7 @@ function fail(msg) {
   );
 }
 
-/** "31 mutants across 14 rules: 31 killed, 0 not killed." in docs/mutation-report.md. */
+/** "18 mutants across 8 rules: 18 killed, 0 not killed." in docs/mutation-report.md. */
 export function parseMutationTotals(md) {
   const m = /\*\*Totals:\*\*\s+(\d+)\s+mutants[^:]*:\s+(\d+)\s+killed,\s+(\d+)\s+not killed/.exec(
     String(md).replace(/\s+/g, ' '),
@@ -132,9 +132,9 @@ export function parseRedTeamTotals(md) {
   return { attempts, approved, rejected, correct };
 }
 
-/** Counts "### S1 ...: OK|CONCERN" style rule headings in docs/rule-audit.md. */
+/** Counts "### S1 ...: OK|CONCERN" style IGOR rule headings in docs/rule-audit.md (the retired C rules are history). */
 export function countAuditedRules(md) {
-  return (String(md).match(/^###\s+[SC]\d+\s.*:\s*(?:OK|CONCERN)\s*$/gm) ?? []).length;
+  return (String(md).match(/^###\s+S\d+\s.*:\s*(?:OK|CONCERN)\s*$/gm) ?? []).length;
 }
 
 /**
@@ -143,7 +143,7 @@ export function countAuditedRules(md) {
  */
 export function buildEvidence({ mutationMd, redTeamMd, auditMd, simulatorCount }) {
   const mut = parseMutationTotals(mutationMd);
-  if (mut.total !== 31 || mut.killed !== 31 || mut.survived !== 0)
+  if (mut.total !== 18 || mut.killed !== 18 || mut.survived !== 0)
     fail(
       'mutation report says ' +
         mut.killed +
@@ -151,7 +151,7 @@ export function buildEvidence({ mutationMd, redTeamMd, auditMd, simulatorCount }
         mut.total +
         ' killed (' +
         mut.survived +
-        ' survived), the page shows 31/31.',
+        ' survived), the page shows 18/18.',
     );
   const red = parseRedTeamTotals(redTeamMd);
   if (red.attempts !== 54 || red.correct !== 54 || red.approved + red.rejected !== 54)
@@ -167,24 +167,24 @@ export function buildEvidence({ mutationMd, redTeamMd, auditMd, simulatorCount }
       'red-team doc no longer says "Bugs found: None", so "0 unsafe plans approved" is not supported.',
     );
   const audited = countAuditedRules(auditMd);
-  if (audited !== 14) fail('rule audit covers ' + audited + ' rules, the page shows 14.');
-  if (simulatorCount !== 2)
-    fail('found ' + simulatorCount + ' reference simulators, the page shows 2.');
+  if (audited !== 8) fail('rule audit covers ' + audited + ' rules, the page shows 8.');
+  if (simulatorCount !== 1)
+    fail('found ' + simulatorCount + ' reference simulators, the page shows 1.');
   return [
-    { value: '31/31', label: 'rule weakenings caught', path: 'docs/mutation-report.md' },
+    { value: '18/18', label: 'rule weakenings caught', path: 'docs/mutation-report.md' },
     {
       value: '0',
       label: 'unsafe plans approved in a 54-attack Kiro red team',
       path: 'docs/kiro-mcp-session.md',
     },
     {
-      value: '14',
+      value: '8',
       label: 'rules audited by an independent Kiro agent',
       path: 'docs/rule-audit.md',
     },
     {
-      value: '2',
-      label: 'independent reference simulators cross-check every state',
+      value: '1',
+      label: 'independent reference simulator cross-checks every state',
       path: 'DESIGN.md',
     },
   ];
@@ -243,7 +243,7 @@ function verdictCard() {
  * The landing page: one self-contained HTML file (inline CSS, no scripts, no external requests).
  * All links are relative, so it works at a domain root and under any sub-path.
  */
-export function renderLanding({ igor, cloudCrypt, repoUrl, evidence }) {
+export function renderLanding({ igor, repoUrl, evidence }) {
   const repo = repoUrl ?? PLACEHOLDER_REPO_URL;
   return `<!doctype html>
 <html lang="en">
@@ -252,10 +252,10 @@ export function renderLanding({ igor, cloudCrypt, repoUrl, evidence }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b0d14">
-<meta name="description" content="Leash puts a deterministic safety verifier between an LLM and anything that can act. Two demos: IGOR warehouse robots and Cloud Crypt, a simulated cloud operator.">
+<meta name="description" content="Leash puts a deterministic safety verifier between an LLM and anything that can act. The demo: IGOR, a warehouse robot fleet you command in plain English, in the browser and in ROS 2 with Gazebo.">
 <title>Leash: verify LLM plans before anything runs</title>
 <meta property="og:title" content="Leash: verify LLM plans before anything runs">
-<meta property="og:description" content="A deterministic safety verifier between an LLM and anything that can act. Demos: IGOR warehouse robots and Cloud Crypt.">
+<meta property="og:description" content="A deterministic safety verifier between an LLM and anything that can act. Demo: IGOR warehouse robots, in the browser and in ROS 2 with Gazebo.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -268,15 +268,15 @@ export function renderLanding({ igor, cloudCrypt, repoUrl, evidence }) {
 <a class="brand" href="./">${MARK}LEASH</a>
 <span class="tag">Safety verifier for LLM plans</span>
 <span class="spacer"></span>
-<nav class="nav" aria-label="Demos"><a href="igor/">IGOR</a><a href="cloud-crypt/">Cloud Crypt</a></nav>
+<nav class="nav" aria-label="Demos"><a href="igor/">IGOR</a></nav>
 </header>
 <main>
 <section class="hero">
 <div class="hero-grid">
 <div>
-<div class="eyebrow">One skeleton, two apps</div>
+<div class="eyebrow">Four technologies that should not fit together</div>
 <h1>An LLM proposes the plan. Leash checks it before anything runs.</h1>
-<p class="lead">Leash is a small TypeScript skeleton that sits between a language model and anything that can act on the world. The model writes a plan using only names from a catalog. Leash resolves the names, checks the whole plan against deterministic safety rules, and only an approved plan is executed. Every rejection comes back as a plain-English reason. The two demos below are different applications built on the same skeleton.</p>
+<p class="lead">Leash is a small TypeScript skeleton that sits between a language model and anything that can act on the world. The model writes a plan using only names from a catalog. Leash resolves the names, checks the whole plan against deterministic safety rules, and only an approved plan is executed. Every rejection comes back as a plain-English reason. IGOR stitches it together: a language model, the Leash rule verifier, ROS 2 with Gazebo, and a 3D browser console, joined by one shared world file.</p>
 <span class="note"><i aria-hidden="true"></i>Demos run in scripted mode: no sign-in, no key, no network needed.</span>
 </div>
 ${verdictCard()}
@@ -295,19 +295,6 @@ ${card({
   href: 'igor/',
   img: igor.img,
   alt: 'IGOR console: the plan to send robot 2 through the loading dock is rejected by rule S1 and nothing moves.',
-})}
-${card({
-  n: 2,
-  name: 'Cloud Crypt',
-  kind: 'cloud operator',
-  text: 'Operate a simulated cloud with plain-language commands. Production resources, destructive deletes, budget and blast radius are checked before anything changes.',
-  count: cloudCrypt.rules,
-  prefix: 'C',
-  phrase: 'delete the old buckets',
-  rule: 'C2',
-  href: 'cloud-crypt/',
-  img: cloudCrypt.img,
-  alt: 'Cloud Crypt console: the plan to delete two old buckets is rejected by rule C2 until the operator confirms each delete.',
 })}
 </section>
 ${evidence === undefined ? '' : evidenceSection(evidence, repo)}<section class="how" aria-labelledby="how">
@@ -385,8 +372,6 @@ export function renderHeaders({ proxyOriginValue } = {}) {
   ${immutable}
 /igor/assets/*
   ${immutable}
-/cloud-crypt/assets/*
-  ${immutable}
 
 # HTML is revalidated on every visit so a new deploy shows up at once.
 /
@@ -396,10 +381,6 @@ export function renderHeaders({ proxyOriginValue } = {}) {
 /igor/
   ${revalidate}
 /igor/index.html
-  ${revalidate}
-/cloud-crypt/
-  ${revalidate}
-/cloud-crypt/index.html
   ${revalidate}
 /404.html
   ${revalidate}

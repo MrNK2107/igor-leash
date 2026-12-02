@@ -32,7 +32,7 @@ try {
   const { tools } = await client.listTools();
   await client.close();
 
-  const entries = ['igor', 'cloud-crypt'].filter((app) =>
+  const entries = ['igor'].filter((app) =>
     existsSync(resolve(repoRoot, `apps/${app}/src/mcp-server.ts`)),
   );
 

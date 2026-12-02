@@ -1,5 +1,7 @@
 # Leash rule audit
 
+> Note (2026-12-02): the Cloud Crypt app and its rules C1-C6 were retired on 2026-12-02. Their sections are kept as history; only S1-S8 are live.
+
 Date: 2026-12-01. Scope: S1-S8 (`apps/igor`) and C1-C6 (`apps/cloud-crypt`) against `.kiro/steering/safety-rules.md`. No code was changed.
 
 How this was done:

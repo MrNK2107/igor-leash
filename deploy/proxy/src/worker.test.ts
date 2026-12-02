@@ -7,8 +7,6 @@ import {
 } from 'leash/llm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeClock, fakeProvider, type FakeProvider } from '../test/fakes';
-import { catalog as cloudCatalog } from '../../../apps/cloud-crypt/src/domain/catalog';
-import { seedWorld } from '../../../apps/cloud-crypt/src/domain/world';
 import { catalog as igorCatalog } from '../../../apps/igor/src/domain/catalog';
 import { initialWorld } from '../../../apps/igor/src/domain/world';
 import { handleRequest, hashClient, originAllowed, type EnvVars } from './worker';
@@ -404,10 +402,7 @@ describe('routing', () => {
 
 describe('open-relay guard', () => {
   const user = 'send robot 1 to aisle 4';
-  const apps = [
-    ['IGOR', buildPrompt(igorCatalog(initialWorld(1)), user).system],
-    ['Cloud Crypt', buildPrompt(cloudCatalog(seedWorld()), user).system],
-  ] as const;
+  const apps = [['IGOR', buildPrompt(igorCatalog(initialWorld(1)), user).system]] as const;
 
   it.each(apps)('accepts the real %s system prompt', async (_name, system) => {
     const { call, provider } = setup();

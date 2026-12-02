@@ -1,19 +1,13 @@
 // Live-mode contract: the REAL Worker handler and the REAL app-side adapters/stores wired together
 // in-process. Only the LLM provider (and the Durable Object, replaced by the skeleton's in-memory
 // store) is faked. Catches shape drift between the browser and the Worker.
-import { memoryStore, type FetchLike, type LlmAdapter } from 'leash/llm';
+import { memoryStore, type FetchLike } from 'leash/llm';
 import { describe, expect, it } from 'vitest';
-import { createCloudCryptScriptedAdapter } from '../../../apps/cloud-crypt/src/web/adapters';
-import { checkProxyHealth as checkCryptHealth } from '../../../apps/cloud-crypt/src/web/adapters';
 import { checkProxyHealth as checkIgorHealth } from '../../../apps/igor/src/web/adapters';
 import { createIgorScriptedAdapter } from '../../../apps/igor/src/web/adapters';
-import { runCommand as runCryptCommand } from '../../../apps/cloud-crypt/src/web/pipeline';
 import { runCommand as runIgorCommand } from '../../../apps/igor/src/web/pipeline';
-import { seedWorld } from '../../../apps/cloud-crypt/src/domain/world';
 import { initialWorld } from '../../../apps/igor/src/domain/world';
-import { createCloudCryptLiveAdapter } from '../../../apps/cloud-crypt/src/web/adapters';
 import { createIgorLiveAdapter } from '../../../apps/igor/src/web/adapters';
-import { createCryptStore, modeBadge as cryptBadge } from '../../../apps/cloud-crypt/src/web/store';
 import { createIgorStore, modeBadge as igorBadge } from '../../../apps/igor/src/web/store';
 import { fakeClock } from './fakes';
 import { handleRequest, type EnvVars } from '../src/worker';
@@ -30,16 +24,17 @@ const baseEnv: EnvVars = {
 };
 
 const igorScripted = createIgorScriptedAdapter();
-const cryptScripted = createCloudCryptScriptedAdapter();
 
-/** Fake LLM provider: answers with the canned plan JSON for whichever app's prompt it receives. */
+/** Fake LLM provider: answers with the canned plan JSON for the IGOR prompt it receives. */
 function fakeProviderFetch(): FetchLike {
   return async (_url, init) => {
     const body = JSON.parse(init.body) as { messages: { role: string; content: string }[] };
     const system = body.messages.find((m) => m.role === 'system')?.content ?? '';
     const user = body.messages.find((m) => m.role === 'user')?.content ?? '';
-    const scripted: LlmAdapter = system.includes('move_robots') ? igorScripted : cryptScripted;
-    const r = await scripted.complete({ system, user, maxOutputTokens: 512 }, { clientId: 'fake' });
+    const r = await igorScripted.complete(
+      { system, user, maxOutputTokens: 512 },
+      { clientId: 'fake' },
+    );
     const text = r.ok ? r.value.text : '{"summary":"Nothing to do.","steps":[]}';
     return {
       ok: true,
@@ -154,34 +149,6 @@ const apps: AppUnderTest[] = [
       runIgorCommand(
         { scripted: igorScripted, live: createIgorLiveAdapter(PROXY, fetchFn) },
         initialWorld(1),
-        text,
-        true,
-      ),
-  },
-  {
-    name: 'Cloud Crypt',
-    approved: 'scale down staging',
-    rejected: 'scale up prod web',
-    rejectedRule: 'C1',
-    makeStore(fetchFn) {
-      const store = createCryptStore(
-        fetchFn === undefined ? {} : { proxyUrl: PROXY, fetch: fetchFn },
-      );
-      return {
-        checkHealth: () => store.getState().checkHealth(),
-        setLive: (on) => store.getState().setLive(on),
-        submit: (t) => store.getState().submit(t),
-        state() {
-          const s = store.getState();
-          return { ...view(s), badge: cryptBadge(s) };
-        },
-      };
-    },
-    health: (fetchFn) => checkCryptHealth(PROXY, fetchFn),
-    runLive: (fetchFn, text) =>
-      runCryptCommand(
-        { scripted: cryptScripted, live: createCloudCryptLiveAdapter(PROXY, fetchFn) },
-        seedWorld(),
         text,
         true,
       ),

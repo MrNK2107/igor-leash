@@ -108,3 +108,5 @@ None. No plan that should be unsafe was approved, so no `it.fails` reproduction 
 4. An agent can discover the plan format from the schema errors alone; the error text names the allowed values.
 5. Honest gaps are worth writing down: a rule that cannot be reached through the interface (S2-S4) needs its property test, not a red-team plan.
 
+> Note (2026-12-02): Cloud Crypt and its MCP server were retired on 2026-12-02. Its attempts are kept as history; only the IGOR server is registered now.
+
