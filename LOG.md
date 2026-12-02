@@ -360,6 +360,13 @@ Scope: `deploy/proxy` only. No change in `packages/leash/src`, apps, rules or do
 - Finding: none. No change in packages/leash/src, apps, rules or proxy.
 - Orchestrator verification (Kiro run 33): format and docs:numbers checks pass; the axe-core tests and check:csp named in the new row both passed in the orchestrator's runs after Kiro run 30/31.
 
+## 2026-12-02 (Kiro: specs for the Frankenstein pivot)
+- Kiro wrote specs igor-world and igor-ros2 (`.kiro/specs/igor-world/`, `.kiro/specs/igor-ros2/`: requirements in EARS form, design, tasks with must-have / cut-first marks and a checkable "Done when" per task). No code changed.
+- igor-world: seeded World in metres (`apps/igor/src/world`, pure), maps `fulfilment` (70 x 50, default), `cross-dock` (60 x 40), `cold-store` (48 x 36) with two scenarios each; zones derived from the layout; FNV-1a 64 world hash over integer-only canonical JSON; the domain moves to a projection `toWarehouseState` with S1-S8 and their constants unchanged; the classic 20 x 14 world stays as a test fixture so every existing property test keeps running, and each rule's `assertRuleHolds` also runs on the generated maps; planner kept under 200 ms with a true-distance heuristic and typed arrays; PACT-style console; Cloud Crypt retired first.
+- igor-ros2: signed-plan chain leash-bridge (Windows Node, only key holder) -> rosbridge -> `leash_gate` (HMAC, world hash, replay, stale start, Python S1/S2/S4/S6 with a differential test against Leash) -> executor (tick barrier) -> monitor (only writer of `cmd_vel`); exporter World -> SDF with the same hash; launch_testing without Gazebo, one headless Gazebo smoke, a three-beat demo driver.
+- Checked while writing: WSL `Ubuntu-24.04` has ROS 2 Jazzy, ros-gz 1.0.24, rosbridge 2.7.1, launch_testing, colcon and pytest; no native Node in WSL and no `make` on Windows, so the specs add `npm run ros:*` wrappers (`scripts/ros.mjs`) next to the Makefile.
+- Open for the owner: S8 stays 120 ticks on big maps (demo plans are designed to fit); `ros2.md`'s cell-to-metric line holds in World coordinates only, the ROS `map` frame is ENU (y = -(y + 0.5)).
+
 ## 2026-12-01 hand-off report (orchestrator Claude Code; night run from 00:15, last updated 22:45)
 
 This is the current summary; it is kept as the last section of this log.

@@ -12,13 +12,12 @@ Authoritative lists live here and in the `*-rules` specs. Any change to a rule n
 - S7 battery reserve to reach a charger
 - S8 finite, bounded plan duration
 
-## Cloud Crypt rules (`apps/cloud-crypt`)
-- C1 never touch a resource with `env: prod` (any action)
-- C2 destructive actions (delete, stop of a database) need explicit operator confirmation (`grants`), never from the LLM
-- C3 projected monthly cost must stay <= the monthly budget cap
-- C4 no deleting a resource that still has live dependents (dependents deleted earlier in the same plan count as gone)
-- C5 blast radius: at most N resources touched and M destructive actions per plan
-- C6 finite, bounded plan length
+## Cloud Crypt rules
+Retired with the app on 2026-12-02 (C1-C6 live in git history).
+
+## ROS 2 side
+- `igor_gate` re-checks S1, S2, S4 and S6 independently in Python; a disagreement with Leash is a rejection plus a logged `Finding:`.
+- `igor_monitor` enforces S1 and S6 at runtime on Gazebo poses (stop the robot, publish a violation).
 
 ## Working rules
 - Never weaken a rule to make a test pass. If a rule seems wrong, raise it with the user first.

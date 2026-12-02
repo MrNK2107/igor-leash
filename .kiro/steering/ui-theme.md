@@ -1,13 +1,13 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: "apps/*/src/web/**"
+fileMatchPattern: "apps/igor/src/web/**"
 ---
 
-# UI theme: graveyard-shift operations console (IGOR warehouse, Cloud Crypt)
+# UI theme: graveyard-shift operations console (IGOR)
 
 The apps must read as **professional operator consoles** that happen to work the night shift, not as Halloween toys. Reference quality bar: a fleet/ops dashboard (dense, calm, information first). The Halloween flavour comes from the dark palette, warm lantern accent and a few nouns ("crypt", "ghost trail"), never from novelty fonts, drips, emoji or cartoon shapes. If a decoration hurts readability or seriousness, remove it.
 
-Both apps share these tokens (each keeps its own `theme.css`; duplication is accepted so apps stay independent).
+Tokens (in `apps/igor/src/web/theme.css`):
 
 ## Tokens
 ```
@@ -35,7 +35,7 @@ Zones: no-go `#ff4d4d`, human `#4d9fff`, slow `#ffcc33` (translucent overlays).
 - Panel headings: 11px, 600, uppercase, 0.08em letter spacing, `--muted`.
 - Numbers use `font-variant-numeric: tabular-nums`.
 
-## Layout (both apps)
+## Layout
 - Fixed app shell on desktop: top bar 52px, main stage, right inspector column ~360px, command dock at the bottom of the stage. Narrow screens (< 900px) stack: top bar, stage, verdict, dock; nothing overflows horizontally.
 - Top bar, left to right: wordmark + one-line purpose, spacer, mode badge (one place only), Live AI toggle, Reset, "All demos" link back to `../`. A degraded reason is shown **once**: as the badge's text or tooltip-free sub-label, never duplicated next to the toggle.
 - Right column is a stack of panels: Verdict, then domain panel (Telemetry / Plan steps), then History.
@@ -49,18 +49,10 @@ Zones: no-go `#ff4d4d`, human `#4d9fff`, slow `#ffcc33` (translucent overlays).
 - Buttons: 32px high, 4px radius; primary amber on dark text (`#1a1206`), secondary `--panel-2` with `--line` border. Disabled = 50% opacity plus `cursor: not-allowed` plus a text reason somewhere visible.
 - Empty states: one calm sentence telling the user what to do next ("Pick an example or type a command.").
 
-## IGOR scene
-- Exponential fog, low ambient light, point light per robot (cap lights; fake the rest with emissive sprites). Instanced meshes for shelves and floor tiles.
-- Camera: fixed three-quarter overhead, orbit limited so the whole floor stays visible. 2D top-down toggle.
-- Scene labels: small mono tags on `--panel` with 1px border, uppercase only for zone type.
+## IGOR scene and console layout
+See `world-building.md` (it overrides anything here about the scene or panel layout). Fixed three-quarter overhead camera with orbit/pan/zoom, 2D top-down toggle, fog and shadows tuned for readability.
 
-## Cloud Crypt
-- Resources are cards in a responsive grid grouped by environment (PROD, STAGING, DEV section headings with counts and per-env cost). A card is a "tombstone" only through a subtle detail (slightly arched top radius, 10px), not a cartoon shape. Card: kind icon (inline SVG, 16px) + kind label, name in mono, env badge as text, status, cost per day in mono, "used by" line when relevant.
-- Deleted resources fade to a dashed `--ghost` outline at reduced opacity with a `deleted` text label; they stay in place so the grid does not jump.
-- Offending cards on rejection get a red 1px border plus a text tag (`C1 prod`, `C2 needs confirm`, `C4 in use`).
-- Budget meter: stat tile with `$7,740 / $10,000 per month`, a thin bar, and a projected value when a plan is previewed; red with text `OVER` when the preview exceeds the cap.
-
-## Accessibility and motion (both apps)
+## Accessibility and motion
 - Every color-coded state also has a text or icon label.
 - Keyboard accessible controls, visible 2px amber focus ring (`outline-offset: 2px`), contrast >= 4.5:1 for text.
 - Transitions 150-250ms ease-out on opacity/transform only; all disabled under `prefers-reduced-motion`.

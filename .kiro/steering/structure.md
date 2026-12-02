@@ -1,24 +1,26 @@
 # Repository structure
 
 ```
-.kiro/            steering, specs, hooks  (COMMITTED, never gitignore)
+.kiro/            steering, specs, hooks, agents  (COMMITTED, never gitignore)
 packages/
   leash/          the skeleton: core, llm, pbt, mcp (subpath exports)
 apps/
-  igor/           app 1: 3D warehouse robots   (src/domain, src/web, src/scripted)
-  cloud-crypt/    app 2: simulated cloud operator (same shape)
+  igor/           3D warehouse fleet: src/world (seeded world model), src/domain (rules S1-S8,
+                  planner), src/web (console + scene), src/scripted
+ros/              ROS 2 Jazzy colcon workspace: igor_interfaces, igor_gazebo, igor_gate,
+                  igor_executor, igor_monitor, igor_bringup
 deploy/
   proxy/          rate-limited, spend-capped LLM proxy (Cloudflare Worker)
-scripts/          check-leash-frozen, gen-mcp-docs, build-site, smoke
-docs/             generated MCP tool docs
-DESIGN.md         architecture, API, risks, schedule
+  leash-bridge/   Node process: Leash verify + sign, publishes approved plans to ROS via rosbridge
+scripts/          build-site, export-world (world JSON -> Gazebo SDF), checks
+docs/             evidence, screenshots, generated MCP tool docs
+DESIGN.md         architecture, API, risks
 LOG.md            running build log (challenges, lessons, `Finding:` lines)
-ABOUT.md          Devpost write-up draft
-IDEA.md           superseded original idea (Frankenstein/ROS); history only
+ABOUT.md          Devpost write-up
 ```
 
+- Cloud Crypt (`apps/cloud-crypt`) was retired on 2026-12-02; it lives only in git history.
 - One spec per subsystem in `.kiro/specs/<name>/` with `requirements.md`, `design.md`, `tasks.md`.
-- Specs: leash-core, leash-llm-and-budget, leash-pbt-harness, leash-mcp, igor-sim-and-rules, igor-web-ui, cloud-crypt-domain-and-rules, cloud-crypt-web-ui, deploy-and-demo-mode.
 - Keep `LOG.md` current; it feeds the Devpost "Challenges" and "What I learned" sections.
 - When Kiro does something notable (spec vs vibe, hook caught a bug, MCP debugged a plan), add a dated line to `LOG.md`.
 - Archived, not active: `.kiro/steering/archive/`.
