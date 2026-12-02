@@ -1,0 +1,4 @@
+# Run the gate on a plan and return its Verdict synchronously.
+Plan plan
+---
+Verdict verdict

@@ -24,7 +24,11 @@
     "build:site": "node scripts/build-site.mjs",
     "smoke:deploy": "node scripts/smoke-deploy.mjs",
     "mutate": "node scripts/mutate-rules.mjs",
-    "check:csp": "node scripts/check-csp.mjs"
+    "check:csp": "node scripts/check-csp.mjs",
+    "ros:build": "node scripts/ros.mjs build",
+    "ros:test": "node scripts/ros.mjs test",
+    "ros:smoke": "node scripts/ros.mjs smoke",
+    "ros:demo": "node scripts/ros.mjs demo"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
