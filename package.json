@@ -24,7 +24,10 @@
     "build:site": "node scripts/build-site.mjs",
     "smoke:deploy": "node scripts/smoke-deploy.mjs",
     "mutate": "node scripts/mutate-rules.mjs",
+    "bench:planner": "vitest run --config apps/igor/vitest.bench.config.ts --silent=false",
     "check:csp": "node scripts/check-csp.mjs",
+    "ros:export": "node scripts/export-world.mjs",
+    "ros:fixtures": "node scripts/ros-fixtures.mjs",
     "ros:build": "node scripts/ros.mjs build",
     "ros:test": "node scripts/ros.mjs test",
     "ros:smoke": "node scripts/ros.mjs smoke",
@@ -40,5 +43,9 @@
     "typescript-eslint": "8.72.2",
     "vite": "8.3.8",
     "vitest": "5.1.0"
+  },
+  "dependencies": {
+    "@mcap/core": "2.4.0",
+    "urdf-loader": "0.13.1"
   }
 }

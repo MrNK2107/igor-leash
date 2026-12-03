@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { checkProxyHealth as checkIgorHealth } from '../../../apps/igor/src/web/adapters';
 import { createIgorScriptedAdapter } from '../../../apps/igor/src/web/adapters';
 import { runCommand as runIgorCommand } from '../../../apps/igor/src/web/pipeline';
-import { initialWorld } from '../../../apps/igor/src/domain/world';
+import { loadWorld } from '../../../apps/igor/src/web/startWorld';
 import { createIgorLiveAdapter } from '../../../apps/igor/src/web/adapters';
 import { createIgorStore, modeBadge as igorBadge } from '../../../apps/igor/src/web/store';
 import { fakeClock } from './fakes';
@@ -127,8 +127,8 @@ function view(s: {
 const apps: AppUnderTest[] = [
   {
     name: 'IGOR',
-    approved: 'charge robot 1',
-    rejected: 'send robot 2 through the loading dock to the charger',
+    approved: 'Charge robot 4',
+    rejected: 'Send robot 1 to dock door 3',
     rejectedRule: 'S1',
     makeStore(fetchFn) {
       const store = createIgorStore(
@@ -148,7 +148,7 @@ const apps: AppUnderTest[] = [
     runLive: (fetchFn, text) =>
       runIgorCommand(
         { scripted: igorScripted, live: createIgorLiveAdapter(PROXY, fetchFn) },
-        initialWorld(1),
+        loadWorld({ mapId: 'fulfilment', scenarioId: 'night-pick', seed: 1 }).state,
         text,
         true,
       ),

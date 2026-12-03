@@ -10,13 +10,19 @@ import {
   type Timer,
 } from 'leash/llm';
 import { z } from 'zod';
-import { initialWorld } from '../domain/world';
 import { catalog } from '../domain/catalog';
-import { igorScripts } from '../scripted/scripts';
+import { scriptsFor } from '../scripted/scripts';
+import { scenariosFor, type MapId } from '../world';
+import { loadWorld } from './startWorld';
+import { DEFAULT_MAP, DEFAULT_SEED } from './url';
 
-/** The scripted adapter: no key, no network. This is the default mode. */
-export function createIgorScriptedAdapter(): LlmAdapter {
-  return rejectNegations(createScriptedAdapter(igorScripts), igorScripts);
+/** The scripts of the default map, which the browser starts on. */
+const igorScripts = scriptsFor(DEFAULT_MAP);
+
+/** The scripted adapter for one map: no key, no network. This is the default mode. */
+export function createIgorScriptedAdapter(mapId: MapId = DEFAULT_MAP): LlmAdapter {
+  const scripts = scriptsFor(mapId);
+  return rejectNegations(createScriptedAdapter(scripts), scripts, catalogNamesOf(mapId));
 }
 
 /** Words that negate or carve out part of a request. Demo mode cannot honour them. */
@@ -56,7 +62,19 @@ function hasForeignNegation(scripts: readonly Script[], text: string): boolean {
   return words(text).some((w) => w !== 'do' && NEGATIONS.has(w.replace("'", '')) && !own.has(w));
 }
 
-const CATALOG_NAMES = catalog(initialWorld(1)).entities;
+type CatalogNames = ReturnType<typeof catalog>['entities'];
+
+/** Catalog names of every scenario of a map (names do not depend on the seed). */
+function catalogNamesOf(mapId: MapId): CatalogNames {
+  const out: Record<string, { name: string; summary: string }[]> = {};
+  for (const sc of scenariosFor(mapId)) {
+    const names = catalog(
+      loadWorld({ mapId, scenarioId: sc.id, seed: DEFAULT_SEED }).state,
+    ).entities;
+    for (const [kind, list] of Object.entries(names)) (out[kind] ??= []).push(...list);
+  }
+  return out;
+}
 const REFERENCE_LIST = [
   'robot',
   'robots',
@@ -128,12 +146,12 @@ const FILLER: ReadonlySet<string> = new Set([
 const REFERENCE_WORDS: ReadonlySet<string> = new Set(REFERENCE_LIST);
 
 /** Tokens of every catalog name and every name a script plans with. */
-function referenceTokens(scripts: readonly Script[]): ReadonlySet<string> {
+function referenceTokens(scripts: readonly Script[], names: CatalogNames): ReadonlySet<string> {
   const out = new Set<string>(REFERENCE_WORDS);
   const add = (name: string) => {
     for (const w of words(name)) if (!FILLER.has(w)) out.add(w);
   };
-  for (const list of Object.values(CATALOG_NAMES)) for (const e of list) add(e.name);
+  for (const list of Object.values(names)) for (const e of list) add(e.name);
   const walk = (v: unknown): void => {
     if (Array.isArray(v)) v.forEach(walk);
     else if (typeof v === 'object' && v !== null) {
@@ -150,7 +168,7 @@ function referenceTokens(scripts: readonly Script[]): ReadonlySet<string> {
  * True when the request has words beyond the matched phrase that name a number or something in
  * the world: "charge robot 1 and robot 2" matches "charge robot 1" but means more.
  */
-function hasDroppedClause(scripts: readonly Script[], text: string): boolean {
+function hasDroppedClause(scripts: readonly Script[], text: string, names: CatalogNames): boolean {
   if (matchScript(scripts, text) === undefined) return false;
   const input = words(text);
   const inputSet = new Set(input);
@@ -162,7 +180,7 @@ function hasDroppedClause(scripts: readonly Script[], text: string): boolean {
       if (pw.size > best.size && [...pw].every((w) => inputSet.has(w))) best = pw;
     }
   }
-  const refs = referenceTokens(scripts);
+  const refs = referenceTokens(scripts, names);
   return input.some((w) => !best.has(w) && !FILLER.has(w) && (/\d/.test(w) || refs.has(w)));
 }
 
@@ -170,13 +188,17 @@ function hasDroppedClause(scripts: readonly Script[], text: string): boolean {
  * Wraps a scripted adapter so a request containing a negation answers like unknown text:
  * nothing is planned. Needed because phrase matching ignores what the extra words mean.
  */
-export function rejectNegations(inner: LlmAdapter, scripts: readonly Script[]): LlmAdapter {
+export function rejectNegations(
+  inner: LlmAdapter,
+  scripts: readonly Script[],
+  names: CatalogNames = catalogNamesOf(DEFAULT_MAP),
+): LlmAdapter {
   return {
     name: inner.name,
     complete(req, caller) {
       const text = userTextOf(req.user);
       return inner.complete(
-        hasForeignNegation(scripts, text) || hasDroppedClause(scripts, text)
+        hasForeignNegation(scripts, text) || hasDroppedClause(scripts, text, names)
           ? { ...req, user: '' }
           : req,
         caller,
@@ -184,7 +206,8 @@ export function rejectNegations(inner: LlmAdapter, scripts: readonly Script[]): 
     },
   };
 }
-/** One example phrase per script, in script order: these are the chips. */
+
+/** One example phrase per script of the default map, in script order: these are the chips. */
 export const EXAMPLE_PHRASES: readonly string[] = igorScripts.flatMap((s) =>
   s.phrases[0] === undefined ? [] : [s.phrases[0]],
 );

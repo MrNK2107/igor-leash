@@ -8,7 +8,7 @@ import {
   type ClearAisle,
   type MoveRobots,
 } from './bind';
-import { CHARGE_WAIT_TICKS, PLANNER_HORIZON } from './constants';
+import { CHARGE_WAIT_TICKS, MAX_PLAN_TICKS } from './constants';
 import { describeCell } from './describe';
 import { bfsDistance, cellKey, gridOf, isFree, manhattan } from './geometry';
 import { planTicks, type Leg, type RobotRequest } from './route';
@@ -34,7 +34,7 @@ function noRoute(ctx: Context, step: number, robot: string, goal: Cell): Violati
       : '';
   return resolveViolation(
     step,
-    `${who} cannot find a route to ${describeCell(ctx.state, goal)} within ${PLANNER_HORIZON} ticks${avoiding}.`,
+    `${who} cannot find a route to ${describeCell(ctx.state, goal)} within ${MAX_PLAN_TICKS} ticks${avoiding}.`,
     robot,
   );
 }

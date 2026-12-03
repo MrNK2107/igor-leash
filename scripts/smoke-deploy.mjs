@@ -95,10 +95,15 @@ async function domainChecks() {
 
     const igor = {
       domain: (await at('apps/igor/src/domain/domain.ts')).igorDomain,
-      world: (await at('apps/igor/src/domain/world.ts')).initialWorld(1),
-      scripts: (await at('apps/igor/src/scripted/scripts.ts')).igorScripts,
-      approve: 'send two robots to clear aisle 4, keep everyone out of the loading dock',
-      reject: { phrase: 'send robot 2 through the loading dock to the charger', rule: 'S1' },
+      world: (await at('apps/igor/src/web/startWorld.ts')).loadWorld({
+        mapId: 'fulfilment',
+        scenarioId: 'night-pick',
+        seed: 1,
+      }).state,
+      scripts: (await at('apps/igor/src/scripted/scripts.ts')).scriptsFor('fulfilment'),
+      approve:
+        'Clear aisle H with two robots, keep off the racking walkway and the packing crossing',
+      reject: { phrase: 'Send robot 1 to dock door 3', rule: 'S1' },
       options: { grants: new Set(), seed: 1 },
     };
     const results = [];

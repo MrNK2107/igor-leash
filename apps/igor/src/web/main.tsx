@@ -6,11 +6,15 @@ import { browserTimer, readProxyUrl } from './adapters';
 import { browserStorage } from './prefs';
 import { createIgorStore } from './store';
 import './theme.css';
+import { parseWorldUrl } from './url';
 
+const fromUrl = parseWorldUrl(window.location.search);
 const store = createIgorStore({
   proxyUrl: readProxyUrl(import.meta.env),
   storage: browserStorage(),
   timer: browserTimer(),
+  choice: { mapId: fromUrl.mapId, scenarioId: fromUrl.scenarioId, seed: fromUrl.seed },
+  notice: fromUrl.reason,
 });
 
 const root = document.getElementById('root');

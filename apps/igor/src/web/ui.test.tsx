@@ -62,7 +62,7 @@ describe('CommandBar', () => {
     expect(panel.firstElementChild?.tagName).toBe('H2');
     expect(within(panel).getByText('S1', { selector: '.rule-badge' })).toBeTruthy();
     expect(panel.textContent).toContain(
-      'Robot 2 would enter the loading dock, which is a no-go zone.',
+      'Robot 1 would enter the dock edge at dock door 3, which is a no-go zone.',
     );
     expect(panel.textContent).toContain('Nothing moved');
     // every rule has a text status in the checklist, not just a colour
@@ -85,7 +85,7 @@ describe('CommandBar', () => {
     const panel = await screen.findByRole('region', { name: 'Verdict' });
     await waitFor(() => expect(panel.textContent).toContain('APPROVED'));
     expect(panel.firstElementChild?.textContent).toContain('APPROVED');
-    expect(panel.textContent).toContain('Robot 1 goes to a charger and charges.');
+    expect(panel.textContent).toContain('Robot 4 goes to a charger and charges.');
     expect(panel.textContent).toContain('All 8 safety rules passed');
   });
 
@@ -162,7 +162,7 @@ describe('Telemetry, Playback and History', () => {
         <History />
       </>,
     );
-    expect(screen.getAllByRole('row')).toHaveLength(5); // header + 4 robots
+    expect(screen.getAllByRole('row')).toHaveLength(7); // header + 6 robots
     expect((screen.getByRole('button', { name: /play/i }) as HTMLButtonElement).disabled).toBe(
       true,
     );
@@ -200,7 +200,7 @@ describe('App', () => {
     expect(screen.getByRole('switch', { name: /live ai/i })).toBeTruthy();
   });
 
-  it('runs the demo path end to end: loading-dock chip, then the headline chip', async () => {
+  it('runs the demo path end to end: dock door chip, then the headline chip', async () => {
     const store = newStore();
     render(<App store={store} />);
     await userEvent.click(screen.getByRole('button', { name: CHIPS.dock }));
@@ -358,8 +358,8 @@ describe('chip text and plan steps', () => {
     renderWith(store, <VerdictPanel />);
     await store.getState().submit(CHIPS.headline);
     const steps = await screen.findByRole('list', { name: 'Plan steps' });
-    expect(steps.textContent).toContain('Clear aisle-4 with 2 robots');
-    expect(steps.querySelector('code')?.textContent).toBe('aisle-4');
+    expect(steps.textContent).toContain('Clear aisle-h with 2 robots');
+    expect(steps.querySelector('code')?.textContent).toBe('aisle-h');
   });
 });
 

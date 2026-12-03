@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { createIgorScriptedAdapter, EXAMPLE_PHRASES } from './adapters';
-import { igorScripts as SCRIPTS } from '../scripted/scripts';
+import { scriptsFor } from '../scripted/scripts';
+
+const SCRIPTS = scriptsFor('fulfilment');
 
 const OK = [
-  'please charge robot 1 now',
-  'Charge robot 1, please!',
-  'please charge robot 1 quickly',
+  'please charge robot 4 now',
+  'Charge robot 4, please!',
+  'please charge robot 4 quickly',
 ];
 const REFUSED = [
-  'charge robot 1 and robot 2',
-  'send robot 2 to the charger and robot 3 to packing',
-  'charge robot 1 and robot 2 and robot 3',
-  'charge robot 1 and the packing station',
+  'charge robot 4 and robot 2',
+  'send robot 1 to dock door 3 and robot 3 to packing',
+  'charge robot 4 and robot 2 and robot 3',
+  'charge robot 4 and the packing station',
 ];
 
 const ask = (user: string) =>
@@ -29,9 +31,9 @@ describe('demo mode and negations', () => {
   });
 
   it.each([
-    'send robot 2 to the charger but not through the loading dock',
-    'do not clear aisle 4 with two robots and avoid the loading dock',
-    'never clear aisle 4 using 2 robots, keep out of the loading dock',
+    'send robot 1 to dock door 3 but not through the marshalling area',
+    'do not clear aisle h with two robots, keep off the racking walkway and the packing crossing',
+    'never send robot 6 along the racking walkway',
   ])('plans nothing for %j', async (text) => {
     const r = await ask(text);
     expect(r.ok).toBe(false);

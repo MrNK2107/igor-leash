@@ -3,8 +3,8 @@ import type { FetchLike, LlmAdapter, Timer } from 'leash/llm';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { igorRules } from '../domain/rules/index';
 import { describeStep } from './describeStep';
-import { initialWorld } from '../domain/world';
 import type { Cell, WarehouseState } from '../domain/types';
+import type { MapId, World } from '../world';
 import {
   checkProxyHealth,
   createIgorLiveAdapter,
@@ -14,6 +14,8 @@ import {
 } from './adapters';
 import type { Focus } from './highlight';
 import { runCommand, type CommandOutcome, type ReplyMeta } from './pipeline';
+import { loadWorld } from './startWorld';
+import { DEFAULT_MAP, DEFAULT_SCENARIO, DEFAULT_SEED, type WorldChoice } from './url';
 import {
   DEFAULT_PREFS,
   loadPrefs,
@@ -26,7 +28,7 @@ import {
 
 export const HISTORY_LIMIT = 20;
 export const TICKS_PER_SECOND = 4;
-export const WORLD_SEED = 1;
+export const WORLD_SEED = DEFAULT_SEED;
 export { SPEEDS };
 export type { Speed, ViewMode };
 
@@ -93,6 +95,14 @@ export interface ModeBadge {
 export interface IgorState {
   /** The authoritative world: replaced by `execute`'s result when a plan is approved. */
   world: WarehouseState;
+  /** Which generated map, scenario and seed the session started from (igor-world task 9). */
+  mapId: MapId;
+  scenarioId: string;
+  seed: number;
+  /** The generated world after the scenario's events; the source of `world`. */
+  generated: World;
+  /** Why the URL's map, scenario or seed was ignored, shown once; null when it was fine. */
+  notice: string | null;
   draft: string;
   busy: boolean;
   verdict: VerdictView | null;
@@ -129,7 +139,12 @@ export interface StoreDeps {
   fetch?: (FetchLike & HealthFetch) | undefined;
   timer?: Timer | undefined;
   storage?: StorageLike | undefined;
+  /** Seed of the generated world (default 1); `choice.seed` wins when both are given. */
   seed?: number;
+  /** Map and scenario to start on (default fulfilment / night-pick), usually from `parseWorldUrl`. */
+  choice?: WorldChoice;
+  /** The URL fallback reason from `parseWorldUrl`, if any. */
+  notice?: string | null;
 }
 
 /** Plan steps in plain words (see describeStep). Display only. */
@@ -250,8 +265,14 @@ function defaultFetch(): (FetchLike & HealthFetch) | undefined {
 }
 
 export function createIgorStore(deps: StoreDeps = {}): IgorStore {
-  const seed = deps.seed ?? WORLD_SEED;
-  const scripted = deps.scripted ?? createIgorScriptedAdapter();
+  const choice: WorldChoice = deps.choice ?? {
+    mapId: DEFAULT_MAP,
+    scenarioId: DEFAULT_SCENARIO,
+    seed: deps.seed ?? WORLD_SEED,
+  };
+  const loaded = loadWorld(choice);
+  const initialWorld = (): WarehouseState => structuredClone(loaded.state);
+  const scripted = deps.scripted ?? createIgorScriptedAdapter(choice.mapId);
   const fetchFn = deps.fetch ?? defaultFetch();
   const proxyUrl = deps.proxyUrl?.replace(/\/+$/, '');
   const live: LlmAdapter | undefined =
@@ -270,7 +291,12 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
     };
 
     return {
-      world: initialWorld(seed),
+      world: initialWorld(),
+      mapId: choice.mapId,
+      scenarioId: choice.scenarioId,
+      seed: choice.seed,
+      generated: loaded.generated,
+      notice: deps.notice ?? null,
       draft: '',
       busy: false,
       verdict: null,
@@ -420,7 +446,7 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
         set({
           history: [marker, ...get().history].slice(0, HISTORY_LIMIT),
           lastReply: null,
-          world: initialWorld(seed),
+          world: initialWorld(),
           playback: null,
           verdict: null,
           busy: false,

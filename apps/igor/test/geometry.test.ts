@@ -10,7 +10,7 @@ import {
   sweptCells,
   zonesAt,
 } from '../src/domain/geometry';
-import { initialWorld } from '../src/domain/world';
+import { classicState as initialWorld } from './fixtures/classic';
 
 describe('sweptCells', () => {
   it('is empty when the cell does not change', () => {

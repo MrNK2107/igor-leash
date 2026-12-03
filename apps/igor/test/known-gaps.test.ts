@@ -14,8 +14,8 @@ import { s2 } from '../src/domain/rules/s2';
 import { s3 } from '../src/domain/rules/s3';
 import { s6 } from '../src/domain/rules/s6';
 import type { Cell, Tick, WarehouseState } from '../src/domain/types';
-import { initialWorld } from '../src/domain/world';
-import { FREE_CELLS } from './arbitraries';
+import { classicState as initialWorld } from './fixtures/classic';
+import { FREE_CELLS } from './classicArbitraries';
 import { cachedField, distAt, zoneHas } from './oracles';
 
 type T = Trace<WarehouseState, Tick>;

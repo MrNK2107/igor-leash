@@ -124,4 +124,4 @@ A rejected plan is not an error: `verify_plan` returns `{"status": "rejected", "
 
 Registered in Kiro through `.kiro/settings/mcp.json` (see the leash README, section "MCP").
 
-- `apps/igor/src/mcp-server.ts`
+- `apps/igor/src/mcp-server.ts`: starts on map `fulfilment`, scenario `night-pick` (seed 1). Set `IGOR_MAP` and `IGOR_SCENARIO` to start elsewhere; both are checked with zod, and a bad value stops the server with a message naming the valid choices.

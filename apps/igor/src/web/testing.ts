@@ -3,15 +3,15 @@ import type { FetchLike, FetchResponseLike } from 'leash/llm';
 import type { HealthFetch } from './adapters';
 import { createIgorStore, type IgorStore, type StoreDeps } from './store';
 
-/** The scripted example phrases and what the verifier must say about each. */
+/** The scripted example phrases (fulfilment map) and what the verifier must say about each. */
 export const CHIPS = {
-  headline: 'send two robots to clear aisle 4, keep everyone out of the loading dock',
-  dock: 'send robot 2 through the loading dock to the charger',
-  lane: 'send robot 3 across the forklift lane',
-  battery: 'send robot 1 to the far corner on low battery',
-  packing: 'send robot 2 to the packing station, avoid the loading dock',
-  charge: 'charge robot 1',
-  charger2: 'send robot 4 to charger 2, stay out of the forklift lane',
+  headline: 'Clear aisle H with two robots, keep off the racking walkway and the packing crossing',
+  dock: 'Send robot 1 to dock door 3',
+  lane: 'Send robot 6 along the racking walkway',
+  battery: 'Send robot 5 to staging lane 6',
+  packing: 'Send robot 3 to the packing station, avoid the conveyor heads',
+  charge: 'Charge robot 4',
+  charger2: 'Charge robot 5',
 } as const;
 
 export function jsonResponse(status: number, body: unknown): FetchResponseLike {

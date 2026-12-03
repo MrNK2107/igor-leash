@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bfsDistance, gridOf, isFree } from '../src/domain/geometry';
 import { stateSchema } from '../src/domain/types';
-import { initialWorld } from '../src/domain/world';
+import { classicState as initialWorld } from './fixtures/classic';
 
 describe('initialWorld (spec requirement 1)', () => {
   const state = initialWorld(1);

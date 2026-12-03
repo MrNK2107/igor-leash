@@ -10,6 +10,11 @@ import { createTsLoader, repoRoot } from './lib/load-ts.mjs';
 const OUT = resolve(repoRoot, 'docs/mcp-tools.md');
 const check = process.argv.includes('--check');
 
+/** What each app's server starts from (kept next to the entry list it describes). */
+const SERVER_NOTES = {
+  igor: ': starts on map `fulfilment`, scenario `night-pick` (seed 1). Set `IGOR_MAP` and `IGOR_SCENARIO` to start elsewhere; both are checked with zod, and a bad value stops the server with a message naming the valid choices.',
+};
+
 const loader = await createTsLoader();
 let text;
 try {
@@ -76,7 +81,7 @@ try {
     '',
     entries.length === 0
       ? 'No app entry files exist yet (`apps/<app>/src/mcp-server.ts`).'
-      : entries.map((e) => `- \`apps/${e}/src/mcp-server.ts\``).join('\n'),
+      : entries.map((e) => `- \`apps/${e}/src/mcp-server.ts\`${SERVER_NOTES[e] ?? ''}`).join('\n'),
     '',
   );
   text = lines.join('\n');

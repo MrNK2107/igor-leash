@@ -1,8 +1,8 @@
 import { execute, verify, type Plan } from 'leash';
 import { describe, expect, it } from 'vitest';
 import { igorDomain } from '../src/domain/domain';
-import { initialWorld } from '../src/domain/world';
-import { igorScripts } from '../src/scripted/scripts';
+import { classicState as initialWorld } from './fixtures/classic';
+import { classicScripts as igorScripts } from './fixtures/classicScripts';
 
 function deepFreeze<T>(value: T): T {
   if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {

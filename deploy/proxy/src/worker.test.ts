@@ -8,7 +8,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeClock, fakeProvider, type FakeProvider } from '../test/fakes';
 import { catalog as igorCatalog } from '../../../apps/igor/src/domain/catalog';
-import { initialWorld } from '../../../apps/igor/src/domain/world';
+import { classicState as initialWorld } from '../../../apps/igor/test/fixtures/classic';
 import { handleRequest, hashClient, originAllowed, type EnvVars } from './worker';
 
 const SITE = 'https://site.example';

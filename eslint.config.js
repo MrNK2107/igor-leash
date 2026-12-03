@@ -147,6 +147,10 @@ export default tseslint.config(
               message: 'domain may import only leash (core), zod and its own files.',
             },
             { regex: '(^|/)web(/|$)', message: 'domain never imports web.' },
+            {
+              regex: '(^|/)test(/|$)',
+              message: 'src never imports test code (fixtures live in test/).',
+            },
             { regex: '(^|/)igor(/|$)', message: 'Apps never import each other.' },
           ],
         },
@@ -188,6 +192,10 @@ export default tseslint.config(
             },
             { regex: '^fast-check$', message: 'fast-check is for test files only.' },
             { regex: '^node:', message: 'web must not use Node APIs.' },
+            {
+              regex: '(^|/)test(/|$)',
+              message: 'src never imports test code (fixtures live in test/).',
+            },
             { regex: '(^|/)igor(/|$)', message: 'Apps never import each other.' },
           ],
         },
@@ -224,6 +232,10 @@ export default tseslint.config(
             {
               regex: '^(leash/pbt(/|$)|fast-check$)',
               message: 'leash/pbt and fast-check are for test files only.',
+            },
+            {
+              regex: '(^|/)test(/|$)',
+              message: 'src never imports test code (fixtures live in test/).',
             },
             { regex: '(^|/)igor(/|$)', message: 'Apps never import each other.' },
           ],

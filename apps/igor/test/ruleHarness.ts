@@ -5,10 +5,13 @@ import { expect } from 'vitest';
 import { apply } from '../src/domain/apply';
 import { igorDomain } from '../src/domain/domain';
 import type { Tick, WarehouseState } from '../src/domain/types';
-import { arbTicks, arbWorld, type Focus, type TickOptions } from './arbitraries';
+import { arbTicks, type Focus, type TickOptions } from './arbitraries';
+import { arbWorld as classicWorld } from './classicArbitraries';
 
 export interface RuleCase {
   focus: Focus;
+  /** Where the states come from (default: the classic fixture). */
+  worlds?: (focus: Focus) => fc.Arbitrary<WarehouseState>;
   ticks?: TickOptions;
   /** Tick options that depend on the generated world (e.g. cells of a random zone). */
   ticksFor?: (s: WarehouseState) => TickOptions;
@@ -16,15 +19,17 @@ export interface RuleCase {
 
 type T = Trace<WarehouseState, Tick>;
 
+function worldsOf(c: RuleCase): fc.Arbitrary<WarehouseState> {
+  return (c.worlds ?? classicWorld)(c.focus);
+}
+
 function ticksOf(c: RuleCase, s: WarehouseState): TickOptions | undefined {
   return c.ticksFor === undefined ? c.ticks : c.ticksFor(s);
 }
 
 /** Sampled traces (state plus applied ticks) for counters and message checks. */
 export function sampleTraces(c: RuleCase, n = 300, seed = 20261201): T[] {
-  const cases = arbWorld(c.focus).chain((s) =>
-    fc.tuple(fc.constant(s), arbTicks(s, ticksOf(c, s))),
-  );
+  const cases = worldsOf(c).chain((s) => fc.tuple(fc.constant(s), arbTicks(s, ticksOf(c, s))));
   return fc.sample(cases, { numRuns: n, seed }).map(([state, ticks]) => {
     const steps: { action: Tick; state: WarehouseState }[] = [];
     let cur = state;
@@ -45,7 +50,7 @@ export function checkRule(
 ): void {
   assertRuleHolds(rule, {
     domain: igorDomain,
-    states: arbWorld(c.focus),
+    states: worldsOf(c),
     actions: (s) => arbTicks(s, ticksOf(c, s)),
     violates,
     ...(numRuns === undefined ? {} : { numRuns }),
@@ -62,9 +67,7 @@ export function expectBalancedTraces(
   c: RuleCase,
   bounds: { min?: number; max?: number } = {},
 ): { ratio: number } {
-  const cases = arbWorld(c.focus).chain((s) =>
-    fc.tuple(fc.constant(s), arbTicks(s, ticksOf(c, s))),
-  );
+  const cases = worldsOf(c).chain((s) => fc.tuple(fc.constant(s), arbTicks(s, ticksOf(c, s))));
   const samples = fc.sample(cases, { numRuns: 300, seed: 20261124 });
   let bad = 0;
   for (const [state, ticks] of samples) {

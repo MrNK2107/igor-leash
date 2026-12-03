@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { apply, describeTick } from '../src/domain/apply';
 import type { Robot, Tick, WarehouseState } from '../src/domain/types';
-import { initialWorld } from '../src/domain/world';
+import { classicState as initialWorld } from './fixtures/classic';
 
 function withRobot(state: WarehouseState, id: string, patch: Partial<Robot>): WarehouseState {
   return { ...state, robots: state.robots.map((r) => (r.id === id ? { ...r, ...patch } : r)) };

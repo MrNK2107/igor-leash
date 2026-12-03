@@ -1,5 +1,5 @@
 export { igorDomain } from './domain';
-export { initialWorld } from './world';
+export { toWarehouseState } from './fromWorld';
 export { apply, describeTick } from './apply';
 export { catalog } from './catalog';
 export { compile } from './compile';

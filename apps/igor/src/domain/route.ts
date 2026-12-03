@@ -1,7 +1,16 @@
 import { err, ok, type Result, type Rng } from 'leash';
-import { createReservations, findPath, parkForever, reservePath } from './astar';
+import {
+  createReservations,
+  createScratch,
+  findPath,
+  parkForever,
+  reservePath,
+  type PlannerStats,
+} from './astar';
 import { gridOf } from './geometry';
 import type { Cell, Move, Tick, WarehouseState } from './types';
+
+export type { PlannerStats } from './astar';
 
 /** One stretch of a robot's trip. */
 export interface Leg {
@@ -37,10 +46,13 @@ export function planTicks(args: {
   requests: readonly RobotRequest[];
   forbidden: (c: Cell) => boolean;
   rng: Rng;
+  /** Optional counters (benchmark and pinned expansion test). */
+  stats?: PlannerStats;
 }): Result<Tick[], RouteFailure> {
-  const { state, requests, forbidden, rng } = args;
+  const { state, requests, forbidden, rng, stats } = args;
   const grid = gridOf(state);
   const res = createReservations();
+  const scratch = createScratch();
   const byRobot = new Map(requests.map((r) => [r.robot, r]));
 
   for (const r of state.robots) {
@@ -66,6 +78,8 @@ export function planTicks(args: {
         forbidden,
         mustMove: leg.arrival,
         parkAtGoal: i === request.legs.length - 1,
+        scratch,
+        ...(stats === undefined ? {} : { stats }),
       });
       if (path === undefined) return err({ robot: robot.id, goal: leg.goal });
       for (const c of path.slice(1)) {

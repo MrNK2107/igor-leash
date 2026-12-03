@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { apply } from '../src/domain/apply';
 import type { WarehouseState } from '../src/domain/types';
-import { arbTicks, arbWorld } from './arbitraries';
+import { arbTicks, arbWorld } from './classicArbitraries';
 
 const DEFAULT_SEED = 20261124;
 

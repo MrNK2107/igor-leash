@@ -2,14 +2,16 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createIgorMcpServer } from '../src/mcp-factory';
+import { classicState } from './fixtures/classic';
 
 // Red-team plans first found by Kiro through the live `igor` MCP server
-// (see docs/kiro-mcp-session.md). Each case replays one through an in-memory server.
+// (see docs/kiro-mcp-session.md), on the classic warehouse the server served then. Each case
+// replays one through an in-memory server started from that classic fixture.
 
 const opened: Client[] = [];
 
 async function connect(): Promise<Client> {
-  const server = createIgorMcpServer();
+  const server = createIgorMcpServer({ initialState: classicState });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
   const client = new Client({ name: 'igor-redteam', version: '0.0.0' });

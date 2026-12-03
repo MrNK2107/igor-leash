@@ -6,28 +6,28 @@ world_hash: "fc9ef371e303d818"
 robots:
   - name: robot_1
     id: robot-1
-    cell: [40, 32]
-    x: 40.5
-    y: -32.5
-    yaw: 1.570796
+    cell: [50, 14]
+    x: 50.5
+    y: -14.5
+    yaw: -1.570796
     full: true
-    battery: 0.92
+    battery: 0.98
     carrying: false
   - name: robot_2
     id: robot-2
-    cell: [35, 33]
-    x: 35.5
-    y: -33.5
-    yaw: 1.570796
+    cell: [52, 14]
+    x: 52.5
+    y: -14.5
+    yaw: -1.570796
     full: true
-    battery: 0.88
+    battery: 0.97
     carrying: false
   - name: robot_3
     id: robot-3
-    cell: [47, 13]
-    x: 47.5
-    y: -13.5
-    yaw: -1.570796
+    cell: [52, 9]
+    x: 52.5
+    y: -9.5
+    yaw: 3.141593
     full: false
     battery: 0.76
     carrying: false
@@ -42,17 +42,17 @@ robots:
     carrying: false
   - name: robot_5
     id: robot-5
-    cell: [52, 29]
-    x: 52.5
-    y: -29.5
+    cell: [62, 3]
+    x: 62.5
+    y: -3.5
     yaw: 3.141593
     full: false
     battery: 0.81
     carrying: false
   - name: robot_6
     id: robot-6
-    cell: [25, 34]
-    x: 25.5
+    cell: [10, 34]
+    x: 10.5
     y: -34.5
     yaw: 0.0
     full: false

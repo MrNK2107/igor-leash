@@ -2,7 +2,7 @@ import { verify, type Plan } from 'leash';
 import { describe, expect, it } from 'vitest';
 import { compile } from '../src/domain/compile';
 import { igorDomain } from '../src/domain/domain';
-import { initialWorld } from '../src/domain/world';
+import { classicState as initialWorld } from './fixtures/classic';
 import { createRng } from 'leash';
 import { worldWith } from './helpers';
 

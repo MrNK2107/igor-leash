@@ -1,9 +1,12 @@
 import type { LlmAdapter, Timer } from 'leash/llm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { initialWorld } from '../domain/world';
 import { createIgorScriptedAdapter } from './adapters';
 import { runCommand } from './pipeline';
+import { loadWorld } from './startWorld';
 import { CHIPS } from './testing';
+
+const initialWorld = (seed: number) =>
+  loadWorld({ mapId: 'fulfilment', scenarioId: 'night-pick', seed }).state;
 
 const timer: Timer = {
   setTimeout: (fn, ms) => setTimeout(fn, ms),

@@ -15449,30 +15449,30 @@
   {
    "id": "robot-1",
    "cell": [
-    40,
-    32
+    50,
+    14
    ],
-   "heading": "N",
-   "battery": 92,
+   "heading": "S",
+   "battery": 98,
    "carrying": false
   },
   {
    "id": "robot-2",
    "cell": [
-    35,
-    33
+    52,
+    14
    ],
-   "heading": "N",
-   "battery": 88,
+   "heading": "S",
+   "battery": 97,
    "carrying": false
   },
   {
    "id": "robot-3",
    "cell": [
-    47,
-    13
+    52,
+    9
    ],
-   "heading": "S",
+   "heading": "W",
    "battery": 76,
    "carrying": false
   },
@@ -15489,8 +15489,8 @@
   {
    "id": "robot-5",
    "cell": [
-    52,
-    29
+    62,
+    3
    ],
    "heading": "W",
    "battery": 81,
@@ -15499,7 +15499,7 @@
   {
    "id": "robot-6",
    "cell": [
-    25,
+    10,
     34
    ],
    "heading": "E",

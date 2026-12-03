@@ -123,10 +123,10 @@ try {
   const errors = await evalJs(`document.body.innerText.slice(0, 80)`);
   console.log('page text:', errors);
   await shot('igor-idle.png');
-  console.log(await clickText('through the loading dock'));
+  console.log(await clickText('Send robot 1 to dock door 3'));
   await sleep(3000);
   await shot('igor-rejected.png');
-  console.log(await clickText('clear aisle 4'));
+  console.log(await clickText('Clear aisle H'));
   await sleep(3200);
   await shot('igor-trails.png');
   await sleep(6000);
@@ -147,7 +147,7 @@ try {
   const toChip = await tabTo(
     send,
     evalJs,
-    "e.tagName === 'BUTTON' && e.textContent.includes('through the loading dock')",
+    "e.tagName === 'BUTTON' && e.textContent.includes('Send robot 1 to dock door 3')",
     60,
   );
   console.log('keyboard: tabs to example chip', toChip, await describeFocus(evalJs));
@@ -177,7 +177,7 @@ try {
     'horizontal overflow @390:',
     await evalJs('document.documentElement.scrollWidth > innerWidth'),
   );
-  console.log(await clickText('through the loading dock'));
+  console.log(await clickText('Send robot 1 to dock door 3'));
   await sleep(2500);
   await shot('igor-mobile-verdict.png');
   console.log(

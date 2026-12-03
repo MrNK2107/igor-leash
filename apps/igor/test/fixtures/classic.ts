@@ -1,7 +1,13 @@
-import { GRID_HEIGHT, GRID_WIDTH } from './constants';
-import type { Aisle, Cell, Place, Robot, WarehouseState, Zone } from './types';
+import type { Aisle, Cell, Place, Robot, WarehouseState, Zone } from '../../src/domain/types';
+
+/** The classic grid size (was GRID_WIDTH / GRID_HEIGHT in the domain constants). */
+const GRID_WIDTH = 20;
+const GRID_HEIGHT = 14;
 
 /*
+ * The classic 20 x 14 warehouse (formerly `src/domain/world.ts`), kept unchanged as the fixture
+ * for the existing property tests and goldens (igor-world task 5).
+ *
  * Fixed layout (data, not random, so videos and goldens are stable). x grows right, y grows down.
  *
  *   y 0-2    open cross aisle; chargers at (0,0) and (13,0)
@@ -105,7 +111,7 @@ function buildRobots(): Robot[] {
 }
 
 /** The fixed warehouse. `seed` only influences A* tie-breaking. */
-export function initialWorld(seed: number): WarehouseState {
+export function classicState(seed: number): WarehouseState {
   const zones = buildZones();
   return {
     width: GRID_WIDTH,

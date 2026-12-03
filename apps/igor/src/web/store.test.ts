@@ -1,10 +1,10 @@
 import { execute, replay } from 'leash';
 import { describe, expect, it } from 'vitest';
 import { igorDomain } from '../domain/domain';
-import { initialWorld } from '../domain/world';
 import { EXAMPLE_PHRASES, NO_PROXY_REASON, readProxyUrl } from './adapters';
 import { createScriptedAdapter } from 'leash/llm';
-import { igorScripts } from '../scripted/scripts';
+import { scriptsFor } from '../scripted/scripts';
+import { loadWorld } from './startWorld';
 import {
   HISTORY_LIMIT,
   createIgorStore,
@@ -15,6 +15,11 @@ import {
 } from './store';
 import { CHIPS, fakeProxyFetch, jsonResponse, newStore } from './testing';
 import { DEFAULT_PREFS, PREFS_KEY, loadPrefs, savePrefs, type StorageLike } from './prefs';
+
+/** The default start: fulfilment / night-pick (igor-world task 9). */
+const initialWorld = (seed: number) =>
+  loadWorld({ mapId: 'fulfilment', scenarioId: 'night-pick', seed }).state;
+const igorScripts = scriptsFor('fulfilment');
 
 const EXPECTED: readonly { phrase: string; rejectedBy?: readonly string[] }[] = [
   { phrase: CHIPS.headline },
@@ -27,7 +32,7 @@ const EXPECTED: readonly { phrase: string; rejectedBy?: readonly string[] }[] = 
 ];
 
 describe('example chips', () => {
-  it('are the first phrase of every script, at least 6, and include the loading-dock rejection', () => {
+  it('are the first phrase of every script, at least 6, and include the dock door rejection', () => {
     expect(EXAMPLE_PHRASES).toEqual(igorScripts.map((s) => s.phrases[0]));
     expect(EXAMPLE_PHRASES.length).toBeGreaterThanOrEqual(6);
     expect(EXAMPLE_PHRASES).toContain(CHIPS.dock);
@@ -64,7 +69,7 @@ describe('submitting each chip phrase (scripted mode, no network)', () => {
   }
 });
 
-describe('the loading-dock command', () => {
+describe('the dock door command', () => {
   it('is REJECTED with S1 in plain English, marks the cell, and leaves state untouched', async () => {
     const store = newStore();
     const before = structuredClone(store.getState().world);
@@ -73,9 +78,11 @@ describe('the loading-dock command', () => {
     expect(v?.kind).toBe('rejected');
     if (v?.kind !== 'rejected') return;
     expect(v.violations[0]?.rule).toBe('S1');
-    expect(v.violations[0]?.message).toContain('Robot 2 would enter the loading dock');
-    expect(v.focus?.tag).toBe('S1: loading dock');
-    expect(v.focus?.zone).toBe('loading-dock');
+    expect(v.violations[0]?.message).toContain(
+      'Robot 1 would enter the dock edge at dock door 3, which is a no-go zone.',
+    );
+    expect(v.focus?.tag).toBe('S1: dock edge at dock door 3');
+    expect(v.focus?.zone).toBe('zone-dock-edge-3');
     expect(store.getState().world).toEqual(before);
     expect(robotPoses(store.getState(), true).map((p) => [p.x, p.y])).toEqual(
       before.robots.map((r) => [r.cell.x, r.cell.y]),
@@ -130,7 +137,7 @@ describe('playback of the headline command', () => {
     const visible = visibleWorld(end);
     expect(visible).toEqual(end.world);
     expect(visible.delivered).toBe(2);
-    expect(visible.aisles.find((a) => a.name === 'aisle-4')?.pallets).toBe(0);
+    expect(visible.aisles.find((a) => a.name === 'aisle-h')?.pallets).toBe(0);
     expect(visible.tick).toBe(frames.length - 1);
   });
 
@@ -158,12 +165,12 @@ describe('playback of the headline command', () => {
     store.getState().advance(0.125); // half a tick
     const smooth = robotPoses(store.getState(), true);
     const snapped = robotPoses(store.getState(), false);
-    const f0 = store.getState().playback!.frames[0]!.robots.find((r) => r.id === 'robot-2')!;
-    const f1 = store.getState().playback!.frames[1]!.robots.find((r) => r.id === 'robot-2')!;
+    const f0 = store.getState().playback!.frames[0]!.robots.find((r) => r.id === 'robot-3')!;
+    const f1 = store.getState().playback!.frames[1]!.robots.find((r) => r.id === 'robot-3')!;
     const moved = f1.cell.x !== f0.cell.x || f1.cell.y !== f0.cell.y;
     expect(moved).toBe(true);
-    const a = smooth.find((p) => p.id === 'robot-2')!;
-    const b = snapped.find((p) => p.id === 'robot-2')!;
+    const a = smooth.find((p) => p.id === 'robot-3')!;
+    const b = snapped.find((p) => p.id === 'robot-3')!;
     expect([b.x, b.y]).toEqual([f0.cell.x, f0.cell.y]);
     expect(a.x + a.y).toBeCloseTo((f0.cell.x + f1.cell.x + f0.cell.y + f1.cell.y) / 2);
   });
@@ -268,7 +275,7 @@ describe('live mode', () => {
   });
 
   it('is enabled when /health says live:true and the plan then comes from the proxy', async () => {
-    const plan = igorScripts[5]!.plan; // charge robot 1
+    const plan = igorScripts[5]!.plan; // charge robot 4
     const { fn, calls } = fakeProxyFetch({
       plan: () => jsonResponse(200, { text: JSON.stringify(plan), costUsd: 0.0004, mode: 'live' }),
     });

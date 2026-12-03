@@ -1,13 +1,13 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createIgorMcpServer } from '../src/mcp-factory';
-import { igorScripts } from '../src/scripted/scripts';
+import { createIgorMcpServer, mcpStartFromEnv, type IgorMcpOptions } from '../src/mcp-factory';
+import { scriptsFor } from '../src/scripted/scripts';
 
 const opened: Client[] = [];
 
-async function connect(): Promise<Client> {
-  const server = createIgorMcpServer();
+async function connect(options?: IgorMcpOptions): Promise<Client> {
+  const server = createIgorMcpServer(options);
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
   const client = new Client({ name: 'igor-test', version: '0.0.0' });
@@ -29,6 +29,10 @@ async function call(client: Client, name: string, args: Record<string, unknown>)
   };
 }
 
+const dockPlan = scriptsFor('fulfilment').find(
+  (s) => s.phrases[0] === 'Send robot 1 to dock door 3',
+)?.plan;
+
 describe('IGOR MCP server', () => {
   it('lists exactly the four Leash tools', async () => {
     const client = await connect();
@@ -41,15 +45,54 @@ describe('IGOR MCP server', () => {
     ]);
   });
 
-  it('serves the IGOR state and rejects the demo peak with S1', async () => {
+  it('starts on fulfilment / night-pick and rejects the dock door plan with S1', async () => {
     const client = await connect();
     const state = await call(client, 'get_state', {});
-    expect(JSON.stringify(state.body)).toContain('robot-2');
-    const peak = igorScripts[1]?.plan;
-    const proposed = await call(client, 'propose_plan', { plan: peak });
+    const text = JSON.stringify(state.body);
+    expect(text).toContain('"mapId":"fulfilment"');
+    expect(text).toContain('"scenarioId":"night-pick"');
+    expect(text).toContain('robot-6');
+    expect(dockPlan).toBeDefined();
+    const proposed = await call(client, 'propose_plan', { plan: dockPlan });
     expect(proposed.isError).toBe(false);
     const verdict = await call(client, 'verify_plan', { planId: proposed.body['planId'] });
     expect(JSON.stringify(verdict.body)).toContain('"S1"');
-    expect(JSON.stringify(verdict.body)).toContain('Robot 2 would enter the loading dock');
+    expect(JSON.stringify(verdict.body)).toContain(
+      'Robot 1 would enter the dock edge at dock door 3',
+    );
+  });
+
+  it('serves the scenario named by the start option', async () => {
+    const client = await connect({ start: { mapId: 'fulfilment', scenarioId: 'blocked-aisle' } });
+    const text = JSON.stringify((await call(client, 'get_state', {})).body);
+    expect(text).toContain('"scenarioId":"blocked-aisle"');
+    expect(text).toContain('Dropped pallet in aisle D');
+  });
+});
+
+describe('mcpStartFromEnv (IGOR_MAP / IGOR_SCENARIO)', () => {
+  it('defaults to fulfilment / night-pick, also for empty values', () => {
+    const want = { ok: true, value: { mapId: 'fulfilment', scenarioId: 'night-pick' } };
+    expect(mcpStartFromEnv({})).toEqual(want);
+    expect(mcpStartFromEnv({ IGOR_MAP: '', IGOR_SCENARIO: ' ' })).toEqual(want);
+  });
+
+  it('accepts a scenario of the map', () => {
+    expect(mcpStartFromEnv({ IGOR_MAP: 'fulfilment', IGOR_SCENARIO: 'blocked-aisle' })).toEqual({
+      ok: true,
+      value: { mapId: 'fulfilment', scenarioId: 'blocked-aisle' },
+    });
+  });
+
+  it('rejects an unknown map, a malformed scenario and a scenario of no map, naming the choices', () => {
+    const map = mcpStartFromEnv({ IGOR_MAP: 'moon-base' });
+    expect(map.ok).toBe(false);
+    if (!map.ok) expect(map.error).toMatch(/IGOR_MAP is invalid.*valid maps: fulfilment/);
+    const bad = mcpStartFromEnv({ IGOR_SCENARIO: 'Night Pick; rm -rf' });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.error).toMatch(/IGOR_SCENARIO is invalid/);
+    const none = mcpStartFromEnv({ IGOR_SCENARIO: 'freezer-run' });
+    expect(none.ok).toBe(false);
+    if (!none.ok) expect(none.error).toContain('valid: night-pick, blocked-aisle');
   });
 });

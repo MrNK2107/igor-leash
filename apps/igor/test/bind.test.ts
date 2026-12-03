@@ -2,7 +2,7 @@ import { planSchemaFor, type PlanStep } from 'leash';
 import { describe, expect, it } from 'vitest';
 import { bindStep } from '../src/domain/bind';
 import { catalog } from '../src/domain/catalog';
-import { initialWorld } from '../src/domain/world';
+import { classicState as initialWorld } from './fixtures/classic';
 
 const state = initialWorld(1);
 const ref = (name: string) => ({ ref: name });

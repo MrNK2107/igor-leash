@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
-export const ROBOT_IDS = ['robot-1', 'robot-2', 'robot-3', 'robot-4'] as const;
+/** Up to six robots per warehouse (igor-world requirement 4.4). */
+export const ROBOT_IDS = [
+  'robot-1',
+  'robot-2',
+  'robot-3',
+  'robot-4',
+  'robot-5',
+  'robot-6',
+] as const;
 export const ZONE_KINDS = ['no-go', 'human', 'slow'] as const;
 
 /** Cells are plain integers on purpose: an off-grid cell is representable so S4 can catch it. */
@@ -62,6 +70,11 @@ export const stateSchema = z
     delivered: z.number().int().min(0),
     /** Only used to break A* ties; part of the state so equal seeds give equal plans. */
     seed: z.number().int(),
+    /** Blocked cell key (`y * width + x`) -> obstacle name ("Rack C-east"), for S4 messages. */
+    obstacleLabels: z.record(z.string(), z.string()).optional(),
+    /** Informational: the generated map and scenario this state was projected from. */
+    mapId: z.string().min(1).optional(),
+    scenarioId: z.string().min(1).optional(),
   })
   .strict();
 export type WarehouseState = z.infer<typeof stateSchema>;

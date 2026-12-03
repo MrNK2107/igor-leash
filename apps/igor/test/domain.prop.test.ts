@@ -3,7 +3,7 @@ import { verify } from 'leash';
 import { arbPlanFor, assertVerifyInvariants } from 'leash/pbt';
 import { describe, expect, it } from 'vitest';
 import { igorDomain } from '../src/domain/domain';
-import { arbWorld } from './arbitraries';
+import { arbWorld } from './classicArbitraries';
 
 const SLOW = 120_000;
 

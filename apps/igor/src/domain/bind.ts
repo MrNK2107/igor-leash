@@ -1,5 +1,5 @@
 import { err, ok, type PlanStep, type Result, type Violation } from 'leash';
-import { MAX_CLEAR_ROBOTS } from './catalog';
+import { maxClearRobots } from './catalog';
 import type { Aisle, Place, Robot, WarehouseState, Zone } from './types';
 
 export interface MoveRobots {
@@ -204,7 +204,7 @@ export function bindStep(
             'robots',
           ),
         );
-      } else if (count > state.robots.length || count > MAX_CLEAR_ROBOTS) {
+      } else if (count > state.robots.length || count > maxClearRobots(state)) {
         problems.push(
           resolveViolation(
             index,

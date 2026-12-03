@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "types": ["node"] },
-  "include": ["test/**/*.ts", "src/mcp-*.ts", "vite.config.ts"]
+  "include": ["test/**/*.ts", "src/mcp-*.ts", "vite.config.ts", "vitest.bench.config.ts"]
 }

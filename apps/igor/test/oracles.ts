@@ -65,7 +65,15 @@ function isShelfCell(s: WarehouseState, c: Cell): boolean {
 function relax(s: WarehouseState, sources: Cell[]): number[][] {
   const d: number[][] = [];
   for (let y = 0; y < s.height; y++) d.push(new Array<number>(s.width).fill(Infinity));
-  const free = (x: number, y: number) => !offGrid(s, { x, y }) && !isShelfCell(s, { x, y });
+  // Shelf lookup table filled once with the same isShelfCell scan (speed only: on a 70 x 50 map
+  // the scan per neighbour per sweep dominated; the answers are the same).
+  const shelf: boolean[][] = [];
+  for (let y = 0; y < s.height; y++) {
+    const row: boolean[] = [];
+    for (let x = 0; x < s.width; x++) row.push(isShelfCell(s, { x, y }));
+    shelf.push(row);
+  }
+  const free = (x: number, y: number) => !offGrid(s, { x, y }) && !(shelf[y] as boolean[])[x];
   for (const c of sources) if (free(c.x, c.y)) (d[c.y] as number[])[c.x] = 0;
   let changed = true;
   while (changed) {

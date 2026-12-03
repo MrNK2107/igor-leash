@@ -11,8 +11,9 @@ import type { Catalog } from 'leash';
 import { describe, expect, it, vi } from 'vitest';
 import { catalog as igorCatalog } from '../../../apps/igor/src/domain/catalog';
 import type { WarehouseState } from '../../../apps/igor/src/domain/types';
-import { initialWorld } from '../../../apps/igor/src/domain/world';
-import { igorScripts } from '../../../apps/igor/src/scripted/scripts';
+import { classicState } from '../../../apps/igor/test/fixtures/classic';
+import { scriptsFor } from '../../../apps/igor/src/scripted/scripts';
+import { loadWorld } from '../../../apps/igor/src/web/startWorld';
 import { createIgorScriptedAdapter } from '../../../apps/igor/src/web/adapters';
 import { runCommand as runIgor } from '../../../apps/igor/src/web/pipeline';
 import { fakeClock, fakeProvider } from '../test/fakes';
@@ -74,9 +75,14 @@ async function spent(store: BudgetStore): Promise<number> {
 
 // ---------- 1. relay guard ----------
 
+/** The world the browser starts on (fulfilment / night-pick) and its scripted demos. */
+const initialWorld = (seed: number): WarehouseState =>
+  loadWorld({ mapId: 'fulfilment', scenarioId: 'night-pick', seed }).state;
+const igorScripts = scriptsFor('fulfilment');
+
 /** Every world a visitor can reach through the scripted demos, plus the seed worlds. */
 async function igorWorlds(): Promise<WarehouseState[]> {
-  const worlds = [initialWorld(1)];
+  const worlds = [classicState(1), initialWorld(1)];
   const scripted = createIgorScriptedAdapter();
   let cumulative = initialWorld(1);
   for (const script of igorScripts) {

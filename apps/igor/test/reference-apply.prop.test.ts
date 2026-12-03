@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { apply } from '../src/domain/apply';
 import { compile } from '../src/domain/compile';
 import type { Tick, WarehouseState } from '../src/domain/types';
-import { initialWorld } from '../src/domain/world';
-import { igorScripts } from '../src/scripted/scripts';
-import { FREE_CELLS, arbTicks, arbWorld } from './arbitraries';
+import { classicState as initialWorld } from './fixtures/classic';
+import { classicScripts as igorScripts } from './fixtures/classicScripts';
+import { FREE_CELLS, arbTicks, arbWorld } from './classicArbitraries';
+import { arbGenerated, arbsOf } from './generatedBases';
 import { refRun } from './reference-apply';
 
 const SEED = 20261201;
@@ -103,5 +104,59 @@ describe('reference simulator agrees with apply (rule-audit concern 9)', () => {
     expect(compiled).toBeGreaterThanOrEqual(6);
     expect(moves).toBeGreaterThan(0);
     expect(charges).toBeGreaterThan(0);
+  });
+});
+
+// The same cross-check on every generated map x scenario: up to 6 robots, ticks aimed at the
+// aisle pick cells, the packing cell and the chargers of the state's own map.
+const genFocused = arbGenerated('region').chain((state) =>
+  fc.tuple(
+    fc.constant(state),
+    arbTicks(state, { min: 1, max: 8, focus: [...aisleEnds(state), ...state.chargers] }),
+  ),
+);
+const genPlain = arbGenerated('any').chain((state) =>
+  fc.tuple(fc.constant(state), arbTicks(state, { min: 1, max: 6 })),
+);
+const genDelivery = arbGenerated('any').chain((w) => {
+  const st = w.packingStation;
+  const near = arbsOf(w).freeCells.filter(
+    (c) => Math.abs(c.x - st.x) + Math.abs(c.y - st.y) <= 4 && (c.x !== st.x || c.y !== st.y),
+  );
+  return fc.constantFrom(...near).map((c) => {
+    const world: WarehouseState = {
+      ...w,
+      robots: w.robots
+        .filter((r, i) => i === 0 || r.cell.x !== c.x || r.cell.y !== c.y)
+        .map((r, i) => (i === 0 ? { ...r, cell: c, carrying: true } : r)),
+    };
+    const ticks: Tick[] = [{ moves: [{ robot: 'robot-1', to: st, goal: st }] }];
+    return [world, ticks] as const;
+  });
+});
+
+// 70 x 50 maps are slower than the 20 x 14 fixture; CI's 5 s default per test is too short.
+describe('generated maps', { timeout: 60_000 }, () => {
+  it('reference simulator agrees with apply: positions, batteries, carrying, pallets, delivered', () => {
+    const total = { cases: 0, ticks: 0, moves: 0, pickups: 0, deliveries: 0, charges: 0 };
+    for (const arb of [genPlain, genFocused, genDelivery]) {
+      fc.assert(
+        fc.property(arb, ([world, ticks]) => {
+          const c = compareRun(world, ticks);
+          total.cases++;
+          total.ticks += c.ticks;
+          total.moves += c.moves;
+          total.pickups += c.pickups;
+          total.deliveries += c.deliveries;
+          total.charges += c.charges;
+        }),
+        { numRuns: 300, seed: SEED },
+      );
+    }
+    expect(total.cases).toBe(900);
+    expect(total.moves).toBeGreaterThan(100);
+    expect(total.pickups).toBeGreaterThan(0);
+    expect(total.deliveries).toBeGreaterThan(0);
+    expect(total.charges).toBeGreaterThan(0);
   });
 });

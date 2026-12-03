@@ -19,13 +19,17 @@ import type {
 } from './types';
 import { makeZone } from './zones';
 
+// Start poses chosen so the scripted plans fit the battery model (1 % per cell, S7 reserve) on a
+// 70 x 50 floor whose racking walkway cuts the aisles off from the packing area north of the main
+// aisle: robots 1 and 2 wait south of the packing area, fully charged, and are the two nearest
+// to aisle H; robot 3 waits between the conveyor lines (igor-world run 43b, LOG.md).
 const FULFILMENT_ROBOTS: RobotStart[] = [
-  { id: 'robot-1', cell: { x: 40, y: 32 }, heading: 'N', battery: 92, carrying: false },
-  { id: 'robot-2', cell: { x: 35, y: 33 }, heading: 'N', battery: 88, carrying: false },
-  { id: 'robot-3', cell: { x: 47, y: 13 }, heading: 'S', battery: 76, carrying: false },
+  { id: 'robot-1', cell: { x: 50, y: 14 }, heading: 'S', battery: 98, carrying: false },
+  { id: 'robot-2', cell: { x: 52, y: 14 }, heading: 'S', battery: 97, carrying: false },
+  { id: 'robot-3', cell: { x: 52, y: 9 }, heading: 'W', battery: 76, carrying: false },
   { id: 'robot-4', cell: { x: 53, y: 2 }, heading: 'W', battery: 64, carrying: false },
-  { id: 'robot-5', cell: { x: 52, y: 29 }, heading: 'W', battery: 81, carrying: false },
-  { id: 'robot-6', cell: { x: 25, y: 34 }, heading: 'E', battery: 95, carrying: false },
+  { id: 'robot-5', cell: { x: 62, y: 3 }, heading: 'W', battery: 81, carrying: false },
+  { id: 'robot-6', cell: { x: 10, y: 34 }, heading: 'E', battery: 95, carrying: false },
 ];
 
 const FULFILMENT_PALLETS: Record<string, number> = {
@@ -52,20 +56,27 @@ const SCENARIOS: Record<MapId, Scenario[]> = {
       robots: copyRobots(FULFILMENT_ROBOTS),
       pallets: { ...FULFILMENT_PALLETS },
       events: [],
+      // The first phrases of the scripted plans for this scenario (scripted/fulfilment.ts).
       phrases: [
-        'Clear aisle H with robots 1 and 2',
-        'Send robot 3 to the packing station avoiding the conveyor heads',
+        'Clear aisle H with two robots, keep off the racking walkway and the packing crossing',
+        'Send robot 3 to the packing station, avoid the conveyor heads',
         'Charge robot 4',
-        'Send robot 5 to dock door 3',
+        'Send robot 1 to dock door 3',
         'Send robot 6 along the racking walkway',
+        'Send robot 5 to staging lane 6',
       ],
     },
     {
       id: 'blocked-aisle',
       mapId: 'fulfilment',
       name: 'Blocked aisle',
-      summary: 'A dropped pallet blocks aisle D halfway down, and robot 5 is down to 18 % battery.',
-      robots: copyRobots(FULFILMENT_ROBOTS),
+      summary:
+        'A dropped pallet blocks aisle D halfway down, and robot 5 is down to 18 % battery, parked by the chargers.',
+      // Robot 5 waits by charger 5: at 18 % anywhere far from a charger, S7 would reject every plan
+      // at tick 1, whatever the plan asked for.
+      robots: copyRobots(FULFILMENT_ROBOTS).map((r) =>
+        r.id === 'robot-5' ? { ...r, cell: { x: 58, y: 3 }, heading: 'N' } : r,
+      ),
       pallets: { ...FULFILMENT_PALLETS },
       events: [
         {
@@ -81,10 +92,12 @@ const SCENARIOS: Record<MapId, Scenario[]> = {
         { kind: 'low-battery', robot: 'robot-5', battery: 18 },
       ],
       phrases: [
-        'Clear aisle D with robot 6',
-        'Send robot 5 to aisle A',
+        'Clear aisle H with two robots, keep off the racking walkway and the packing crossing',
+        'Send robot 3 to the packing station, avoid the conveyor heads',
         'Charge robot 5',
-        'Send robot 2 to the north aisle',
+        'Send robot 5 to staging lane 6',
+        'Send robot 1 to dock door 3',
+        'Send robot 6 along the racking walkway',
       ],
     },
   ],

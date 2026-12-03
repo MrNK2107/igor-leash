@@ -1,6 +1,6 @@
 // Shared test helpers for IGOR (not imported by runtime code).
 import type { Cell, Robot, Tick, WarehouseState } from '../src/domain/types';
-import { initialWorld } from '../src/domain/world';
+import { classicState as initialWorld } from './fixtures/classic';
 
 export const cell = (x: number, y: number): Cell => ({ x, y });
 

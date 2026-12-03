@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { apply } from '../src/domain/apply';
 import { compile } from '../src/domain/compile';
 import type { Cell, Tick, WarehouseState } from '../src/domain/types';
-import { initialWorld } from '../src/domain/world';
+import { classicState as initialWorld } from './fixtures/classic';
 import { conflictsOf, worldWith } from './helpers';
 
 const ref = (name: string) => ({ ref: name });
