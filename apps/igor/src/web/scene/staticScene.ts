@@ -12,6 +12,7 @@ import { buildPeople } from './parts/people';
 import { addBulkStacks, buildRacking } from './parts/racking';
 import { buildRooms } from './parts/rooms';
 import { buildShell } from './parts/shell';
+import { buildSite } from './parts/site';
 import { buildSignage } from './parts/signage';
 import { buildNavGrid, buildZones } from './parts/zones';
 
@@ -46,6 +47,7 @@ export function buildStaticScene(world: World): StaticScene {
 
   const shell = buildShell(ctx);
   root.add(
+    buildSite(ctx),
     shell,
     racking,
     buildDocks(ctx),
@@ -96,6 +98,16 @@ export function buildStaticScene(world: World): StaticScene {
       mats.dispose();
     },
   };
+}
+
+/** Show or hide the groups the LAYERS panel controls. */
+export function applyLayers(
+  s: Pick<StaticScene, 'layers'>,
+  layers: Record<LayerId, boolean>,
+): void {
+  for (const [id, g] of Object.entries(s.layers)) {
+    if (g !== undefined) g.visible = layers[id as LayerId];
+  }
 }
 
 /** Meshes (including instanced meshes, lines and points) in an object tree. */

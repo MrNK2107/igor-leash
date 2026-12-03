@@ -4,8 +4,8 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import { igorRules } from '../domain/rules/index';
 import { describeStep } from './describeStep';
 import type { Cell, WarehouseState } from '../domain/types';
-import type { MapId, ScenarioWorld } from '../world';
-import { DEFAULT_LAYERS, type LayerId, type Layers } from './layers';
+import { scenarioById, scenariosFor, type MapId, type ScenarioWorld } from '../world';
+import type { LayerId, Layers } from './layers';
 import {
   checkProxyHealth,
   createIgorLiveAdapter,
@@ -14,8 +14,12 @@ import {
   type HealthFetch,
 } from './adapters';
 import type { Focus } from './highlight';
+import type { FieldReport } from './fleetView';
+import type { Selection } from './pick';
 import { runCommand, type CommandOutcome, type ReplyMeta } from './pipeline';
+import type { BridgeClient } from './ros/bridge';
 import { loadWorld } from './startWorld';
+import type { GateSlot, Runtime } from './verdictTicks';
 import { DEFAULT_MAP, DEFAULT_SCENARIO, DEFAULT_SEED, type WorldChoice } from './url';
 import {
   DEFAULT_PREFS,
@@ -72,6 +76,7 @@ export type VerdictView =
 export interface HistoryEntry {
   id: number;
   text: string;
+  /** `reset` is a marker line (world reset, map or scenario changed), not a command. */
   status: 'approved' | 'rejected' | 'no-plan' | 'reset';
   rules: readonly string[];
   mode: 'live' | 'scripted';
@@ -92,6 +97,21 @@ export interface ModeBadge {
   label: 'LIVE AI' | 'DEMO · scripted';
   detail: string;
 }
+
+/** The local leash-bridge (`?ros=1` only): ROS live mode and its latched e-stop. */
+export type RosSlot =
+  | { status: 'off' }
+  | { status: 'connecting' }
+  | { status: 'offline'; reason: string }
+  | {
+      status: 'live';
+      connected: boolean;
+      estop: { engaged: boolean; reason: string };
+      /** Set while an e-stop or reset request is on its way. */
+      pending: 'estop' | 'reset' | null;
+      /** Why the last e-stop or reset request failed, shown next to the button. */
+      error: string | null;
+    };
 
 export interface IgorState {
   /** The authoritative world: replaced by `execute`'s result when a plan is approved. */
@@ -116,6 +136,17 @@ export interface IgorState {
   liveEnabled: boolean;
   health: HealthState;
   lastReply: ReplyMeta | null;
+  /** What the INSPECTOR shows; null when nothing is selected. */
+  selection: Selection | null;
+  /** Push-to-talk opted in from the SCOPE panel (persisted, off by default). */
+  voice: boolean;
+  /** Browser safety-field reports per robot id (display only, written by the scene). */
+  fields: Readonly<Record<string, FieldReport>>;
+  /** Where plans are checked: the browser demo, or the ROS runtime behind the bridge. */
+  runtime: Runtime;
+  /** The ROS gate's answer for the current verdict (ROS modes only). */
+  gate: GateSlot;
+  ros: RosSlot;
 
   setDraft(text: string): void;
   submit(text?: string): Promise<void>;
@@ -132,6 +163,18 @@ export interface IgorState {
   setLive(on: boolean): boolean;
   checkHealth(): Promise<void>;
   reset(): void;
+  /** Switch map (to its default scenario) or scenario: clears plan, trace and selection. */
+  setMap(id: MapId): void;
+  setScenario(id: string): void;
+  select(sel: Selection | null): void;
+  setVoice(on: boolean): void;
+  setFieldReport(robot: string, report: FieldReport | null): void;
+  dismissNotice(): void;
+  /** Read the bridge state (ROS live mode). */
+  checkRos(): Promise<void>;
+  engageEstop(): Promise<void>;
+  /** Release the latched e-stop for the whole fleet; the reason is required by the bridge. */
+  resetEstop(reason: string): Promise<boolean>;
 }
 
 export type IgorStore = StoreApi<IgorState>;
@@ -149,6 +192,8 @@ export interface StoreDeps {
   choice?: WorldChoice;
   /** The URL fallback reason from `parseWorldUrl`, if any. */
   notice?: string | null;
+  /** `?ros=1` with a bridge client: ROS live mode (e-stop, plans forwarded to the gate). */
+  bridge?: BridgeClient | undefined;
 }
 
 /** Plan steps in plain words (see describeStep). Display only. */
@@ -269,14 +314,14 @@ function defaultFetch(): (FetchLike & HealthFetch) | undefined {
 }
 
 export function createIgorStore(deps: StoreDeps = {}): IgorStore {
-  const choice: WorldChoice = deps.choice ?? {
+  let choice: WorldChoice = deps.choice ?? {
     mapId: DEFAULT_MAP,
     scenarioId: DEFAULT_SCENARIO,
     seed: deps.seed ?? WORLD_SEED,
   };
-  const loaded = loadWorld(choice);
+  let loaded = loadWorld(choice);
   const initialWorld = (): WarehouseState => structuredClone(loaded.state);
-  const scripted = deps.scripted ?? createIgorScriptedAdapter(choice.mapId);
+  let scripted = deps.scripted ?? createIgorScriptedAdapter(choice.mapId);
   const fetchFn = deps.fetch ?? defaultFetch();
   const proxyUrl = deps.proxyUrl?.replace(/\/+$/, '');
   const live: LlmAdapter | undefined =
@@ -284,14 +329,73 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
       ? createIgorLiveAdapter(proxyUrl, fetchFn)
       : undefined;
   const prefs = deps.storage === undefined ? DEFAULT_PREFS : loadPrefs(deps.storage);
+  const bridge = deps.bridge;
 
   let nextId = 1;
   let runId = 0;
 
   return createStore<IgorState>()((set, get) => {
     const remember = (): void => {
-      const { view, speed } = get();
-      savePrefs(deps.storage, { view, speed });
+      const { view, speed, layers, voice } = get();
+      savePrefs(deps.storage, { view, speed, layers, voice });
+    };
+    const marker = (text: string): HistoryEntry => ({
+      id: nextId++,
+      text,
+      status: 'reset',
+      rules: [],
+      mode: 'scripted',
+    });
+    /** Back to the start of the current world: no plan, no trace, nothing selected. */
+    const clearRun = (text: string): void => {
+      runId++;
+      set({
+        history: [marker(text), ...get().history].slice(0, HISTORY_LIMIT),
+        lastReply: null,
+        world: initialWorld(),
+        playback: null,
+        verdict: null,
+        gate: { kind: 'none' },
+        selection: null,
+        fields: {},
+        busy: false,
+        draft: '',
+      });
+    };
+    const loadChoice = (next: WorldChoice, text: string): void => {
+      const mapChanged = next.mapId !== choice.mapId;
+      choice = next;
+      loaded = loadWorld(choice);
+      if (mapChanged && deps.scripted === undefined) {
+        scripted = createIgorScriptedAdapter(choice.mapId);
+      }
+      set({
+        mapId: choice.mapId,
+        scenarioId: choice.scenarioId,
+        seed: choice.seed,
+        generated: loaded.generated,
+        notice: null,
+      });
+      clearRun(text);
+    };
+    const patchRos = (patch: Partial<Extract<RosSlot, { status: 'live' }>>): void => {
+      const r = get().ros;
+      if (r.status === 'live') set({ ros: { ...r, ...patch } });
+    };
+    /** In ROS live mode an approved plan goes on to the bridge, the Python gate and Z3. */
+    const forward = async (id: number, plan: unknown): Promise<void> => {
+      if (bridge === undefined || get().ros.status !== 'live') return;
+      set({ gate: { kind: 'waiting' } });
+      const r = await bridge.plan({
+        map: choice.mapId,
+        scenario: choice.scenarioId,
+        seed: choice.seed,
+        plan,
+      });
+      if (id !== runId) return;
+      set({
+        gate: r.ok ? { kind: 'verdict', verdict: r.value } : { kind: 'refused', reason: r.reason },
+      });
     };
 
     return {
@@ -300,7 +404,7 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
       scenarioId: choice.scenarioId,
       seed: choice.seed,
       generated: loaded.generated,
-      layers: { ...DEFAULT_LAYERS },
+      layers: { ...prefs.layers },
       notice: deps.notice ?? null,
       draft: '',
       busy: false,
@@ -315,6 +419,12 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
           ? { status: 'unavailable', reason: NO_PROXY_REASON }
           : { status: 'checking' },
       lastReply: null,
+      selection: null,
+      voice: prefs.voice,
+      fields: {},
+      runtime: 'scripted',
+      gate: { kind: 'none' },
+      ros: bridge === undefined ? { status: 'off' } : { status: 'connecting' },
 
       setDraft: (text) => set({ draft: text }),
 
@@ -325,7 +435,7 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
         // Snap any running animation to its end: the authoritative world is already final.
         if (state.playback !== null) get().finish();
         const id = ++runId;
-        set({ busy: true, draft: command });
+        set({ busy: true, draft: command, gate: { kind: 'none' } });
         const { world, liveEnabled } = get();
         const outcome = await runCommand(
           { scripted, live, timer: deps.timer },
@@ -346,12 +456,14 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
           set({
             ...common,
             world: outcome.finalWorld,
+            fields: {},
             playback: {
               frames: outcome.frames,
               position: 0,
               playing: outcome.frames.length > 1,
             },
           });
+          void forward(id, outcome.plan);
         } else {
           // Rejected or not understood: nothing moves, world and robots stay as they are.
           set(common);
@@ -419,6 +531,7 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
       },
       setLayer(id, on) {
         set({ layers: { ...get().layers, [id]: on } });
+        remember();
       },
 
       setLive(on) {
@@ -443,23 +556,91 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
       },
 
       reset() {
-        runId++;
-        const marker: HistoryEntry = {
-          id: nextId++,
-          text: 'World reset',
-          status: 'reset',
-          rules: [],
-          mode: 'scripted',
-        };
+        clearRun('World reset');
+      },
+
+      setMap(id) {
+        const first = scenariosFor(id)[0]?.id;
+        if (first === undefined) return;
+        const scenarioId = id === DEFAULT_MAP ? DEFAULT_SCENARIO : first;
+        loadChoice({ mapId: id, scenarioId, seed: choice.seed }, `Map changed: ${id}`);
+      },
+      setScenario(id) {
+        const scenario = scenarioById(choice.mapId, id);
+        if (scenario === undefined || id === choice.scenarioId) return;
+        loadChoice({ ...choice, scenarioId: id }, `Scenario changed: ${scenario.name}`);
+      },
+      select(sel) {
+        const cur = get().selection;
+        if (cur?.kind === sel?.kind && cur?.id === sel?.id) return;
+        set({ selection: sel });
+      },
+      setVoice(on) {
+        set({ voice: on });
+        remember();
+      },
+      setFieldReport(robot, report) {
+        const cur = get().fields[robot];
+        if (report === null) {
+          if (cur === undefined) return;
+          const next = { ...get().fields };
+          delete next[robot];
+          set({ fields: next });
+          return;
+        }
+        if (
+          cur !== undefined &&
+          cur.state === report.state &&
+          cur.cause === report.cause &&
+          cur.distance === report.distance
+        )
+          return;
+        set({ fields: { ...get().fields, [robot]: report } });
+      },
+      dismissNotice() {
+        set({ notice: null });
+      },
+
+      async checkRos() {
+        if (bridge === undefined) return;
+        const r = await bridge.state();
+        if (!r.ok) {
+          set({ ros: { status: 'offline', reason: r.reason }, runtime: 'scripted' });
+          return;
+        }
+        const prev = get().ros;
         set({
-          history: [marker, ...get().history].slice(0, HISTORY_LIMIT),
-          lastReply: null,
-          world: initialWorld(),
-          playback: null,
-          verdict: null,
-          busy: false,
-          draft: '',
+          runtime: 'ros-live',
+          ros: {
+            status: 'live',
+            connected: r.value.connected,
+            estop: { engaged: r.value.estop.engaged, reason: r.value.estop.reason },
+            pending: prev.status === 'live' ? prev.pending : null,
+            error: prev.status === 'live' ? prev.error : null,
+          },
         });
+      },
+      async engageEstop() {
+        if (bridge === undefined || get().ros.status !== 'live') return;
+        patchRos({ pending: 'estop', error: null });
+        // the robots stop now; the browser playback stops with them
+        get().pause();
+        const r = await bridge.estop('E-STOP pressed in the console');
+        if (r.ok) patchRos({ pending: null, estop: { engaged: true, reason: r.value.reason } });
+        else patchRos({ pending: null, error: `E-stop not confirmed: ${r.reason}` });
+      },
+      async resetEstop(reason) {
+        const why = reason.trim();
+        if (bridge === undefined || get().ros.status !== 'live' || why === '') return false;
+        patchRos({ pending: 'reset', error: null });
+        const r = await bridge.reset(why);
+        if (!r.ok) {
+          patchRos({ pending: null, error: `Reset refused: ${r.reason}` });
+          return false;
+        }
+        patchRos({ pending: null });
+        await get().checkRos();
+        return true;
       },
     };
   });

@@ -27,14 +27,31 @@ export function playbackState(p: {
   return p.playing ? 'PLAYING' : 'PAUSED';
 }
 
-/** Stat tiles (tick, delivered, pallets left) above a table of the world as playback shows it. */
+/** PACT-style stat tiles for the world as playback shows it, with the playback state pill. */
 export function Telemetry() {
   const world = useIgor((s) => visibleWorld(s));
   const total = useIgor((s) => (s.playback === null ? 0 : s.playback.frames.length - 1));
   const index = useIgor((s) => (s.playback === null ? 0 : frameIndex(s.playback)));
   const playing = useIgor((s) => s.playback?.playing ?? false);
+  const history = useIgor((s) => s.history);
+  const next = useIgor((s) =>
+    s.playback === null ? null : (s.playback.frames[frameIndex(s.playback) + 1] ?? null),
+  );
   const state = playbackState({ started: total > 0, playing, index, total });
   const pallets = world.aisles.reduce((n, a) => n + a.pallets, 0);
+  const moving =
+    next === null
+      ? 0
+      : world.robots.filter((r) => {
+          const o = next.robots.find((x) => x.id === r.id);
+          return o !== undefined && (o.cell.x !== r.cell.x || o.cell.y !== r.cell.y);
+        }).length;
+  const lowest = world.robots.reduce(
+    (m, r) => (m === null || r.battery < m.battery ? r : m),
+    null as (typeof world.robots)[number] | null,
+  );
+  const approved = history.filter((h) => h.status === 'approved').length;
+  const rejected = history.filter((h) => h.status === 'rejected').length;
   return (
     <section className="panel telemetry" aria-label="Telemetry">
       <h2 className="panel-title">
@@ -49,37 +66,20 @@ export function Telemetry() {
       <div className="tiles">
         <Tile
           value={String(index)}
-          label="tick"
-          sub={total > 0 ? `of ${total}` : 'idle'}
+          label="Tick"
+          sub={total > 0 ? `of ${total}` : 'no plan'}
           testId="tick"
         />
-        <Tile value={String(world.delivered)} label="delivered" />
-        <Tile value={String(pallets)} label="pallets left" />
+        <Tile value={String(moving)} label="Moving" sub={`of ${world.robots.length}`} />
+        <Tile value={String(pallets)} label="Pallets left" sub={`${world.delivered} done`} />
+        <Tile value={String(approved)} label="Approved" sub="plans" />
+        <Tile value={String(rejected)} label="Rejected" sub="plans" />
+        <Tile
+          value={lowest === null ? '-' : `${lowest.battery}%`}
+          label="Low battery"
+          sub={lowest === null ? undefined : lowest.id}
+        />
       </div>
-      <table className="mono telemetry-table">
-        <thead>
-          <tr>
-            <th scope="col">robot</th>
-            <th scope="col">cell</th>
-            <th scope="col">battery</th>
-            <th scope="col">carrying</th>
-          </tr>
-        </thead>
-        <tbody>
-          {world.robots.map((r) => (
-            <tr key={r.id} data-robot={r.id}>
-              <th scope="row">{r.id}</th>
-              <td>
-                ({r.cell.x},{r.cell.y})
-              </td>
-              <td className={r.battery < 40 ? 'low' : undefined}>
-                {r.battery}%{r.battery < 40 ? ' low' : ''}
-              </td>
-              <td>{r.carrying ? 'yes' : 'no'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </section>
   );
 }

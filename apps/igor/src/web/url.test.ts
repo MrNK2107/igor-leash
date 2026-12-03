@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseWorldUrl } from './url';
+import { parseWorldUrl, worldSearch } from './url';
 
 describe('parseWorldUrl', () => {
   it('defaults to fulfilment / night-pick / seed 1 with no reason', () => {
@@ -9,6 +9,7 @@ describe('parseWorldUrl', () => {
       seed: 1,
       reason: null,
       debug: false,
+      ros: false,
     });
   });
 
@@ -19,6 +20,7 @@ describe('parseWorldUrl', () => {
       seed: 7,
       reason: null,
       debug: true,
+      ros: false,
     });
   });
 
@@ -28,5 +30,17 @@ describe('parseWorldUrl', () => {
     expect(r.reason).toBe('Unknown map in the link, showing fulfilment instead.');
     expect(parseWorldUrl('?seed=1.5').reason).toMatch(/whole number/);
     expect(parseWorldUrl('?scenario=freezer-run').reason).toMatch(/Unknown scenario/);
+  });
+});
+
+describe('worldSearch', () => {
+  it('writes map, scenario and seed and keeps every other parameter', () => {
+    const s = worldSearch('?debug=1&map=moon&ros=1', {
+      mapId: 'fulfilment',
+      scenarioId: 'blocked-aisle',
+      seed: 3,
+    });
+    expect(s).toBe('?map=fulfilment&scenario=blocked-aisle&seed=3&debug=1&ros=1');
+    expect(parseWorldUrl(s)).toMatchObject({ scenarioId: 'blocked-aisle', seed: 3, ros: true });
   });
 });

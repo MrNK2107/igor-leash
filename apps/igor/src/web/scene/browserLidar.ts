@@ -21,6 +21,9 @@ export interface LidarObstacles {
   boxes: Float64Array;
   /** Discs x, z, r. */
   discs: Float64Array;
+  /** Names per box and per disc ("Rack C-east", "Ana (picker)"), for the INSPECTOR. */
+  boxNames?: readonly string[];
+  discNames?: readonly string[];
 }
 
 /** Pose on the floor: metres, yaw about +Y (0 = east, forward axis +X). */
@@ -43,6 +46,8 @@ export interface Footprint {
 export function lidarObstacles(world: World, mountHeight = LIDAR.mount[2]): LidarObstacles {
   const boxes: number[] = [];
   const discs: number[] = [];
+  const boxNames: string[] = [];
+  const discNames: string[] = [];
   for (const w of world.walls) {
     const alongX = w.side === 'N' || w.side === 'S';
     const len = alongX ? w.rect.x1 - w.rect.x0 : w.rect.z1 - w.rect.z0;
@@ -55,6 +60,7 @@ export function lidarObstacles(world: World, mountHeight = LIDAR.mount[2]): Lida
       if (a1 - a0 < 1e-6) return;
       if (alongX) boxes.push(w.rect.x0 + a0, w.rect.z0, w.rect.x0 + a1, w.rect.z1);
       else boxes.push(w.rect.x0, w.rect.z0 + a0, w.rect.x1, w.rect.z0 + a1);
+      boxNames.push(w.name);
     };
     for (const [g0, g1] of gaps) {
       push(a, g0);
@@ -62,23 +68,41 @@ export function lidarObstacles(world: World, mountHeight = LIDAR.mount[2]): Lida
     }
     push(a, len);
   }
-  const rects = [
-    ...world.racks.map((r) => r.rect),
-    ...world.conveyors.map((c) => c.rect),
-    ...world.workstations.map((c) => c.rect),
-    ...world.rooms.map((r) => r.rect),
-    ...world.stacks.map((s) => s.rect),
+  const solids = [
+    ...world.racks,
+    ...world.conveyors,
+    ...world.workstations,
+    ...world.rooms,
+    ...world.stacks,
   ];
-  for (const r of rects) boxes.push(r.x0, r.z0, r.x1, r.z1);
+  for (const { rect: r, name } of solids) {
+    boxes.push(r.x0, r.z0, r.x1, r.z1);
+    boxNames.push(name);
+  }
   for (const c of world.columns) {
     boxes.push(c.x - c.size / 2, c.z - c.size / 2, c.x + c.size / 2, c.z + c.size / 2);
+    boxNames.push(c.name);
   }
   for (const i of world.incidents) {
-    for (const c of i.cells) boxes.push(c.x + 0.1, c.y + 0.1, c.x + 0.9, c.y + 0.9);
+    for (const c of i.cells) {
+      boxes.push(c.x + 0.1, c.y + 0.1, c.x + 0.9, c.y + 0.9);
+      boxNames.push(i.name);
+    }
   }
-  for (const p of world.people) discs.push(p.x, p.z, 0.25);
-  for (const f of world.forklifts) discs.push(f.x, f.z, 1.1);
-  return { boxes: new Float64Array(boxes), discs: new Float64Array(discs) };
+  for (const p of world.people) {
+    discs.push(p.x, p.z, 0.25);
+    discNames.push(`${p.name} (${p.role})`);
+  }
+  for (const f of world.forklifts) {
+    discs.push(f.x, f.z, 1.1);
+    discNames.push(f.name);
+  }
+  return {
+    boxes: new Float64Array(boxes),
+    discs: new Float64Array(discs),
+    boxNames,
+    discNames,
+  };
 }
 
 /** Distance along the ray (ox, oz) + t (dx, dz) to an axis-aligned box, or Infinity. */
@@ -207,4 +231,40 @@ export function scan(
     out[i] = best <= spec.rangeMax ? best : spec.rangeMax;
   }
   return out;
+}
+
+/**
+ * What a lidar return at floor point (x, z) most likely hit: another robot (by id, `others` as
+ * x, z, yaw triples with their ids), a person or forklift, or the named solid it lies on.
+ * Display only (the INSPECTOR's "stopped by the safety field: robot-2 at 0.8 m").
+ */
+export function hitName(
+  obstacles: LidarObstacles,
+  others: Float64Array,
+  otherIds: readonly string[],
+  footprint: Footprint,
+  x: number,
+  z: number,
+): string {
+  const reach = Math.hypot(footprint.length, footprint.width) / 2 + 0.1;
+  for (let k = 0; k * 3 + 2 < others.length; k++) {
+    const d = Math.hypot((others[k * 3] ?? 0) - x, (others[k * 3 + 1] ?? 0) - z);
+    if (d <= reach) return otherIds[k] ?? 'another robot';
+  }
+  const { boxes, discs } = obstacles;
+  for (let k = 0; k * 3 + 2 < discs.length; k++) {
+    const d = Math.hypot((discs[k * 3] ?? 0) - x, (discs[k * 3 + 1] ?? 0) - z);
+    if (d <= (discs[k * 3 + 2] ?? 0) + 0.05) return obstacles.discNames?.[k] ?? 'a person';
+  }
+  for (let k = 0; k * 4 + 3 < boxes.length; k++) {
+    const e = 0.05;
+    if (
+      x >= (boxes[k * 4] ?? 0) - e &&
+      x <= (boxes[k * 4 + 2] ?? 0) + e &&
+      z >= (boxes[k * 4 + 1] ?? 0) - e &&
+      z <= (boxes[k * 4 + 3] ?? 0) + e
+    )
+      return obstacles.boxNames?.[k] ?? 'an obstacle';
+  }
+  return 'an obstacle';
 }

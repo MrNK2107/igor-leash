@@ -17,6 +17,8 @@ export interface UrlChoice extends WorldChoice {
   /** One plain sentence when a URL value was ignored, else null. */
   reason: string | null;
   debug: boolean;
+  /** `?ros=1`: talk to the local leash-bridge (ROS live mode, igor-amr task 18). */
+  ros: boolean;
 }
 
 const mapSchema = z.enum(MAP_IDS);
@@ -63,5 +65,28 @@ export function parseWorldUrl(search: string): UrlChoice {
       );
   }
 
-  return { mapId, scenarioId, seed, reason: reasons[0] ?? null, debug: q.get('debug') === '1' };
+  return {
+    mapId,
+    scenarioId,
+    seed,
+    reason: reasons[0] ?? null,
+    debug: q.get('debug') === '1',
+    ros: q.get('ros') === '1',
+  };
+}
+
+/**
+ * The query string for a world choice: `map`, `scenario` and `seed` are written (in that order),
+ * every other parameter of `search` is kept. Used with `history.replaceState`, so a shared link
+ * opens the same map, scenario and seed.
+ */
+export function worldSearch(search: string, choice: WorldChoice): string {
+  const q = new URLSearchParams(search);
+  for (const k of ['map', 'scenario', 'seed']) q.delete(k);
+  const out = new URLSearchParams();
+  out.set('map', choice.mapId);
+  out.set('scenario', choice.scenarioId);
+  out.set('seed', String(choice.seed));
+  for (const [k, v] of q) out.append(k, v);
+  return `?${out.toString()}`;
 }

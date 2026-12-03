@@ -1,13 +1,15 @@
 import { OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties, type RefObject } from 'react';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useStore } from 'zustand';
 import type { ScenarioWorld } from '../../world';
+import { fleetColour } from '../fleetView';
 import type { Layers } from '../layers';
+import { pickAt, rayToFloor } from '../pick';
 import type { IgorStore } from '../store';
-import { framePerspective, sceneBounds, topDownZoom, VIEW, type Box3 } from './camera';
+import { framePerspective, sceneBounds, topDownZoom, VIEW, workBounds, type Box3 } from './camera';
 import { cellToMetric } from './coords';
 import { Fleet } from './fleet';
 import { LabelDriver, type LabelRefs } from './Labels';
@@ -15,15 +17,16 @@ import { worldLabels } from './labelLayout';
 import { RejectionMarker } from './Rejection';
 import { Routes } from './Routes';
 import { SafetyFields } from './SafetyFields';
-import { buildStaticScene } from './staticScene';
+import { SelectionMarker } from './SelectionMarker';
+import { applyLayers, buildStaticScene } from './staticScene';
 import { Trails } from './Trails';
 import { UrdfRobots } from './UrdfRobots';
 import { ZoneEmphasis } from './Zones';
 
 const BG = '#0d1119';
 
-function Cameras(props: { box: Box3; top: boolean }) {
-  const { box, top } = props;
+function Cameras(props: { box: Box3; work: Box3; top: boolean }) {
+  const { box, work, top } = props;
   const size = useThree((s) => s.size);
   const controls = useRef<OrbitControlsImpl>(null);
   const aspect = size.width / Math.max(1, size.height);
@@ -45,7 +48,9 @@ function Cameras(props: { box: Box3; top: boolean }) {
     );
   }
 
-  const f = framePerspective(box, aspect);
+  // default framing on the working floor; zooming out may still show the whole site
+  const f = framePerspective(work, aspect);
+  const all = framePerspective(box, aspect);
   const polar = Math.PI / 2 - VIEW.elevation;
   const clampTarget = () => {
     const c = controls.current;
@@ -79,7 +84,7 @@ function Cameras(props: { box: Box3; top: boolean }) {
         minAzimuthAngle={VIEW.azimuth - 0.7}
         maxAzimuthAngle={VIEW.azimuth + 0.7}
         minDistance={f.distance * 0.08}
-        maxDistance={f.distance * 1.12}
+        maxDistance={all.distance * 1.15}
         onChange={clampTarget}
       />
     </>
@@ -125,6 +130,67 @@ function Lighting(props: { box: Box3 }) {
   );
 }
 
+const ndc = new THREE.Vector2();
+const ray = new THREE.Raycaster();
+const proj = new THREE.Vector3();
+
+/**
+ * Click to inspect: a click (not a drag) picks the robot nearest the pointer on screen, else the
+ * element under the first solid or floor point the camera ray meets. Plain DOM listeners and
+ * analytic ray tests: no per-move raycasting against the instanced scene.
+ */
+function Picker(props: { store: IgorStore; world: ScenarioWorld; fleet: Fleet }) {
+  const { store, world, fleet } = props;
+  const gl = useThree((s) => s.gl);
+  const get = useThree((s) => s.get);
+  useEffect(() => {
+    const el = gl.domElement;
+    let down: [number, number] | null = null;
+    const onDown = (e: PointerEvent) => {
+      down = e.button === 0 ? [e.clientX, e.clientY] : null;
+    };
+    const onUp = (e: PointerEvent) => {
+      const d = down;
+      down = null;
+      if (d === null || Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 5) return;
+      const rect = el.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      const camera = get().camera;
+      let best = -1;
+      let bestD = 24;
+      for (let i = 0; i < fleet.n; i++) {
+        proj.set(fleet.x[i] ?? 0, 0.5, fleet.z[i] ?? 0).project(camera);
+        const sx = ((proj.x + 1) / 2) * rect.width;
+        const sy = ((1 - proj.y) / 2) * rect.height;
+        const dist = Math.hypot(sx - px, sy - py);
+        if (dist < bestD) {
+          bestD = dist;
+          best = i;
+        }
+      }
+      const id = fleet.ids[best];
+      if (id !== undefined) {
+        store.getState().select({ kind: 'robot', id });
+        return;
+      }
+      ndc.set((px / rect.width) * 2 - 1, -(py / rect.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const o = ray.ray.origin;
+      const dir = ray.ray.direction;
+      const hit = rayToFloor(world, [o.x, o.y, o.z], [dir.x, dir.y, dir.z]);
+      store.getState().select(hit === null ? null : pickAt(world, hit.x, hit.z));
+    };
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('pointerup', onUp);
+    return () => {
+      el.removeEventListener('pointerdown', onDown);
+      el.removeEventListener('pointerup', onUp);
+    };
+  }, [gl, get, store, world, fleet]);
+  return null;
+}
+
 /** Updates the shared fleet poses first thing every frame; everything else reads them. */
 function FleetDriver(props: { store: IgorStore; fleet: Fleet; reducedMotion: boolean }) {
   const { store, fleet, reducedMotion } = props;
@@ -156,9 +222,7 @@ function Warehouse(props: {
     statics.overhead.visible = !top && q > 0;
   });
   useEffect(() => {
-    for (const [id, g] of Object.entries(statics.layers)) {
-      if (g !== undefined) g.visible = layers[id as keyof Layers];
-    }
+    applyLayers(statics, layers);
     // trusses and light fittings would hide the floor in the top-down view
     statics.overhead.visible = !top && fade.current !== 0;
   }, [statics, layers, top]);
@@ -176,7 +240,9 @@ function Warehouse(props: {
       <UrdfRobots fleet={fleet} />
       <Trails fleet={fleet} reducedMotion={reducedMotion} visible={layers.routes} />
       <Routes store={store} fleet={fleet} visible={layers.routes} />
-      <SafetyFields world={world} fleet={fleet} visible={layers.fields} />
+      <SafetyFields world={world} fleet={fleet} visible={layers.fields} store={store} />
+      <SelectionMarker store={store} world={world} fleet={fleet} />
+      <Picker store={store} world={world} fleet={fleet} />
       {layers.zones ? <ZoneEmphasis zone={zone} reducedMotion={reducedMotion} /> : null}
       {focus !== null ? <RejectionMarker focus={focus} reducedMotion={reducedMotion} /> : null}
       <LabelDriver
@@ -202,6 +268,7 @@ export default function Scene(props: { store: IgorStore; reducedMotion: boolean 
   const verdict = useStore(store, (s) => s.verdict);
   const fleet = useMemo(() => new Fleet(world, store.getState().world), [world, store]);
   const box = useMemo(() => sceneBounds(world), [world]);
+  const work = useMemo(() => workBounds(world), [world]);
   const labels = useMemo(() => worldLabels(world), [world]);
   const labelRefs = useRef<LabelRefs>({ els: [] });
   const focus = verdict !== null && verdict.kind === 'rejected' ? verdict.focus : null;
@@ -219,7 +286,7 @@ export default function Scene(props: { store: IgorStore; reducedMotion: boolean 
         aria-label={`${world.name}: racking aisles, dock doors with trailers, packing area and ${fleet.n} robots. The telemetry panel lists every robot's cell.`}
       >
         <Lighting box={box} />
-        <Cameras box={box} top={view === 'top'} />
+        <Cameras box={box} work={work} top={view === 'top'} />
         <Warehouse
           store={store}
           world={world}
@@ -242,8 +309,9 @@ export default function Scene(props: { store: IgorStore; reducedMotion: boolean 
             ref={setEl(labels.length + i)}
             className="scene-label scene-label-robot"
             data-field="clear"
+            style={{ '--robot': fleetColour(i) } as CSSProperties}
           >
-            R{id.replace('robot-', '')}
+            <span className="robot-dot" />R{id.replace('robot-', '')}
             <small />
           </div>
         ))}

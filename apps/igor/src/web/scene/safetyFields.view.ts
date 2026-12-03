@@ -58,6 +58,36 @@ export function fieldState(ranges: Float32Array, band: Band, spec: LidarSpec = L
 
 export const FIELD_WORD: readonly string[] = ['', 'slowing', 'stopped'];
 
+/**
+ * The decisive return: the nearest one inside the protective field, else the nearest inside the
+ * warning field. `beam` is -1 when the fields are clear. Agrees with `fieldState`.
+ */
+export function fieldHit(
+  ranges: Float32Array,
+  band: Band,
+  spec: LidarSpec = LIDAR,
+): { state: number; beam: number; range: number } {
+  const mx = spec.mount[0] ?? 0;
+  const my = spec.mount[1] ?? 0;
+  let stop = -1;
+  let warn = -1;
+  for (let i = 0; i < ranges.length; i++) {
+    const r = ranges[i] ?? spec.rangeMax;
+    if (r >= spec.rangeMax || r < spec.rangeMin) continue;
+    const a = beamAngle(i, spec);
+    const x = mx + r * Math.cos(a);
+    const y = my + r * Math.sin(a);
+    if (insidePoly(band.protective, x, y)) {
+      if (stop < 0 || r < (ranges[stop] ?? Infinity)) stop = i;
+    } else if (insidePoly(band.warning, x, y)) {
+      if (warn < 0 || r < (ranges[warn] ?? Infinity)) warn = i;
+    }
+  }
+  if (stop >= 0) return { state: FIELD.stopped, beam: stop, range: ranges[stop] ?? 0 };
+  if (warn >= 0) return { state: FIELD.slowing, beam: warn, range: ranges[warn] ?? 0 };
+  return { state: FIELD.clear, beam: -1, range: 0 };
+}
+
 /** Longest forward reach of a polygon in base_link (for tests and labels). */
 export function reach(p: Poly): number {
   return p.points.reduce((m, q) => Math.max(m, q[0]), -Infinity);
@@ -83,6 +113,11 @@ function put(
   out[o + 2] = oz + fz * px + lz * py;
 }
 
+/** Scratch for the outline ribbon corners (no allocation per frame). */
+const rib = new Float64Array(8);
+const pt: [number, number] = [0, 0];
+const QUAD = [0, 1, 2, 0, 2, 3] as const;
+
 const MAX_POINTS = Math.max(
   ...BANDS.flatMap((b) => [b.protective.points.length, b.warning.points.length]),
 );
@@ -96,14 +131,17 @@ export interface FieldPoses {
   speed: ArrayLike<number>;
 }
 
+/** Outline ribbon widths on the floor (metres): wide enough to read on a 1080p video. */
+const OUTLINE_WIDTH = [0.06, 0.08] as const;
+
 /**
  * The field polygons of every robot as two translucent floor meshes (warning amber, protective
- * red) and one outline, rewritten in place each frame (buffers allocated once).
+ * red) and one outline ribbon mesh, rewritten in place each frame (buffers allocated once).
  */
 export class FieldOverlay {
   readonly group = new THREE.Group();
   private readonly fills: { mesh: THREE.Mesh; pos: Float32Array }[] = [];
-  private readonly outline: THREE.LineSegments;
+  private readonly outline: THREE.Mesh;
   private readonly outlinePos: Float32Array;
   private readonly outlineCol: Float32Array;
   private readonly counts = new Int32Array(2);
@@ -111,7 +149,7 @@ export class FieldOverlay {
   constructor(robots: number) {
     this.group.name = 'safety-fields';
     const colours = ['#ffb454', '#ff4d4d'];
-    const opacity = [0.16, 0.3];
+    const opacity = [0.2, 0.32];
     for (let k = 0; k < 2; k++) {
       const pos = new Float32Array(robots * (MAX_POINTS - 2) * 9);
       const g = new THREE.BufferGeometry();
@@ -139,8 +177,9 @@ export class FieldOverlay {
       this.fills.push({ mesh, pos });
       this.group.add(mesh);
     }
-    this.outlinePos = new Float32Array(robots * 2 * MAX_POINTS * 6);
-    this.outlineCol = new Float32Array(robots * 2 * MAX_POINTS * 6);
+    // two triangles (six vertices) per polygon edge
+    this.outlinePos = new Float32Array(robots * 2 * MAX_POINTS * 18);
+    this.outlineCol = new Float32Array(robots * 2 * MAX_POINTS * 18);
     const lg = new THREE.BufferGeometry();
     lg.setAttribute(
       'position',
@@ -150,14 +189,18 @@ export class FieldOverlay {
       'color',
       new THREE.BufferAttribute(this.outlineCol, 3).setUsage(THREE.DynamicDrawUsage),
     );
-    this.outline = new THREE.LineSegments(
+    this.outline = new THREE.Mesh(
       lg,
-      new THREE.LineBasicMaterial({
+      new THREE.MeshBasicMaterial({
         vertexColors: true,
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.95,
         depthWrite: false,
         toneMapped: false,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -11,
+        polygonOffsetUnits: -11,
       }),
     );
     this.outline.name = 'field-outlines';
@@ -196,20 +239,39 @@ export class FieldOverlay {
           put(fill.pos, o + 6, ox, oz, fx, fz, lx, lz, pts[j + 1], y);
           this.counts[k] = (this.counts[k] ?? 0) + 1;
         }
-        // outline: amber warning, red protective; brighter when the lidar sees something in it
+        // outline ribbon: amber warning, red protective; brighter when the lidar sees something
         const hot = (k === 1 && state === FIELD.stopped) || (k === 0 && state !== FIELD.clear);
         const r = 1;
-        const gC = k === 0 ? (hot ? 0.8 : 0.6) : hot ? 0.45 : 0.3;
-        const bC = k === 0 ? (hot ? 0.45 : 0.25) : hot ? 0.45 : 0.3;
+        const gC = k === 0 ? (hot ? 0.9 : 0.72) : hot ? 0.55 : 0.3;
+        const bC = k === 0 ? (hot ? 0.5 : 0.3) : hot ? 0.5 : 0.28;
+        const half = (OUTLINE_WIDTH[k] ?? 0.06) / 2;
         for (let j = 0; j < pts.length; j++) {
-          const n = (j + 1) % pts.length;
-          const o = lines * 6;
-          put(this.outlinePos, o, ox, oz, fx, fz, lx, lz, pts[j], y + 0.001);
-          put(this.outlinePos, o + 3, ox, oz, fx, fz, lx, lz, pts[n], y + 0.001);
-          for (let c = 0; c < 2; c++) {
-            this.outlineCol[o + c * 3] = r;
-            this.outlineCol[o + c * 3 + 1] = gC;
-            this.outlineCol[o + c * 3 + 2] = bC;
+          const a = pts[j];
+          const b = pts[(j + 1) % pts.length];
+          if (a === undefined || b === undefined) continue;
+          // edge normal in base_link, so the ribbon is centred on the polygon edge
+          const ex = b[0] - a[0];
+          const ey = b[1] - a[1];
+          const len = Math.hypot(ex, ey) || 1;
+          const nx = (-ey / len) * half;
+          const ny = (ex / len) * half;
+          const o = lines * 18;
+          rib[0] = a[0] + nx;
+          rib[1] = a[1] + ny;
+          rib[2] = a[0] - nx;
+          rib[3] = a[1] - ny;
+          rib[4] = b[0] - nx;
+          rib[5] = b[1] - ny;
+          rib[6] = b[0] + nx;
+          rib[7] = b[1] + ny;
+          for (let q = 0; q < 6; q++) {
+            const c = QUAD[q] ?? 0;
+            pt[0] = rib[c * 2] ?? 0;
+            pt[1] = rib[c * 2 + 1] ?? 0;
+            put(this.outlinePos, o + q * 3, ox, oz, fx, fz, lx, lz, pt, y + 0.001);
+            this.outlineCol[o + q * 3] = r;
+            this.outlineCol[o + q * 3 + 1] = gC;
+            this.outlineCol[o + q * 3 + 2] = bC;
           }
           lines++;
         }
@@ -223,7 +285,7 @@ export class FieldOverlay {
       (g.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
     }
     const lg = this.outline.geometry;
-    lg.setDrawRange(0, lines * 2);
+    lg.setDrawRange(0, lines * 6);
     (lg.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
     (lg.getAttribute('color') as THREE.BufferAttribute).needsUpdate = true;
   }

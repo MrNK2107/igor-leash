@@ -7,6 +7,7 @@ import {
   topDownZoom,
   VIEW,
   viewDirection,
+  workBounds,
   type Vec3,
 } from './camera';
 import { cellToMetric, yawOfDirection, yawOfFacing } from './coords';
@@ -71,5 +72,15 @@ describe('camera framing', () => {
     const z = topDownZoom(box, 1200, 700);
     expect((box.max[0] - box.min[0]) * z).toBeLessThanOrEqual(1200);
     expect((box.max[2] - box.min[2]) * z).toBeLessThanOrEqual(700);
+  });
+});
+
+describe('default framing on the working floor', () => {
+  it('comes closer than the whole-site framing, from the same direction', () => {
+    for (const aspect of [1, 1.6, 2.2]) {
+      const work = framePerspective(workBounds(world), aspect);
+      const all = framePerspective(box, aspect);
+      expect(work.distance).toBeLessThan(all.distance);
+    }
   });
 });

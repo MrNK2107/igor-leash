@@ -5,66 +5,60 @@ import type { IgorStore } from './store';
 import { Chips } from './ui/Chips';
 import { CommandBar } from './ui/CommandBar';
 import { ErrorBoundary, SceneBoundary } from './ui/ErrorBoundary';
+import { FleetPanel } from './ui/FleetPanel';
 import { History } from './ui/History';
-import { ModeBadge } from './ui/ModeBadge';
-import { Playback } from './ui/Playback';
+import { InspectorPanel } from './ui/InspectorPanel';
+import { LayersPanel } from './ui/LayersPanel';
+import { Legend } from './ui/Legend';
+import { detectSpeech, SpeechContext, type RecognitionCtor } from './ui/Mic';
+import { ViewToggle } from './ui/Playback';
+import { ScopePanel } from './ui/ScopePanel';
 import { Telemetry } from './ui/Telemetry';
+import { TopBar } from './ui/TopBar';
 import { VerdictPanel } from './ui/VerdictPanel';
 
 // three.js and friends live in their own chunk; the page shell paints first.
 const Scene = lazy(() => import('./scene/Scene'));
 
-function Mark() {
-  // A robot head with a lantern eye: the one decorative element in the top bar.
-  return (
-    <svg
-      className="mark"
-      viewBox="0 0 24 24"
-      width="22"
-      height="22"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinejoin="round"
-      strokeLinecap="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <rect x="4" y="7" width="16" height="12" rx="2" />
-      <path d="M12 7V4M9 20v1M15 20v1" />
-      <circle cx="12" cy="13" r="2.2" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
+/** How often ROS live mode re-reads the bridge state (the latched e-stop, rosbridge link). */
+const ROS_POLL_MS = 2000;
 
-function Legend() {
+/** The URL's fallback reason, shown once over the stage until dismissed. */
+function Notice() {
+  const store = useIgorStore();
+  const notice = useIgor((s) => s.notice);
+  if (notice === null) return null;
   return (
-    <ul className="legend" aria-label="Map legend">
-      <li>
-        <span className="swatch swatch-nogo" aria-hidden="true" />
-        <span className="legend-key">NO-GO</span> robots must never enter
-      </li>
-      <li>
-        <span className="swatch swatch-human" aria-hidden="true" />
-        <span className="legend-key">HUMAN</span> people walk here
-      </li>
-      <li>
-        <span className="swatch swatch-slow" aria-hidden="true" />
-        <span className="legend-key">SLOW</span> one cell per tick
-      </li>
-    </ul>
+    <div className="notice" role="status">
+      <span>{notice}</span>
+      <button
+        type="button"
+        className="btn btn-quiet"
+        onClick={() => store.getState().dismissNotice()}
+      >
+        Dismiss
+      </button>
+    </div>
   );
 }
 
 function Shell() {
   const store = useIgorStore();
   const playing = useIgor((s) => s.playback?.playing ?? false);
+  const rosOn = useIgor((s) => s.ros.status !== 'off');
   const reduced = usePrefersReducedMotion();
   usePlaybackClock(store, playing);
 
   useEffect(() => {
     void store.getState().checkHealth();
   }, [store]);
+
+  useEffect(() => {
+    if (!rosOn) return;
+    void store.getState().checkRos();
+    const t = setInterval(() => void store.getState().checkRos(), ROS_POLL_MS);
+    return () => clearInterval(t);
+  }, [store, rosOn]);
 
   // "/" jumps to the command bar, like many consoles.
   useEffect(() => {
@@ -85,65 +79,58 @@ function Shell() {
       <a className="skip-link" href="#command">
         Skip to the command bar
       </a>
-      <header className="topbar">
-        <div className="brand">
-          <Mark />
-          <h1 className="wordmark">IGOR</h1>
-        </div>
-        <p className="purpose">
-          Tell the robots what to do. Leash checks every plan against 8 safety rules before anything
-          moves.
-        </p>
-        <div className="topbar-actions">
-          <ModeBadge />
-          <button type="button" className="btn" onClick={() => store.getState().reset()}>
-            Reset warehouse
-          </button>
-          <a className="back-link" href="../">
-            All demos
-          </a>
-        </div>
-      </header>
+      <TopBar />
+
+      <aside className="left" aria-label="Layers and scope">
+        <LayersPanel />
+        <ScopePanel />
+      </aside>
 
       <main className="stage-area" id="main">
-        <Playback />
         <div className="viewport">
           <SceneBoundary>
             <Suspense fallback={<div className="scene-fallback">Waking the warehouse…</div>}>
               <Scene store={store} reducedMotion={reduced} />
             </Suspense>
           </SceneBoundary>
+          <Notice />
+          <div className="stage-tools">
+            <ViewToggle />
+          </div>
+          <Legend />
         </div>
-        <Legend />
+        <footer className="dock" id="command">
+          <Chips />
+          <CommandBar />
+        </footer>
       </main>
 
-      <aside className="side" aria-label="Verdict, telemetry and history">
+      <aside className="side" aria-label="Verdict, telemetry, inspector, fleet and history">
         <VerdictPanel />
         <Telemetry />
+        <InspectorPanel />
+        <FleetPanel />
         <History />
-        <section className="panel scope" aria-label="Scope">
-          <h2 className="panel-title">Scope</h2>
-          <p className="scope-text">
-            Grid simulation of four warehouse robots. Moves are discrete ticks; battery and timing
-            are simplified. Leash checks plans against 8 rules before anything moves. Not a robot
-            controller.
-          </p>
-        </section>
       </aside>
-
-      <footer className="dock" id="command">
-        <Chips />
-        <CommandBar />
-      </footer>
     </div>
   );
 }
 
-export function App(props: { store: IgorStore }) {
+export function App(props: {
+  store: IgorStore;
+  /** Web Speech constructor; `null` means unsupported. Default: detect from `window`. */
+  speech?: RecognitionCtor | null;
+}) {
+  const speech =
+    props.speech === undefined
+      ? detectSpeech(typeof window === 'undefined' ? undefined : window)
+      : (props.speech ?? undefined);
   return (
     <ErrorBoundary>
       <StoreProvider store={props.store}>
-        <Shell />
+        <SpeechContext.Provider value={speech}>
+          <Shell />
+        </SpeechContext.Provider>
       </StoreProvider>
     </ErrorBoundary>
   );

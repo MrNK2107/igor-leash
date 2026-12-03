@@ -585,3 +585,55 @@ Not done: Lighthouse scores (`npx -y lighthouse` was blocked by the auto-mode pe
   - The URDF bodies are primitives, without PACT-style per-building texture variety.
   - The console still lacks PACT's left LAYERS panel and legend-in-stage. That is igor-world 13, not this brief.
 - Ticked: igor-world 10, 11 (robot model provided by igor-amr 12's URDF instead of `Robots.tsx`), 12; igor-amr 12, 13. Nothing committed.
+
+## 2026-12-04 Kiro run 46 (Opus 5.5): PACT console, verdict ticks, push-to-talk (igor-world 13, igor-amr 14, 22)
+
+- **Console layout (igor-world 13).** The console now has three columns, like PACT. The left column (232 px) holds LAYERS and SCOPE. The stage sits in the middle, with the legend overlaid bottom-left, the 3D / 2D toggle top-right and the command dock under it. The right column (356 px) holds VERDICT, TELEMETRY, INSPECTOR, FLEET and HISTORY.
+  - The top bar is one 52 px row at 1600 px: wordmark, MAP and SCENARIO selects, Restart / Play-Pause / Step with the tick readout, SPEED, mode badge with its reason, Live AI, push-to-talk, ROS slot, Reset and All demos. The short purpose line shows only at 1680 px and wider. The full sentence ("A language model turns your words into a plan. Leash checks it against 8 safety rules, and only an approved plan moves the robots.") is the VERDICT empty state, where the eye lands first.
+  - New files: `ui/TopBar.tsx`, `LayersPanel.tsx`, `ScopePanel.tsx`, `Legend.tsx`, `InspectorPanel.tsx`, `FleetPanel.tsx`, `EStop.tsx`, `VerdictTicks.tsx`. Pure helpers: `pick.ts` (floor picking, plus an analytic camera ray against racks, rooms, conveyors and stacks), `inspect.ts` (INSPECTOR facts) and `fleetView.ts` (fleet rows, fleet colours, field reports).
+  - Picking uses plain DOM pointer listeners and screen-space robot picking. No r3f handlers, so nothing raycasts the 15k instances on every pointer move. The selection is drawn in amber: an outline round floor elements, a ring under robots.
+  - Map and scenario changes reload the world and clear the plan, trace, selection and field reports. They add a "Map changed: ..." or "Scenario changed: ..." history marker. `main.tsx` writes `?map&scenario&seed` back with `history.replaceState` (`url.ts` `worldSearch` keeps the other parameters).
+  - An invalid `?map=` falls back with one dismissable notice over the stage.
+  - Layers and the voice opt-in are saved in the existing prefs key and validated with zod. Both fields are optional, so saved view and speed survive the upgrade.
+  - TELEMETRY now has six stat tiles. The per-robot table moved to FLEET, which shows a colour dot, a task phrase from the plan ("to charger 4", "to cell (50, 14)"), a battery bar and the percentage. Clicking a row selects the robot.
+  - SCOPE is rewritten honestly: the 70 x 50 m fulfilment warehouse, its seed, 6 robots (robots 1 and 2 carry lidar and camera), a 1 m grid, 1 % battery per metre, S1-S8, the ROS path with the Python gate and Z3, and "Not a robot controller."
+- **Three-tick verdict card (igor-amr 14).** `verdictTicks.ts` is pure; `VerdictTicks.tsx` shows three rows with a mark and words each: Leash TS, Python gate, Z3. In scripted mode the gate and Z3 rows read "· ROS only", with a title explaining where they run.
+  - In ROS modes the rows come from a zod-parsed gate verdict (`ros/bridge.ts` `gateVerdictSchema` accepts the bridge `/plan` reply and the recorded `Verdict` event). Z3 rows: "✓ proved 42 segments", "✗ robot-2, tick 5" for a `gate.proof` counterexample, "✗ timed out, rejected", or "– not run: an earlier check rejected".
+  - In ROS live mode the store forwards a locally approved plan to `POST /plan` and fills the ticks from the answer. Refusals show as "not run: <reason>".
+- **Push-to-talk (igor-amr 22).** `ui/Mic.tsx` is now hold-to-talk in the top bar. It works by pointer, Space or Enter on the button, or by holding Space anywhere outside a text field.
+  - It is off by default. A SCOPE checkbox enables it and shows the requirement 13.1 note.
+  - Without Web Speech there is no button and SCOPE says "Voice needs Chrome or Edge." The transcript fills the command box and is never submitted.
+  - Web Speech support comes in through `SpeechContext`, so tests pass a fake or `null`.
+- **Browser E-STOP (igor-amr 18, browser part).** Only with `?ros=1`, through `createBridgeClient` (zod on every response, reasons instead of throws).
+  - The ROS pill reads "ROS · live", "ROS · rosbridge down" or "ROS · bridge offline". The state is polled every 2 s.
+  - The red E-STOP button posts `/estop` at once and pauses the browser playback. A latched "E-STOP ENGAGED" badge then offers "Reset e-stop", which needs a typed reason and posts `/reset {target: fleet, reason}`.
+  - The public site never calls localhost unless asked (and its CSP would block it anyway).
+- **Fixes from the review of run 44's screenshots:**
+  - Robots read as robots. The carried load is a small carton pallet (0.48 x 0.22 x 0.38 m) set behind the lidar, so the body, lidar puck, mast and tower light stay visible. Each robot has a fleet-colour band on the chassis and a floor ring.
+  - The R1-R6 tags are always visible, even with Labels off, and carry the same colour as the FLEET dot.
+  - Static labels that would cover a robot body are hidden (`hideOverBodies`).
+  - Safety fields: the outlines are 6-8 cm floor ribbons instead of 1 px lines, the fills are a little brighter, and the moving and waiting field lengths are unchanged from the shared field file.
+  - The site has paving, a car park with parked cars, a perimeter fence with a yard gate, and yard lights with light pools (`parts/site.ts`). The default camera frames the working floor (`workBounds`), not the whole site.
+  - A "stopped" or "slowing" robot now explains itself. The browser lidar names what it hit (`fieldHit` + `hitName`: another robot by id, a person, or the named rack or wall). The INSPECTOR says "Stopped by the safety field: robot-2 at 0.8 m. The browser lidar shows what this robot's sensor sees; Leash already approved the plan, and the robot continues once the field is clear." FLEET shows "stopped: robot-2".
+- Mesh budget: **104 meshes** (was 94; the site added 10), 15,159 instances, ~280k triangles.
+- Bundle sizes:
+  - `index` 433.7 kB (135.7 kB gzip).
+  - `Scene` 1,123.4 kB (297.9 kB gzip).
+  - CSS 21.0 kB.
+- Checks:
+  - `npm run typecheck`: clean.
+  - `npm run lint`: clean.
+  - Prettier: clean.
+  - `npx vitest run apps/igor --maxWorkers=1`: **49 files, 536 passed + 3 expected fail**. New: `console.test.tsx`, `verdictTicks.test.tsx`, `scene/layers.test.ts`, field-cause and framing tests.
+  - axe-core (jsdom, contrast checked from tokens) reports no serious violations on the main view, with voice on, and with ROS live and the e-stop engaged.
+  - Build: succeeds.
+  - `test:prop` not needed: no change under `packages/leash` or `src/domain`.
+- Screenshots (`shoot-igor.mjs`, which now also saves `igor-console.png` with robot 1 selected mid-playback): `docs/img/igor-console.png`, `igor-fulfilment.png` and `igor-fulfilment-playback.png`, all 1600 x 900.
+  - Earlier passes ran with 3.1-5.2 GB free. The final pass started at 2.45 GB, just under the 2.5 GB rule. It completed without error.
+  - Keyboard, reduced-motion and 390 px mobile checks pass with no horizontal overflow.
+- Honest comparison with PACT `sim3d.png`:
+  - The console now has the same structure: top bar with world selects and playback, LAYERS and SCOPE on the left, legend in the stage, stat tiles, INSPECTOR and FLEET on the right.
+  - At the default camera the robots are still small (0.7 m in a 70 m building). Their coloured tags carry them, and the close-up is what shows the bodies.
+  - The right column scrolls at 900 px, as PACT's does: HISTORY is below the fold.
+  - The "Racking walkway" label can slide under the 3D / 2D toggle in the close-up.
+- Not touched: `ros/`, `scripts/export-world.mjs`, `world/safetyFields.ts`, `packages/leash/src`. The `deploy/leash-bridge`, `ros/`, `scripts/ros.mjs` and `Makefile` changes in the working tree belong to another run. Ticked: igor-world 13; igor-amr 14 and 22. Nothing committed.

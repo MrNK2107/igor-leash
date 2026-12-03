@@ -96,11 +96,16 @@ describe('UI polish: mode badge', () => {
 });
 
 describe('UI polish: scope panel', () => {
-  it('renders the SCOPE card last in the side column', () => {
-    render(<App store={newStore()} />);
+  it('describes the real world honestly, in the left column under LAYERS', () => {
+    render(<App store={newStore()} speech={null} />);
     const scope = screen.getByRole('region', { name: 'Scope' });
     expect(scope.textContent).toContain('Not a robot controller.');
     expect(scope.textContent).toContain('8 rules');
-    expect(scope.parentElement?.lastElementChild).toBe(scope);
+    expect(scope.textContent).toContain('70 x 50 m');
+    expect(scope.textContent).toContain('6 robots');
+    expect(scope.textContent).not.toMatch(/four warehouse robots/i);
+    const left = screen.getByRole('complementary', { name: 'Layers and scope' });
+    expect(left.lastElementChild).toBe(scope);
+    expect(left.firstElementChild).toBe(screen.getByRole('region', { name: 'Layers' }));
   });
 });

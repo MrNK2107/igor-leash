@@ -1,10 +1,9 @@
 import { useId, type FormEvent } from 'react';
 import { useIgor, useIgorStore } from '../context';
-import { Mic } from './Mic';
 
 export const MAX_COMMAND_CHARS = 280;
 
-/** Always-visible command bar. Enter or the button submits; the mic only fills the text. */
+/** Always-visible command bar. Enter or the button submits; push-to-talk only fills the text. */
 export function CommandBar() {
   const store = useIgorStore();
   const draft = useIgor((s) => s.draft);
@@ -36,7 +35,6 @@ export function CommandBar() {
         spellCheck={false}
         onChange={(e) => store.getState().setDraft(e.target.value)}
       />
-      <Mic />
       <button
         type="submit"
         className="btn btn-primary"

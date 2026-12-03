@@ -17,29 +17,32 @@ function Icon(props: { children: ReactNode }) {
   );
 }
 
-/** One compact toolbar: play / pause / step / restart, speed, view. Segmented controls, 32px high. */
-export function Playback() {
+/** Restart / Play-Pause / Step and the tick readout, for the top bar. */
+export function PlaybackControls() {
   const store = useIgorStore();
   const has = useIgor((s) => s.playback !== null);
   const playing = useIgor((s) => s.playback?.playing ?? false);
   const index = useIgor((s) => (s.playback === null ? 0 : frameIndex(s.playback)));
   const total = useIgor((s) => (s.playback === null ? 0 : s.playback.frames.length - 1));
-  const speed = useIgor((s) => s.speed);
-  const view = useIgor((s) => s.view);
   const act = store.getState();
-
   return (
-    <div className="stage-toolbar" role="toolbar" aria-label="Playback and view controls">
-      <div className="seg" role="group" aria-label="Playback">
-        <button type="button" className="btn" disabled={!has} onClick={() => act.restart()}>
+    <div className="tb-group" role="group" aria-label="Playback">
+      <div className="seg">
+        <button
+          type="button"
+          className="btn btn-icon-only"
+          disabled={!has}
+          aria-label="Restart"
+          title="Restart the plan from tick 0"
+          onClick={() => act.restart()}
+        >
           <Icon>
             <path d="M1 1h2v10H1zM11 1v10L4 6z" />
           </Icon>
-          Restart
         </button>
         <button
           type="button"
-          className="btn"
+          className={playing ? 'btn btn-play btn-play-on' : 'btn btn-play'}
           disabled={!has}
           aria-pressed={playing}
           onClick={() => store.getState().togglePlay()}
@@ -60,18 +63,36 @@ export function Playback() {
             </>
           )}
         </button>
-        <button type="button" className="btn" disabled={!has} onClick={() => act.step()}>
+        <button
+          type="button"
+          className="btn btn-icon-only"
+          disabled={!has}
+          aria-label="Step one tick"
+          title="Step one tick"
+          onClick={() => act.step()}
+        >
           <Icon>
             <path d="M1 1l7 5-7 5zM9 1h2v10H9z" />
           </Icon>
-          Step
         </button>
       </div>
       <span className="tick-readout mono" aria-label="Playback position">
-        {has ? `tick ${index}/${total}` : 'no plan yet'}
+        {has ? `tick ${index}/${total}` : 'no plan'}
       </span>
-      <span className="toolbar-spacer" />
-      <div className="seg" role="group" aria-label="Playback speed">
+    </div>
+  );
+}
+
+/** Playback speed, a segmented control. */
+export function SpeedControl() {
+  const store = useIgorStore();
+  const speed = useIgor((s) => s.speed);
+  return (
+    <div className="tb-group tb-speed">
+      <span className="tb-label" id="speed-label">
+        Speed
+      </span>
+      <div className="seg" role="group" aria-labelledby="speed-label">
         {SPEEDS.map((s) => (
           <button
             key={s}
@@ -84,24 +105,32 @@ export function Playback() {
           </button>
         ))}
       </div>
-      <div className="seg" role="group" aria-label="Camera view">
-        <button
-          type="button"
-          className="btn"
-          aria-pressed={view === 'perspective'}
-          onClick={() => store.getState().setView('perspective')}
-        >
-          3D
-        </button>
-        <button
-          type="button"
-          className="btn"
-          aria-pressed={view === 'top'}
-          onClick={() => store.getState().setView('top')}
-        >
-          2D top-down
-        </button>
-      </div>
+    </div>
+  );
+}
+
+/** 3D / 2D top-down, overlaid on the stage's top-right corner. */
+export function ViewToggle() {
+  const store = useIgorStore();
+  const view = useIgor((s) => s.view);
+  return (
+    <div className="seg stage-seg" role="group" aria-label="Camera view">
+      <button
+        type="button"
+        className="btn"
+        aria-pressed={view === 'perspective'}
+        onClick={() => store.getState().setView('perspective')}
+      >
+        3D
+      </button>
+      <button
+        type="button"
+        className="btn"
+        aria-pressed={view === 'top'}
+        onClick={() => store.getState().setView('top')}
+      >
+        2D top-down
+      </button>
     </div>
   );
 }

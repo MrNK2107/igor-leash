@@ -56,7 +56,7 @@ Shorthand used in the checks: `WSLROS "<cmd>"` means
 - [x] 13. **[M]** Safety fields and browser lidar: `scene/SafetyFields.tsx`, `scene/browserLidar.ts` (pure), layer "Safety fields" in LAYERS (default on), amber "slowing" / red "stopped" labels (display only).
   Done when: `npx vitest run apps/igor/src/web/scene/browserLidar.test.ts apps/igor/src/web/scene/safetyFields.view.test.ts` passes (a box face 2.5 m ahead returns 2.5 ± 0.01 m on the centre beam; no hit returns `rangeMax`; beam count equals `LIDAR.samples`; band chosen from speed matches `BANDS`; a hit inside the protective field marks "stopped"; toggling the layer hides the fields), and a mid-playback screenshot shows fields that are longer on a moving robot than on a waiting one.
 
-- [ ] 14. **[M]** Three-tick verdict card: `ui/VerdictTicks.tsx` in the VERDICT panel (design §7.5), fed by the local verdict in scripted mode and by `Verdict` (with `proofs`) in ROS live and recording modes.
+- [x] 14. **[M]** Three-tick verdict card: `ui/VerdictTicks.tsx` in the VERDICT panel (design §7.5), fed by the local verdict in scripted mode and by `Verdict` (with `proofs`) in ROS live and recording modes.
   Done when: a component test shows "Leash TS ✓", "Python gate · ROS only", "Z3 · ROS only" in scripted mode; with a recorded approved verdict "Python gate ✓" and "Z3 ✓ proved 42 segments"; with a `gate.proof` rejection "Z3 ✗" plus the robot and tick; every state has a text label (no colour-only state) and axe-core reports no serious violation.
 
 ## R3: senses, nerves, memory (Dec 4 01:00-07:00)
@@ -84,7 +84,7 @@ Shorthand used in the checks: `WSLROS "<cmd>"` means
 
 ## X1: judges' browser (Dec 4 07:00-10:00)
 
-- [ ] 22. **[M]** Voice push-to-talk: move `ui/Mic.tsx` into the top bar as hold-to-talk (pointer and Space key), off by default, enabled by a SCOPE panel toggle with the note of requirement 13.1 (persisted, zod on read); absent with "Voice needs Chrome or Edge." when unsupported.
+- [x] 22. **[M]** Voice push-to-talk: move `ui/Mic.tsx` into the top bar as hold-to-talk (pointer and Space key), off by default, enabled by a SCOPE panel toggle with the note of requirement 13.1 (persisted, zod on read); absent with "Voice needs Chrome or Edge." when unsupported.
   Done when: component tests pass (hidden by default; enabling shows the button and the note; a fake recognition result fills the command box and does not submit; no Web Speech → no button and the SCOPE text), and axe-core reports no serious violation.
 
 - [ ] 23. **[M]** Gazebo recording mode and Foxglove link: `scripts/mcap-to-replay.mjs` + `scripts/lib/cdr-string.mjs` (+ tests on `tiny.mcap`), `apps/igor/public/replay/fulfilment-night-pick.{mcap,replay.json}` from the task 19 run, `web/replay/replaySchema.ts`, `web/replay/player.ts`, mode switch "Gazebo recording" (mode badge `RECORDING · Gazebo <date>`), world-hash refusal, "Open in Foxglove" link; `scripts/lib/site-parts.mjs` adds the single CORS rule (design §10).

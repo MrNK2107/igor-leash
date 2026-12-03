@@ -159,3 +159,31 @@ export function priorityOrder(specs: readonly { priority: number }[]): Int32Arra
   idx.sort((a, b) => (specs[b]?.priority ?? 0) - (specs[a]?.priority ?? 0) || a - b);
   return Int32Array.from(idx);
 }
+
+/**
+ * Robots win collisions with static labels: hide every static label (indices below `statics`)
+ * whose box overlaps a robot body box (`bodies`: x, y, w, h per robot, screen pixels).
+ */
+export function hideOverBodies(
+  boxes: Float32Array,
+  shown: Uint8Array,
+  statics: number,
+  bodies: Float32Array,
+  robots: number,
+): void {
+  for (let i = 0; i < statics; i++) {
+    if (shown[i] !== 1) continue;
+    const x = boxes[i * 4] ?? 0;
+    const y = boxes[i * 4 + 1] ?? 0;
+    const w = (boxes[i * 4 + 2] ?? 0) / 2;
+    const h = (boxes[i * 4 + 3] ?? 0) / 2;
+    for (let r = 0; r < robots; r++) {
+      const dx = Math.abs(x - (bodies[r * 4] ?? 0));
+      const dy = Math.abs(y - (bodies[r * 4 + 1] ?? 0));
+      if (dx < w + (bodies[r * 4 + 2] ?? 0) / 2 && dy < h + (bodies[r * 4 + 3] ?? 0) / 2) {
+        shown[i] = 0;
+        break;
+      }
+    }
+  }
+}

@@ -134,3 +134,20 @@ export function sceneBounds(world: {
   const maxX = Math.max(world.size.width, Math.min(world.yard.x1, world.size.width + reach));
   return { min: [0, 0, 0], max: [maxX, 8, world.size.depth] };
 }
+
+/**
+ * Box of the default three-quarter view: the working floor just inside the walls and the
+ * trailers' rear ends at 2 m, so the robots, aisles and docks fill the stage. The full `sceneBounds`
+ * still bounds panning, zooming out and the top-down view.
+ */
+export function workBounds(world: {
+  size: { width: number; depth: number };
+  docks: readonly { trailer: { length: number } | null }[];
+}): Box3 {
+  const trailers = world.docks.some((d) => d.trailer !== null);
+  // a little inside the walls: the outer racking rows and wall tops may crop, robots grow
+  return {
+    min: [4, 0, 3],
+    max: [world.size.width + (trailers ? 3 : 0), 2, world.size.depth - 1],
+  };
+}

@@ -134,11 +134,17 @@ try {
     console.log(await clickText('Clear aisle H'));
     await sleep(3200);
     await shot('igor-trails.png');
+    // the full console: approved plan mid-playback, robot 1 picked in the FLEET list (INSPECTOR)
+    console.log(
+      await evalJs(
+        `(() => { const b = document.querySelector('.fleet-row[data-robot="robot-1"]'); if (!b) return 'missing'; b.click(); return 'ok'; })()`,
+      ),
+    );
+    await sleep(700);
+    await shot('igor-console.png');
     // close-up: wait until a robot carries a pallet, pause, zoom in on it with the mouse wheel
     for (let i = 0; i < 40; i++) {
-      const carrying = await evalJs(
-        `[...document.querySelectorAll('td, [role=cell]')].some((c) => c.textContent.trim() === 'yes')`,
-      );
+      const carrying = await evalJs(`document.querySelector('.fleet-load') !== null`);
       if (carrying) break;
       await sleep(250);
     }

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useIgorStore } from '../context';
+import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useIgor, useIgorStore } from '../context';
 
 /** The slice of the Web Speech API we use. */
 export interface RecognitionLike {
@@ -27,25 +27,32 @@ export function detectSpeech(win: object | undefined): RecognitionCtor | undefin
   return w.SpeechRecognition ?? w.webkitSpeechRecognition;
 }
 
+/** Web Speech support, provided once by the App (tests pass a fake or nothing). */
+export const SpeechContext = createContext<RecognitionCtor | undefined>(undefined);
+
+export const VOICE_NOTE =
+  "Voice uses your browser's speech service; Chrome sends the audio to Google.";
+export const VOICE_UNSUPPORTED = 'Voice needs Chrome or Edge.';
+
+const typingTarget = (t: EventTarget | null): boolean =>
+  t instanceof HTMLElement &&
+  (/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(t.tagName) || t.isContentEditable);
+
 /**
- * Mic button, rendered only when Web Speech exists. The transcript goes into the command bar;
- * the operator reads it and presses Enter themselves. It never submits.
+ * Push-to-talk in the top bar (igor-amr requirement 13): hold the button, or hold Space anywhere
+ * outside a text field, and speak; release to stop. Off until the SCOPE panel enables it, absent
+ * without Web Speech. The transcript goes into the command bar; it is never submitted: the
+ * operator reads it and presses Enter.
  */
-export function Mic(props: { ctor?: RecognitionCtor | undefined }) {
+export function Mic() {
   const store = useIgorStore();
-  const Ctor = props.ctor ?? detectSpeech(typeof window === 'undefined' ? undefined : window);
+  const Ctor = useContext(SpeechContext);
+  const enabled = useIgor((s) => s.voice);
   const [listening, setListening] = useState(false);
   const rec = useRef<RecognitionLike | null>(null);
 
-  useEffect(() => () => rec.current?.stop(), []);
-
-  if (Ctor === undefined) return null;
-
-  const toggle = () => {
-    if (listening) {
-      rec.current?.stop();
-      return;
-    }
+  const start = () => {
+    if (Ctor === undefined || rec.current !== null) return;
     const r = new Ctor();
     r.lang = 'en-US';
     r.interimResults = false;
@@ -57,21 +64,75 @@ export function Mic(props: { ctor?: RecognitionCtor | undefined }) {
         .trim();
       if (text !== '') store.getState().setDraft(text);
     };
-    r.onend = () => setListening(false);
-    r.onerror = () => setListening(false);
+    const done = () => {
+      rec.current = null;
+      setListening(false);
+    };
+    r.onend = done;
+    r.onerror = done;
     rec.current = r;
     setListening(true);
-    r.start();
+    try {
+      r.start();
+    } catch {
+      done();
+    }
+  };
+  const stop = () => rec.current?.stop();
+
+  // hold Space outside text fields and buttons: the same as holding the button
+  useEffect(() => {
+    if (!enabled || Ctor === undefined) return;
+    const down = (e: globalThis.KeyboardEvent) => {
+      if (e.code !== 'Space' || e.repeat || typingTarget(e.target)) return;
+      e.preventDefault();
+      start();
+    };
+    const up = (e: globalThis.KeyboardEvent) => {
+      if (e.code !== 'Space' || typingTarget(e.target)) return;
+      stop();
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+    };
+  });
+  useEffect(() => () => rec.current?.stop(), []);
+
+  if (!enabled || Ctor === undefined) return null;
+
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+      e.preventDefault();
+      start();
+    }
+  };
+  const onKeyUp = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      stop();
+    }
   };
 
   return (
     <button
       type="button"
-      className="btn btn-icon"
+      className={listening ? 'btn btn-ptt btn-ptt-on' : 'btn btn-ptt'}
       aria-pressed={listening}
-      aria-label={listening ? 'Stop listening' : 'Speak a command'}
-      title="Speak a command (fills the bar, you press Enter)"
-      onClick={toggle}
+      aria-label={listening ? 'Listening, release to stop' : 'Hold to talk'}
+      title="Hold to talk (or hold Space). The words go into the command bar; you press Enter."
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        start();
+      }}
+      onPointerUp={stop}
+      onPointerCancel={stop}
+      onKeyDown={onKeyDown}
+      onKeyUp={onKeyUp}
     >
       <svg
         width="14"
@@ -88,7 +149,7 @@ export function Mic(props: { ctor?: RecognitionCtor | undefined }) {
         <rect x="9" y="3" width="6" height="12" rx="3" />
         <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
       </svg>
-      <span className="btn-text">{listening ? 'Listening' : 'Speak'}</span>
+      <span className="btn-text">{listening ? 'Listening' : 'Hold to talk'}</span>
     </button>
   );
 }

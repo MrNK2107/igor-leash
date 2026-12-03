@@ -13,9 +13,11 @@ import { Chips } from './ui/Chips';
 import { ErrorBoundary, SceneBoundary } from './ui/ErrorBoundary';
 import { CommandBar } from './ui/CommandBar';
 import { History } from './ui/History';
-import { Mic, detectSpeech, type RecognitionLike } from './ui/Mic';
+import { detectSpeech } from './ui/Mic';
 import { ModeBadge } from './ui/ModeBadge';
-import { Playback } from './ui/Playback';
+import { PlaybackControls, SpeedControl, ViewToggle } from './ui/Playback';
+import { FleetPanel } from './ui/FleetPanel';
+import { PURPOSE } from './ui/TopBar';
 import { Telemetry } from './ui/Telemetry';
 import { VerdictPanel } from './ui/VerdictPanel';
 import type { IgorStore } from './store';
@@ -100,42 +102,12 @@ describe('CommandBar', () => {
 });
 
 describe('Mic', () => {
-  it('is hidden when the browser has no Web Speech', () => {
+  it('is not in the command bar and detects Web Speech from the window', () => {
     expect(detectSpeech({})).toBeUndefined();
     renderWith(newStore(), <CommandBar />);
-    expect(screen.queryByRole('button', { name: /speak a command/i })).toBeNull();
-  });
-
-  it('fills the command bar from the transcript but never submits', async () => {
-    let instance: (RecognitionLike & { fire(text: string): void }) | undefined;
-    class FakeRecognition implements RecognitionLike {
-      lang = '';
-      interimResults = true;
-      maxAlternatives = 0;
-      onresult: RecognitionLike['onresult'] = null;
-      onend: RecognitionLike['onend'] = null;
-      onerror: RecognitionLike['onerror'] = null;
-      start = vi.fn();
-      stop = vi.fn(() => this.onend?.());
-      constructor() {
-        instance = this as unknown as typeof instance;
-      }
-      fire(text: string) {
-        this.onresult?.({ results: [[{ transcript: text }]] });
-      }
-    }
-    expect(detectSpeech({ webkitSpeechRecognition: FakeRecognition })).toBe(FakeRecognition);
-    const store = newStore();
-    renderWith(store, <Mic ctor={FakeRecognition} />);
-    await userEvent.click(screen.getByRole('button', { name: /speak a command/i }));
-    expect(instance?.start).toHaveBeenCalled();
-    instance?.fire(CHIPS.charge);
-    expect(store.getState().draft).toBe(CHIPS.charge);
-    expect(store.getState().history).toHaveLength(0);
-    expect(store.getState().verdict).toBeNull();
+    expect(screen.queryByRole('button', { name: /hold to talk|speak/i })).toBeNull();
   });
 });
-
 describe('ModeBadge', () => {
   it('shows DEMO · scripted with its reason once and a disabled Live AI switch without a proxy', () => {
     renderWith(newStore(), <ModeBadge />);
@@ -158,11 +130,14 @@ describe('Telemetry, Playback and History', () => {
       store,
       <>
         <Telemetry />
-        <Playback />
+        <PlaybackControls />
+        <SpeedControl />
+        <ViewToggle />
+        <FleetPanel />
         <History />
       </>,
     );
-    expect(screen.getAllByRole('row')).toHaveLength(7); // header + 6 robots
+    expect(document.querySelectorAll('.fleet-row')).toHaveLength(6);
     expect((screen.getByRole('button', { name: /play/i }) as HTMLButtonElement).disabled).toBe(
       true,
     );
@@ -188,15 +163,12 @@ describe('App', () => {
     const store = newStore();
     render(<App store={store} />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('IGOR');
-    expect(
-      screen.getByText(
-        'Tell the robots what to do. Leash checks every plan against 8 safety rules before anything moves.',
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText(PURPOSE)).toBeTruthy();
+    expect(screen.getByText(/only an approved plan moves the robots/)).toBeTruthy();
     expect(screen.getByTestId('mode-badge').textContent).toBe('DEMO · scripted');
     expect(screen.getByRole('link', { name: /all demos/i }).getAttribute('href')).toBe('../');
 
-    expect(screen.getByRole('button', { name: 'Reset warehouse' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeTruthy();
     expect(screen.getByRole('switch', { name: /live ai/i })).toBeTruthy();
   });
 

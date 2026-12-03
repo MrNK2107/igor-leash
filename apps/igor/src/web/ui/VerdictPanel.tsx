@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useIgor } from '../context';
 import { stepParts } from '../describeStep';
 import { RULE_IDS, ruleDescription, type VerdictView } from '../store';
+import { VerdictTicks } from './VerdictTicks';
 
 /** Stages where verify rejects before any domain rule runs. */
 const EARLY_STAGES: readonly string[] = ['schema', 'resolve', 'internal'];
@@ -71,6 +72,7 @@ function VerdictBody(props: { verdict: VerdictView }) {
         <>
           <Pill tone="ok">APPROVED</Pill>
           <p className="verdict-command">“{v.command}”</p>
+          <VerdictTicks verdict={v} />
           <p className="verdict-line">
             {v.summary} All 8 safety rules passed, {v.ticks} tick{v.ticks === 1 ? '' : 's'}.
           </p>
@@ -99,6 +101,7 @@ function VerdictBody(props: { verdict: VerdictView }) {
         <>
           <Pill tone="bad">REJECTED</Pill>
           <p className="verdict-command">“{v.command}”</p>
+          <VerdictTicks verdict={v} />
           <p className="verdict-line">Nothing moved. Every robot stays where it is.</p>
           <ul className="violations" aria-label="Why it was rejected">
             {v.violations.map((x, i) => (
@@ -157,6 +160,10 @@ export function VerdictPanel() {
         <>
           <h2 className="panel-title">Verdict</h2>
           <p className="muted">Pick an example or type a command.</p>
+          <p className="verdict-hint">
+            A language model turns your words into a plan. Leash checks it against 8 safety rules,
+            and only an approved plan moves the robots.
+          </p>
         </>
       ) : (
         <VerdictBody verdict={verdict} />

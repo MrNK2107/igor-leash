@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useMemo, type RefObject } from 'react';
 import * as THREE from 'three';
 import { FIELD, type Fleet } from './fleet';
-import { declutter, labelSize, priorityOrder, type LabelSpec } from './labelLayout';
+import { declutter, hideOverBodies, labelSize, priorityOrder, type LabelSpec } from './labelLayout';
 
 export interface LabelRefs {
   /** One element per label: static labels, then one per robot, then the rejection tag. */
@@ -42,6 +42,8 @@ export function LabelDriver(props: {
       sx: new Float32Array(n).fill(NaN),
       sy: new Float32Array(n).fill(NaN),
       field: new Int8Array(fleet.n).fill(-1),
+      /** Screen boxes of the robot bodies (x, y, w, h): static labels never cover a robot. */
+      bodies: new Float32Array(fleet.n * 4),
       est: [
         ...specs.map((s) => labelSize(s.text)),
         ...fleet.ids.map(() => labelSize('R1 stopped')),
@@ -69,7 +71,18 @@ export function LabelDriver(props: {
         x = fleet.x[r] ?? 0;
         y = 1.6;
         z = fleet.z[r] ?? 0;
-        on = visible;
+        // robot tags are the always-visible fleet markers: the Labels layer does not hide them
+        on = true;
+        // the robot body on screen: centre and the projected width of a 1.3 m disc
+        v.set(fleet.x[r] ?? 0, 0.5, z).project(camera);
+        const bx = ((v.x + 1) / 2) * size.width;
+        const by = ((1 - v.y) / 2) * size.height;
+        v.set((fleet.x[r] ?? 0) + 0.65, 0.5, z).project(camera);
+        const half = Math.max(10, Math.abs(((v.x + 1) / 2) * size.width - bx));
+        buf.bodies[r * 4] = bx;
+        buf.bodies[r * 4 + 1] = by;
+        buf.bodies[r * 4 + 2] = half * 2;
+        buf.bodies[r * 4 + 3] = half * 2;
         const el = els[i];
         const f = fleet.field[r] ?? 0;
         if (el !== null && el !== undefined && buf.field[r] !== f) {
@@ -110,6 +123,7 @@ export function LabelDriver(props: {
     }
     // robots and the rejection tag are pinned: they are never hidden by the declutter
     declutter(buf.boxes, buf.onScreen, buf.order, buf.shown, fleet.n + 1);
+    hideOverBodies(buf.boxes, buf.shown, specs.length, buf.bodies, fleet.n);
     for (let i = 0; i < n; i++) {
       const el = els[i];
       if (el === null || el === undefined) continue;
