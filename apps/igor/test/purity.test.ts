@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const DOMAIN_DIR = fileURLToPath(new URL('../src/domain', import.meta.url));
+const WORLD_DIR = fileURLToPath(new URL('../src/world', import.meta.url));
 
 const FORBIDDEN_CALLS = [
   /\bMath\s*\.\s*random\b/,
@@ -40,11 +41,11 @@ function stripCommentsAndStrings(src: string): string {
 }
 
 /** What is wrong with a source file of the pure domain, in words. Empty when it is clean. */
-export function findImpurities(src: string): string[] {
+export function findImpurities(src: string, allowedImport: RegExp = ALLOWED_IMPORT): string[] {
   const problems: string[] = [];
   for (const m of src.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)) {
     const spec = m[1] ?? '';
-    if (!ALLOWED_IMPORT.test(spec)) problems.push(`imports "${spec}"`);
+    if (!allowedImport.test(spec)) problems.push(`imports "${spec}"`);
     if (/(^|\/)web(\/|$)/.test(spec)) problems.push(`imports web code "${spec}"`);
   }
   const code = stripCommentsAndStrings(src);
@@ -112,6 +113,70 @@ describe('purity of apps/igor/src/domain', () => {
       expect(findImpurities(ok + "import * as fc from 'fast-check';")).not.toEqual([]);
       expect(findImpurities(ok + "import { createMcpServer } from 'leash/mcp';")).not.toEqual([]);
       expect(findImpurities(ok + "import { ui } from '../web/ui';")).not.toEqual([]);
+    });
+  });
+});
+
+/** Relative imports only (no packages at all). */
+const WORLD_IMPORT = /^\.{1,2}\//;
+
+/**
+ * Problems in a file of the world model: everything `findImpurities` checks, with no package
+ * imports at all, and every relative import resolving inside `src/world`.
+ */
+export function findWorldImpurities(src: string, file: string): string[] {
+  const problems = findImpurities(src, WORLD_IMPORT);
+  for (const m of src.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)) {
+    const spec = m[1] ?? '';
+    if (!WORLD_IMPORT.test(spec)) continue;
+    const target = relative(WORLD_DIR, resolve(dirname(file), spec));
+    if (target.startsWith('..')) {
+      problems.push(`imports "${spec}" from outside src/world`);
+    }
+  }
+  return problems;
+}
+
+describe('purity of apps/igor/src/world', () => {
+  const files = sourceFiles(WORLD_DIR);
+
+  it('finds the world files', () => {
+    expect(files.length).toBeGreaterThan(15);
+  });
+
+  it('every world file imports only its own files and uses no impure API', () => {
+    const bad = files
+      .map((f) => ({ f, problems: findWorldImpurities(readFileSync(f, 'utf8'), f) }))
+      .filter((x) => x.problems.length > 0);
+    expect(bad).toEqual([]);
+  });
+
+  describe('the checker itself', () => {
+    const inWorld = join(WORLD_DIR, 'parts', 'x.ts');
+    const ok =
+      "import { rect } from '../geom';\nimport type { Rect } from './types';\nexport const x = 1;\n";
+    it('passes relative imports inside src/world', () => {
+      expect(findWorldImpurities(ok, inWorld)).toEqual([]);
+    });
+    it('fails on any package, including zod and leash', () => {
+      expect(findWorldImpurities(ok + "import 'zod';", inWorld)).not.toEqual([]);
+      expect(findWorldImpurities(ok + "import { z } from 'zod';", inWorld)).not.toEqual([]);
+      expect(findWorldImpurities(ok + "import type { Rule } from 'leash';", inWorld)).not.toEqual(
+        [],
+      );
+    });
+    it('fails on relative imports that leave src/world', () => {
+      expect(
+        findWorldImpurities(ok + "import { a } from '../../domain/types';", inWorld),
+      ).not.toEqual([]);
+      expect(findWorldImpurities(ok + "import { a } from '../../web/store';", inWorld)).not.toEqual(
+        [],
+      );
+    });
+    it('fails on randomness, clocks and host APIs', () => {
+      expect(findWorldImpurities(ok + 'const r = Math.random();', inWorld)).not.toEqual([]);
+      expect(findWorldImpurities(ok + 'const t = Date.now();', inWorld)).not.toEqual([]);
+      expect(findWorldImpurities(ok + 'const w = window.innerWidth;', inWorld)).not.toEqual([]);
     });
   });
 });

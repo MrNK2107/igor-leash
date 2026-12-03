@@ -153,6 +153,27 @@ export default tseslint.config(
       ],
     },
   },
+  // apps/igor/src/world: pure data, imports only its own files (no packages, not even zod).
+  {
+    files: ['apps/igor/src/world/*.ts'],
+    rules: {
+      ...pureRules,
+      'no-restricted-imports': [
+        'error',
+        NOT_ALLOWED('\\./', 'src/world imports only its own files.'),
+      ],
+    },
+  },
+  {
+    files: ['apps/igor/src/world/*/**/*.ts'],
+    rules: {
+      ...pureRules,
+      'no-restricted-imports': [
+        'error',
+        NOT_ALLOWED('\\./|\\.\\./(?!\\.\\.)', 'src/world imports only its own files.'),
+      ],
+    },
+  },
   // apps/*/src/web: own domain, leash/llm; never leash/mcp or leash/pbt; never the other app.
   {
     files: ['apps/*/src/web/**/*.ts', 'apps/*/src/web/**/*.tsx'],
