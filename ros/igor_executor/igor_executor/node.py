@@ -17,6 +17,7 @@ from pathlib import Path
 import rclpy
 from ament_index_python.packages import get_package_share_directory
 from geometry_msgs.msg import Twist
+from igor_gate.world import cell_center
 from nav_msgs.msg import Odometry
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -70,7 +71,8 @@ class Executor(Node):
         self.ticks: list[GatedTick] = []
         self.tick = 0
         self.cells: dict[str, tuple[int, int]] = {}
-
+        self.starts: dict[str, tuple[int, int]] = {}
+        self.settle_since: float | None = None
         self.cmd_pubs = {
             r: self.create_publisher(Twist, f'/igor/{topic_name(r)}/cmd_vel_nav', 10)
             for r in self.robots
@@ -125,11 +127,13 @@ class Executor(Node):
                 return
         self.plan_id = msg.plan_id
         self.cells = {r: (int(x), int(y)) for r, (x, y) in starts.items()}
+        self.starts = dict(self.cells)
         self.ticks = [
             GatedTick({m.robot: (int(m.to_x), int(m.to_y)) for m in step.moves})
             for step in msg.steps
         ]
         self.tick = 0
+        self.settle_since = None
         self.set_status('running' if self.ticks else 'done')
         self.get_logger().info(f'running plan {msg.plan_id}: {len(self.ticks)} ticks')
 
@@ -161,6 +165,10 @@ class Executor(Node):
             return
         tick = self.ticks[self.tick]
         targets = tick_targets(tick, self.cells)
+        if self.settle_since is not None:
+            # Final settle: every robot that moved during the plan, onto its last cell centre.
+            final = {**self.cells, **tick.moves}
+            targets = {r: cell_center(c) for r, c in final.items() if c != self.starts.get(r)}
         for robot in self.robots:
             twist = Twist()
             pose = self.poses.get(robot)
@@ -170,12 +178,24 @@ class Executor(Node):
                 twist.angular.z = w
             self.cmd_pubs[robot].publish(twist)
         if barrier_ready(targets, self.poses, self.gains.barrier_tolerance):
+            if self.tick == len(self.ticks) - 1 and not self.settled(targets):
+                return  # last tick: keep driving onto the final cell centres
             self.cells.update(tick.moves)
             self.tick += 1
             if self.tick >= len(self.ticks):
                 self.finish()
             else:
                 self.publish_status()
+
+    def settled(self, targets: dict[str, tuple[float, float]]) -> bool:
+        """Final settle: every moving robot within `final_tolerance`, or the settle time is up."""
+        now = self.get_clock().now().nanoseconds * 1e-9
+        if self.settle_since is None:
+            self.settle_since = now
+            return False  # the next steps drive every robot that moved onto its final centre
+        if now - self.settle_since >= self.gains.final_settle_s:
+            return True
+        return barrier_ready(targets, self.poses, self.gains.final_tolerance)
 
     def finish(self) -> None:
         # Settle on the last waypoints before reporting done (zero is sent by the monitor's

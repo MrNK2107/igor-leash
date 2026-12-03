@@ -19,6 +19,7 @@ from igor_gate.world import World, load_world
 from nav_msgs.msg import Odometry
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.node import Node
+from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from std_msgs.msg import String
 
@@ -75,11 +76,14 @@ class Log:
 
 
 class FleetProbe(Node):
-    def __init__(self, world: World) -> None:
-        super().__init__('fleet_probe')
+    def __init__(self, world: World, *, sim_time: bool = False) -> None:
+        # With Gazebo (sim_time) the gate judges plan and heartbeat stamps on simulation time,
+        # so the probe must sign with the same clock.
+        overrides = [Parameter('use_sim_time', value=True)] if sim_time else []
+        super().__init__('fleet_probe', parameter_overrides=overrides)
         self.world = world
         self.log = Log()
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()  # re-entrant: wait() predicates may read through helpers
         self.seq = 0
         self.heartbeat_seq = 0
         self.reset_seq = 0

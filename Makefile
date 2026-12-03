@@ -7,15 +7,16 @@
 WSL_DISTRO ?= Ubuntu-24.04
 MAP        ?= fulfilment
 SCENARIO   ?= night-pick
+ROBOT      ?= 1
 
-ROS_TARGETS := ros-setup ros-deps ros-urdf ros-build ros-test ros-test-py ros-lint ros-sim ros-smoke ros-demo ros-clean
+ROS_TARGETS := ros-setup ros-deps ros-urdf ros-build ros-test ros-test-py ros-lint ros-sim ros-smoke ros-demo ros-teleop ros-leash-off-demo ros-clean
 .PHONY: $(ROS_TARGETS)
 .DEFAULT_GOAL := ros-build
 
 ifeq ($(OS),Windows_NT)
 
 $(ROS_TARGETS):
-	wsl -d $(WSL_DISTRO) -- bash -lc 'make -C "$$(wslpath -a "$(CURDIR)")" $@ MAP=$(MAP) SCENARIO=$(SCENARIO) CHECK=$(CHECK)'
+	wsl -d $(WSL_DISTRO) -- bash -lc 'make -C "$$(wslpath -a "$(CURDIR)")" $@ MAP=$(MAP) SCENARIO=$(SCENARIO) CHECK=$(CHECK) ROBOT=$(ROBOT)'
 
 else
 
@@ -95,12 +96,47 @@ ros-test: ros-build
 ros-sim: ros-build
 	$(WS_SETUP) && ros2 launch igor_bringup sim.launch.py gui:=false map:=$(MAP) scenario:=$(SCENARIO)
 
-# Headless Gazebo smoke test. Run it alone: it is the heaviest process on this machine.
+# Headless Gazebo smoke test. Run it alone: it is the heaviest process on this machine, and it
+# refuses to start while another gz sim runs. Samples `free -m` every 2 s and prints the peak.
+# launch stops the `gz sim` wrapper on shutdown, but the `gz sim server` it forked can outlive
+# it: whatever gz process is left when launch_test exits (this target started the only one) gets
+# SIGINT, then SIGKILL after 30 s, and the target fails if one had to be killed. The pgrep
+# patterns are written "[g]z" and the messages say "Gazebo", so pgrep never matches this recipe's
+# own shell.
 ros-smoke: ros-build
-	$(WS_SETUP) && launch_test ros/igor_bringup/test/test_gazebo_smoke.py
-
+	@if pgrep -f "[g]z sim" >/dev/null; then echo "ros-smoke: a Gazebo is already running; run the smoke test alone"; exit 1; fi; \
+	mem=$(BUILD_ROOT)/smoke-mem.txt; : > $$mem; \
+	( while sleep 2; do free -m | awk '/^Mem:/{print $$3}' >> $$mem; done ) & sampler=$$!; \
+	$(WS_SETUP) && IGOR_SMOKE=1 launch_test ros/igor_bringup/test/test_gazebo_smoke.py; status=$$?; \
+	kill $$sampler 2>/dev/null; \
+	if pgrep -f "[g]z sim" >/dev/null; then \
+	  echo "ros-smoke: left after launch_test: $$(pgrep -af '[g]z sim' | cut -c1-60 | tr '\n' ';') sending SIGINT"; \
+	  pkill -INT -f "[g]z sim"; \
+	fi; \
+	for i in $$(seq 30); do pgrep -f "[g]z sim" >/dev/null || break; sleep 1; done; \
+	echo "ros-smoke: peak WSL memory used $$(sort -n $$mem | tail -1) MB (free -m, every 2 s)"; \
+	if pgrep -f "[g]z sim" >/dev/null; then echo "ros-smoke: Gazebo ignored SIGINT for 30 s; killing it"; pkill -KILL -f "[g]z sim"; status=1; \
+	else echo "ros-smoke: no Gazebo process left"; fi; \
+	exit $$status
 ros-demo: ros-build
-	$(WS_SETUP) && ros2 launch igor_bringup sim.launch.py gui:=true map:=$(MAP) scenario:=$(SCENARIO)
+	@echo "ros-demo: starting the ROS side only (Gazebo GUI, recorder on). The Node side (leash-bridge"
+	@echo "ros-demo: and demo driver) runs on Windows Node: use 'npm run ros:demo' there, which runs both."
+	$(WS_SETUP) && ros2 launch igor_bringup sim.launch.py gui:=true record:=true map:=$(MAP) scenario:=$(SCENARIO)
+
+# Leashed manual control (igor-amr requirement 6.4): start the sim with teleop:=robot_$(ROBOT),
+# then run this in your own WSL terminal (teleop_twist_keyboard needs a TTY). The keys drive
+# /igor/robot_$(ROBOT)/cmd_vel_nav, which the monitor caps at 0.5 m/s and stops at any no-go,
+# human or blocked cell; the gate rejects every plan while teleop is on.
+ros-teleop:
+	$(WS_SETUP) && ros2 run teleop_twist_keyboard teleop_twist_keyboard \
+	  --ros-args -r cmd_vel:=/igor/robot_$(ROBOT)/cmd_vel_nav -p use_sim_time:=true
+
+# DEMO ONLY: LEASH OFF (video cold open, igor-amr requirement 11). Gazebo GUI, the robots and one
+# executor fed a raw, unverified plan: no gate, no monitor, no collision monitor. The launch file
+# refuses to start unless you set IGOR_LEASH_OFF_DEMO=video-cold-open yourself. Nothing else
+# (no other target, test, npm script or launch file) starts it.
+ros-leash-off-demo: ros-build
+	$(WS_SETUP) && ros2 launch igor_bringup leash_off_demo.launch.py
 
 ros-clean:
 	rm -rf $(BUILD_ROOT)/build $(BUILD_ROOT)/install $(BUILD_ROOT)/log

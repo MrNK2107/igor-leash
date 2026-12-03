@@ -25,6 +25,10 @@ COMMAND_TIMEOUT_S = 0.5
 TELEOP_MAX_V = 0.5
 TELEOP_MAX_W = 1.0
 TELEOP_LOOKAHEAD_S = 0.25
+# Braking margin on top of the 0.25 s projection (found in the Gazebo demo: at 0.5 m/s robot 1
+# travelled 0.157 m after the envelope's trigger, so its disc ended 0.032 m inside the dock edge;
+# 0.10 m is BRAKE.margin of safetyFields.ts). Stricter only: it stops earlier, never later.
+TELEOP_MARGIN_M = 0.10
 
 _ROBOT_ID = re.compile(r'^robot[-_]([1-9][0-9]*)$')
 
@@ -295,13 +299,15 @@ class Latch:
             self.rule = None
 
     def on_reset(self, pose: Pose | None, robot: str, world: MonitorWorld) -> Assessment:
-        """Clear e-stop and bumper latches if the footprint is safe; else the refusal."""
+        """A verified reset (signed, with a reason) clears every latch if the footprint is
+        safe; else the refusal. It never lets an unsafe robot move: the next assessment runs at
+        once, so a stop whose cause persists (heartbeat still lost, still off the corridor)
+        latches again. Teleop needs this: it has no gated plan to clear a monitor stop."""
         refusal = reset_refusal(pose, robot, world)
         if not refusal.ok:
             return refusal
         self.bumper = False
-        if self.rule in RESET_LATCHES:
-            self.rule = None
+        self.rule = None
         return SAFE
 
 
@@ -334,13 +340,14 @@ class Teleop:
 
 def teleop_command(pose: Pose, v: float, w: float, robot: str, world: MonitorWorld) -> Teleop:
     """Clamp a manual command to 0.5 m/s and 1.0 rad/s; stop when the footprint 0.25 s ahead
-    would overlap a no-go, human or blocked cell, or leave the grid."""
+    plus a 0.10 m braking margin would overlap a no-go, human or blocked cell, or leave the grid."""
     if not (math.isfinite(v) and math.isfinite(w)):
         return Teleop(0.0, 0.0, Assessment('monitor.teleop', 'Manual command was not a number.'))
     v = max(-TELEOP_MAX_V, min(TELEOP_MAX_V, v))
     w = max(-TELEOP_MAX_W, min(TELEOP_MAX_W, w))
-    px = pose.x + v * TELEOP_LOOKAHEAD_S * math.cos(pose.yaw)
-    py = pose.y + v * TELEOP_LOOKAHEAD_S * math.sin(pose.yaw)
+    ahead = v * TELEOP_LOOKAHEAD_S + math.copysign(TELEOP_MARGIN_M, v) * (v != 0.0)
+    px = pose.x + ahead * math.cos(pose.yaw)
+    py = pose.y + ahead * math.sin(pose.yaw)
     who = robot_label(robot)
     r = FOOTPRINT_RADIUS_M
     if px - r < 0 or px + r > world.width or py + r > 0 or py - r < -world.height:

@@ -21,12 +21,28 @@ Cell = tuple[int, int]
 @dataclass(frozen=True)
 class Gains:
     k_heading: float = 2.5
-    k_distance: float = 1.6
+    # Tuned once in the Gazebo smoke test (igor-ros2 design R3): 1.6 left every 1 m tick about
+    # 0.9 s of slow approach, so a 6-tick route took 12.3 s of sim time against a 12 s budget.
+    k_distance: float = 2.5
     turn_threshold: float = 0.35
     v_max: float = 1.0
     w_max: float = 1.5
     settle: float = 0.03  # inside this distance the robot holds still
     barrier_tolerance: float = 0.15
+    # After the last tick the executor keeps driving to the final cell centres until every robot
+    # is this close (or `final_settle_s` passed), so the fleet ends on cell centres.
+    final_tolerance: float = 0.05
+    final_settle_s: float = 3.0
+    # Field-aware approach (found in the first GUI demo run): nav2_collision_monitor picks its
+    # protective field from the commanded speed, and a robot heading for a cell next to a rack
+    # face sees that face 0.5 m beyond the cell centre. Commanding a speed whose field reaches
+    # the face stops the robot for good (it never gets closer, so the command never drops).
+    # So the command never exceeds the fastest band whose protective reach (metres ahead of
+    # base_link, from the generated collision_monitor.yaml / safetyFields.ts) stays inside the
+    # target cell: reach <= distance to the waypoint + 0.5 m - approach_margin.
+    # Each entry: (speed cap just under the band's linear_max, the band's protective reach).
+    approach_bands: tuple[tuple[float, float], ...] = ((0.29, 0.525), (0.59, 0.66), (1.0, 0.934))
+    approach_margin: float = 0.02
 
 
 @dataclass(frozen=True)
@@ -44,6 +60,16 @@ def wrap(angle: float) -> float:
     return a - math.pi
 
 
+def approach_cap(dist: float, g: Gains = Gains()) -> float:
+    """Fastest speed whose protective field ends inside the target cell (see `Gains`)."""
+    room = dist + 0.5 - g.approach_margin
+    cap = g.approach_bands[0][0]
+    for v_max, reach in g.approach_bands:
+        if reach <= room:
+            cap = v_max
+    return cap
+
+
 def command(pose: Pose, target: tuple[float, float], g: Gains = Gains()) -> tuple[float, float]:
     """(v, w) towards `target`."""
     dx, dy = target[0] - pose.x, target[1] - pose.y
@@ -54,7 +80,7 @@ def command(pose: Pose, target: tuple[float, float], g: Gains = Gains()) -> tupl
     w = max(-g.w_max, min(g.w_max, g.k_heading * err))
     if abs(err) > g.turn_threshold:
         return (0.0, w)
-    v = min(g.v_max, g.k_distance * dist) * math.cos(err)
+    v = min(g.v_max, g.k_distance * dist, approach_cap(dist, g)) * math.cos(err)
     return (max(0.0, v), w)
 
 

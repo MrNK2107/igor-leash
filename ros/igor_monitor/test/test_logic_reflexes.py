@@ -104,6 +104,19 @@ def test_reset_clears_estop_and_bumper_when_safe() -> None:
     assert run(latch, bumper=latch.bumper)
 
 
+def test_reset_clears_a_heartbeat_stop_only_while_the_heartbeat_is_back() -> None:
+    """Teleop has no gated plan to clear a monitor stop, so a signed reset with a reason does
+    (found in the Gazebo demo: teleop is active from launch, before the bridge's heartbeat
+    starts). The cause is assessed again at once: with the heartbeat still lost it re-latches."""
+    latch = Latch()
+    assert not run(latch, active=True, heartbeat_age_s=None)
+    assert latch.on_reset(at(HOME), 'robot-4', WORLD) == SAFE
+    assert not latch.stopped
+    assert not run(latch, active=True, heartbeat_age_s=0.9)  # still lost: stopped again
+    assert latch.on_reset(at(HOME), 'robot-4', WORLD) == SAFE
+    assert run(latch, active=True, heartbeat_age_s=0.1)  # heartbeat back: moves
+
+
 def test_reset_while_unsafe_is_refused() -> None:
     latch = Latch()
     run(latch, estop=True)
@@ -132,8 +145,11 @@ def test_teleop_heading_for_a_no_go_cell_stops() -> None:
     assert t.stop.message == (
         'Robot 1 stopped short of the dock edge: manual control cannot enter a no-go zone.'
     )
-    # With a 0.2 m gap the 0.125 m look-ahead is still clear: it may creep closer.
-    clear = teleop_command(Pose(x, -2.0 - 0.3 - 0.2, math.pi / 2), 0.5, 0.0, 'robot-1', WORLD)
+    # The 0.125 m projection plus the 0.10 m braking margin: a 0.2 m gap now stops too (in
+    # Gazebo the robot travelled 0.157 m after the trigger), a 0.3 m gap is still clear.
+    near = teleop_command(Pose(x, -2.0 - 0.3 - 0.2, math.pi / 2), 0.5, 0.0, 'robot-1', WORLD)
+    assert near.stop.rule == 'S1'
+    clear = teleop_command(Pose(x, -2.0 - 0.3 - 0.3, math.pi / 2), 0.5, 0.0, 'robot-1', WORLD)
     assert clear.stop.ok
     # Driving away from it is allowed.
     away = teleop_command(Pose(pose.x, pose.y, -math.pi / 2), 0.5, 0.0, 'robot-1', WORLD)

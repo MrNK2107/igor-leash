@@ -13,6 +13,7 @@ setup(
         ('share/igor_bringup', ['package.xml']),
         ('share/igor_bringup/launch', glob('launch/*.launch.py')),
         ('share/igor_bringup/config', glob('config/*')),
+        ('share/igor_bringup/demo', glob('demo/*')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -25,6 +26,8 @@ setup(
         'console_scripts': [
             'battery_relay = igor_bringup.battery_relay:main',
             'light_driver = igor_bringup.light_driver:main',
+            'teleop_standin = igor_bringup.teleop_standin:main',
+            'leash_off_publisher = igor_bringup.leash_off_publisher:main',
             'ui_relay = igor_bringup.ui_relay:main',
         ],
     },

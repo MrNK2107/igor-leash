@@ -50,11 +50,7 @@ export class Fleet {
   }
 
   /** Executor status update. Returns what happened, for the log. */
-  onExecutor(
-    status: string,
-    planId: string,
-    odom: ReadonlyMap<string, { x: number; y: number }>,
-  ): string | undefined {
+  onExecutor(status: string, planId: string): string | undefined {
     const pending = this.#pending;
     if (pending === undefined || planId !== pending.planId) return undefined;
     if (status === 'done') {
@@ -63,8 +59,12 @@ export class Fleet {
       return `plan ${planId} done; fleet state advanced`;
     }
     if (status === 'holding' || status === 'idle') {
+      // Re-read the cells right before the next verify, not now: a robot that was just pushed
+      // or stopped may still be moving, and odometry arrives at 10 Hz (found in the Gazebo demo:
+      // a robot pushed 1 m sideways was re-read at its old cell 0.1 s after the push).
       this.#pending = undefined;
-      return `plan ${planId} ended ${status}; ${this.syncFromOdom(odom)}`;
+      this.#unsynced = `plan ${planId} ended ${status}; robot cells not re-read yet.`;
+      return `plan ${planId} ended ${status}; robot cells will be re-read from odometry before the next plan`;
     }
     return undefined;
   }

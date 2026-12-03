@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import math
+from pathlib import Path
 
 import pytest
+import yaml
 from igor_executor.controller import (
     Gains,
     GatedTick,
@@ -121,3 +123,26 @@ def test_slow_robot_holds_the_fleet() -> None:
             cells.update(plan[k].moves)
             k += 1
     assert k == len(plan)
+
+
+FIELDS = Path(__file__).resolve().parents[2] / 'igor_bringup' / 'config' / 'collision_monitor.yaml'
+
+
+def test_approach_bands_match_the_generated_protective_fields() -> None:
+    doc = yaml.safe_load(FIELDS.read_text(encoding='utf-8'))
+    protective = next(iter(doc.values()))['ros__parameters']['ProtectiveField']
+    bands = [protective[name] for name in protective['velocity_polygons'] if name != 'reverse']
+    assert len(bands) == len(Gains().approach_bands)
+    for (cap, reach), band in zip(Gains().approach_bands, bands, strict=True):
+        points = yaml.safe_load(band['points'])
+        assert reach == pytest.approx(max(p[0] for p in points))
+        assert band['linear_min'] <= cap < band['linear_max'] or cap == band['linear_max'] == 1.0
+
+
+@pytest.mark.parametrize('dist', [0.04, 0.1, 0.15, 0.2, 0.3, 0.43, 0.6, 1.0])
+def test_command_never_reaches_past_the_target_cell(dist: float) -> None:
+    """A rack face 0.5 m beyond the waypoint stays outside the protective field."""
+    v, _w = command(Pose(0.0, 0.0, 0.0), (dist, 0.0))
+    g = Gains()
+    band_reach = next(reach for cap, reach in g.approach_bands if v <= cap + 1e-9)
+    assert band_reach <= dist + 0.5, (dist, v)

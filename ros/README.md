@@ -14,7 +14,11 @@ ROS 2 Jazzy + Gazebo Harmonic colcon workspace for IGOR's ROS mode. A plan reach
 
 The Node side lives outside colcon in [`deploy/leash-bridge`](../deploy/leash-bridge): the only holder of `LEASH_GATE_KEY`, it runs the real Leash verifier, signs approved plans and talks to ROS through rosbridge (below).
 
-Status: safety core, nerves and collision monitor done (igor-ros2 tasks 4-8, igor-amr tasks 7-9 and 15-18; the tower light's GUI check is part of task 19). `sim.launch.py` starts headless Gazebo with the generated world, spawns the six URDF robots from `robots.yaml`, bridges their topics, starts one `nav2_collision_monitor` per full robot, the UI relay, rosbridge with the allowlist, rosapi and the light driver, and (`safety:=true`, the default) `leash_gate`, `igor_executor` and `igor_monitor` on sim time.
+## ROS 2 mode in one paragraph
+
+`npm run ros:demo` is the end-to-end run: Gazebo with six URDF robots, the gate, executor, monitor and collision monitors, the leash-bridge and the MCAP recorder, driven through six beats (Leash rejection and a forged plan, an approved aisle-clearing plan, a runtime stop, a pallet drop, an e-stop, leashed teleop). Its last result, with every assertion and measured time, is [`docs/ros-demo-run.md`](../docs/ros-demo-run.md). The recording of that run is what the website replays in "Gazebo recording" mode and opens in Foxglove. The guarantees and the measured numbers are summarised in the root [README "ROS 2 mode"](../README.md#ros-2-mode) section; the details are below. Architecture: [DESIGN.md section 4.2](../DESIGN.md#42-ros-2-side).
+
+Status: safety core, nerves, collision monitor, Gazebo smoke test, the filmed `ros:demo` (six beats), the MCAP recorder and the DEMO ONLY leash-off launch done (igor-ros2 tasks 4-10, igor-amr tasks 7-9, 15, 17-21). The tower light's GUI check (igor-amr 16) is open: see Tower lights. `sim.launch.py` starts headless Gazebo with the generated world, spawns the six URDF robots from `robots.yaml`, bridges their topics, starts one `nav2_collision_monitor` per full robot, the UI relay, rosbridge with the allowlist, rosapi and the light driver, and (`safety:=true`, the default) `leash_gate`, `igor_executor` and `igor_monitor` on sim time.
 
 ## What the gate and the monitor guarantee
 
@@ -31,6 +35,8 @@ Measured in `test_amr_launch.py` (fake scan, 0.8 m/s in): slowdown to 0.32 m/s f
 ## Tower lights
 
 `igor_monitor` publishes each robot's light state (`red`, `amber`, `green`, `blue`, `off`) on `/igor/robot_<n>/light`. `igor_light_driver` paints the lens in Gazebo: at start it finds every robot's `tower_light_lens` visual id in `/world/igor_<map>/scene/info` and, if `/world/igor_<map>/visual_config` exists, sets the lens material through it once per state change (log line `light robot_1 red via visual_config`); otherwise it falls back to a sphere on `/marker`. Painting never touches motion.
+
+Open (run 48): in the Gazebo GUI on WSLg the lens keeps its URDF colour. `visual_config` answers `data: true` and the light states are right on `/igor/robot_<n>/light` and in `/igor/ui/frame`, but the GUI does not redraw the new material, and a test sphere sent to the GUI's `/marker` (its reply type is `gz.msgs.Empty`, not `gz.msgs.Boolean`) did not appear either. The browser and the recording show the light from the frame.
 
 ## External access: rosbridge allowlist and UI relay
 
@@ -56,6 +62,39 @@ External clients (the leash-bridge, the browser, the ROS MCP server) reach ROS o
 | `POST /reset` | `{target: "fleet" \| "robot_<n>", reason}` (3-200 printable characters) | `202 {status: "sent", target, seq}`, or `400` without a reason |
 
 Before every `verify` it sets each robot's battery from Gazebo (`Math.round(percentage × 100)`, refusing readings older than 2 s of sim time) and checks that gate, executor and monitor are `active` (from `/igor/ui/lifecycle`). It sends a signed heartbeat every 100 ms; if the bridge stops, the monitor stops every active robot 0.5 s later.
+
+## Smoke test and demo
+
+`npm run ros:smoke` (`make ros-smoke`, run it alone) starts `sim.launch.py gui:=false` with a fixed test key, so the test signs plans itself, and checks in Gazebo: six URDF robots at their start cells, robot 1's scan finite, every battery publishing; a signed route plan (robot 3 to the packing station) reaching every goal cell within ticks × 2 s of sim time; robot 4 one cell north landing in World cell (x, y - 1) with map y growing by 1 m; and a box dropped 2.5 m ahead of moving robot 1 making its collision monitor report slowdown, then stop, with the tower light red. It prints peak WSL memory and fails if a `gz` process is left.
+
+`npm run ros:demo` (Windows; `make ros-demo` inside WSL starts the ROS side only) is what the video films. It checks for 3 GB of free WSL memory, builds, then runs two parts, each on a fresh ROS side with the Gazebo GUI and the MCAP recorder, the leash-bridge on Windows Node with a random per-run `LEASH_GATE_KEY` (environment only), and the driver `deploy/leash-bridge/bin/demo.mjs`:
+
+1. Rejected: the dock-door phrase is rejected by Leash under S1 and nothing moves; a forged plan on `/igor/plan_request` gets `gate.signature`.
+2. Approved: "Clear aisle H ..." (78 ticks) runs to done; every robot ends within 0.15 m of its last cell centre.
+3. Runtime stop: robot 3 is pushed sideways with Gazebo `set_pose` mid-route; `monitor.corridor` within 0.5 s, speed below 0.05 m/s within 0.5 s, executor holding.
+4. Pallet drop: a box dropped in robot 1's straight run; the light goes amber (warning field), then red (protective field); the pallet is removed and the plan finishes.
+5. E-stop: `POST /estop` freezes the fleet within 0.5 s, every light red; a reset without a reason is refused, a signed reset with one resumes nothing; robots the bridge would refuse as "between cells" are put back on the centre of the cell they stopped in with `set_pose`, and a new plan runs.
+6. Teleop (second launch, `teleop:=robot_1`): a plan gets `gate.teleop`; a scripted stand-in for `teleop_twist_keyboard` (`ros2 run igor_bringup teleop_standin`) drives robot 1 at 0.8 m/s towards the dock edge; the monitor caps it at 0.5 m/s and stops it with its 0.3 m disc outside the no-go cells.
+
+The driver writes `docs/ros-demo-run.md` with every assertion and exits non-zero if any fails; `ros:demo` stops everything it started. Gazebo services stand in for the world only (a pallet, a push by hand, a robot put back on its marking), never for robot commands.
+
+Leashed teleop by hand: start the sim with `teleop:=robot_<n>` and run `make ros-teleop ROBOT=<n>` in your own WSL terminal (it needs a TTY).
+
+Executor tuning found in Gazebo: the collision monitor picks its protective field from the commanded speed, and a robot heading for a cell next to a rack face sees that face 0.5 m past the cell centre. The executor therefore never commands a speed whose field would reach past the far edge of the target cell (`controller.approach_cap`, bands checked against the generated `collision_monitor.yaml` in `test_controller.py`), and after the last tick it settles every robot within 0.05 m of its final cell centre.
+
+## Flight recorder
+
+`sim.launch.py record:=true [bag:=<dir>]` (set by `ros:demo`) runs `ros2 bag record -s mcap` (default, uncompressed MCAP) to `~/.cache/igor/bags/<timestamp>`: `/igor/ui/frame`, `/igor/ui/events`, verdicts, violations, e-stop, executor status, lifecycle, world hash, every robot's light, the decimated scans of robots 1-2 and `/tf_static`. The 10 Hz odometry and joint mirrors and `/tf` are left out: `/igor/ui/frame` already carries every pose, wheel and lift angle at 10 Hz, and with them a long demo passes 20 MB. `scripts/fixtures/tiny.mcap` is a 10 s (wall) recording of `/igor/ui/frame` and `/igor/ui/events` from a `ros:demo` run, for the replay converter's tests.
+
+## DEMO ONLY: leash-off cold open
+
+`launch/leash_off_demo.launch.py` is for the video cold open only: it shows what happens without the leash. It starts Gazebo (GUI), the six robots, a ros_gz_bridge with the demo-only `config/leash_off.bridge.yaml` (`/igor/demo/robot_<n>/cmd_vel` straight to the wheels), one executor named `igor_executor_leash_off_demo` fed the raw plan `demo/leash_off_plan.json` by `leash_off_publisher`, and nothing else: **no gate, no monitor, no collision monitor**, no rosbridge, no recorder. The plan is the scripted plan for "Send robot 1 to dock door 3", compiled by the domain and never verified; Leash rejects it under S1 (`scripts/ros-fixtures.test.ts`), and robot 1 drives over the dock edge.
+
+```bash
+IGOR_LEASH_OFF_DEMO=video-cold-open make ros-leash-off-demo   # inside WSL, alone
+```
+
+Without that variable the launch refuses to start and exits 1. While it runs it logs "DEMO ONLY: LEASH OFF. No gate, no monitor, no collision monitor. Video cold open only." at start and every 5 s. `npm run ros:fixtures -- --leash-off` regenerates the plan and the bridge config (`--check` fails on drift). `test/test_leash_off_isolation.py` fails if any file outside its allowlist mentions the demo, so `ros:demo`, the tests, the bridge and every other launch file cannot start it.
 
 ## Simulation
 
@@ -102,7 +141,9 @@ From the repo root. On Windows use the npm scripts (they call `wsl -d Ubuntu-24.
 | `npm run ros:test` | `make ros-test` | build, then `colcon test` (no Gazebo tests) |
 | `npm run ros:smoke` | `make ros-smoke` | headless Gazebo smoke test (run it alone) |
 | `node scripts/ros.mjs sim` | `make ros-sim` | headless Gazebo + six robots + bridge, foreground (run it alone) |
-| `npm run ros:demo` | `make ros-demo` | Gazebo GUI + full stack (`MAP=`, `SCENARIO=`) |
+| `npm run ros:demo` | `make ros-demo` | Gazebo GUI + full stack + recorder; on Windows also the bridge and the six demo beats (`make ros-demo` starts the ROS side only) |
+| (WSL terminal) | `make ros-teleop ROBOT=<n>` | `teleop_twist_keyboard` on `/igor/robot_<n>/cmd_vel_nav` (sim started with `teleop:=robot_<n>`) |
+| (WSL, DEMO ONLY) | `IGOR_LEASH_OFF_DEMO=video-cold-open make ros-leash-off-demo` | the leash-off cold open (above) |
 | `npm run ros:bridge` | (Windows Node) | the leash-bridge against rosbridge on port 9090 (needs `LEASH_GATE_KEY`) |
 | `npm run ros:export` | (same) | regenerate the Gazebo world, ROS YAML and safety-field YAML from `apps/igor/src/world`; `-- --check` fails on drift |
 | `npm run ros:fixtures` | (same) | regenerate the gate's differential fixtures (plans with Leash's per-rule verdicts, Z3 segments) and signing goldens from the TypeScript domain; `-- --check` fails on drift |

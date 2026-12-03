@@ -160,7 +160,7 @@ export function createBridge(deps: BridgeDeps): Bridge {
     const parsed = executorStatusSchema.safeParse(parseJson(m));
     if (!parsed.success) return log('dropped a malformed executor status');
     executor = parsed.data;
-    const note = fleet.onExecutor(executor.status, executor.plan_id, odom);
+    const note = fleet.onExecutor(executor.status, executor.plan_id);
     if (note !== undefined) log(note);
   });
   port.subscribe(TOPICS.lifecycle, TYPES.string, (m) => {
@@ -317,6 +317,9 @@ export function createBridge(deps: BridgeDeps): Bridge {
           violations: gate.violations,
           proofs: gate.proofs ?? null,
           ticks: verdict.verified.actions.length,
+          // What the robots were sent to do, for the operator and the demo driver.
+          starts: state.robots.map((r) => [r.id, r.cell.x, r.cell.y]),
+          route: verdict.verified.actions.map((t) => t.moves.map((m) => [m.robot, m.to.x, m.to.y])),
         },
       };
     } finally {
