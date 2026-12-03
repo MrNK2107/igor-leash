@@ -8,14 +8,14 @@ WSL_DISTRO ?= Ubuntu-24.04
 MAP        ?= fulfilment
 SCENARIO   ?= night-pick
 
-ROS_TARGETS := ros-setup ros-build ros-test ros-test-py ros-lint ros-smoke ros-demo ros-clean
+ROS_TARGETS := ros-setup ros-deps ros-urdf ros-build ros-test ros-test-py ros-lint ros-smoke ros-demo ros-clean
 .PHONY: $(ROS_TARGETS)
 .DEFAULT_GOAL := ros-build
 
 ifeq ($(OS),Windows_NT)
 
 $(ROS_TARGETS):
-	wsl -d $(WSL_DISTRO) -- bash -lc 'make -C "$$(wslpath -a "$(CURDIR)")" $@ MAP=$(MAP) SCENARIO=$(SCENARIO)'
+	wsl -d $(WSL_DISTRO) -- bash -lc 'make -C "$$(wslpath -a "$(CURDIR)")" $@ MAP=$(MAP) SCENARIO=$(SCENARIO) CHECK=$(CHECK)'
 
 else
 
@@ -39,6 +39,39 @@ ros-setup:
 	test -x $(VENV)/bin/python || python3 -m venv $(VENV)
 	$(VENV)/bin/python -m pip install --quiet --disable-pip-version-check $(RUFF_PIN)
 	$(VENV)/bin/ruff --version
+
+# Python packages the rclpy nodes import that ROS does not ship (igor-amr design §12). They go to
+# the user site of the system python3 that rclpy uses; pip leaves them alone when already there.
+ros-deps:
+	python3 -m pip install --user --break-system-packages --quiet --disable-pip-version-check z3-solver==4.15.4.0
+	python3 -m pip install --user --break-system-packages --quiet --disable-pip-version-check websocket-client==1.8.0
+	python3 -c 'import z3, websocket; print("z3", z3.get_version_string(), "websocket-client", websocket.__version__)'
+
+# Expand the AMR xacro into the committed URDFs that the browser and Gazebo read (never edit them
+# by hand). CHECK=1 expands into a temp directory and fails if a committed file differs.
+DESC      := ros/igor_description
+XACRO_SRC := $(DESC)/urdf/igor_amr.urdf.xacro
+URDF_OUT  := $(DESC)/urdf/generated
+
+ros-urdf:
+	@set -e; $(ROS_SETUP); \
+	if [ "$(CHECK)" = "1" ]; then out=$$(mktemp -d); else out=$(URDF_OUT); mkdir -p $$out; fi; \
+	for variant in full basic; do \
+	  if [ $$variant = full ]; then flag=true; else flag=false; fi; \
+	  xacro $(XACRO_SRC) name:=igor_amr full:=$$flag > $$out/igor_amr_$$variant.urdf; \
+	done; \
+	if [ "$(CHECK)" = "1" ]; then \
+	  status=0; \
+	  for variant in full basic; do \
+	    cmp -s $$out/igor_amr_$$variant.urdf $(URDF_OUT)/igor_amr_$$variant.urdf \
+	      || { echo "ros-urdf: $(URDF_OUT)/igor_amr_$$variant.urdf is stale; run make ros-urdf"; status=1; }; \
+	  done; \
+	  rm -rf $$out; \
+	  if [ $$status = 0 ]; then echo "ros-urdf: generated URDFs are up to date"; fi; \
+	  exit $$status; \
+	else \
+	  echo "ros-urdf: wrote $(URDF_OUT)/igor_amr_full.urdf and igor_amr_basic.urdf"; \
+	fi
 
 ros-build:
 	$(ROS_SETUP) && $(COLCON) build $(PATHS) --parallel-workers 1 --symlink-install

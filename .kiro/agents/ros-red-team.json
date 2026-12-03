@@ -53,7 +53,16 @@
           "ros/*"
         ],
         "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
       }
     ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:19a3d0d3e59996bdc6a7d48881de4fc6b82f6c97e395d2c13f6ae58826178bad",
+    "source": "sha256:96b5d6c8daad26a6e588810d4da6a68f82fbb88a0899b536e8d34b144b423d99"
   }
 }

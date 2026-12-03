@@ -3,7 +3,7 @@
 <package format="3">
   <name>igor_gazebo</name>
   <version>0.1.0</version>
-  <description>IGOR Gazebo Harmonic data: generated worlds and bridge configs, and the igor_amr robot model.</description>
+  <description>IGOR Gazebo Harmonic data: generated worlds, bridge and robot spawn configs (robots come from igor_description).</description>
   <maintainer email="igor@example.invalid">IGOR</maintainer>
   <license>MIT</license>
 
