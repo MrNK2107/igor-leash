@@ -1,16 +1,15 @@
-import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import * as THREE from 'three';
 import type { Focus } from '../highlight';
-import { COLORS, worldX, worldZ, type Dims } from './layout';
+import { cellToMetric } from './coords';
 
 /**
- * A pulsing red ring on the first violation's cell, with a text tag such as "S1: loading dock".
+ * A pulsing red ring on the first violation's cell (its text tag lives in the label layer).
  * Under reduced motion the ring is static.
  */
-export function RejectionMarker(props: { dims: Dims; focus: Focus; reducedMotion: boolean }) {
-  const { dims, focus, reducedMotion } = props;
+export function RejectionMarker(props: { focus: Focus; reducedMotion: boolean }) {
+  const { focus, reducedMotion } = props;
   const ring = useRef<THREE.Mesh>(null);
   const mat = useRef<THREE.MeshBasicMaterial>(null);
 
@@ -24,37 +23,33 @@ export function RejectionMarker(props: { dims: Dims; focus: Focus; reducedMotion
       return;
     }
     const p = (clock.elapsedTime * 1.6) % 1;
-    r.scale.setScalar(0.9 + 0.7 * p);
+    r.scale.setScalar(0.9 + 0.9 * p);
     m.opacity = 1 - 0.75 * p;
   });
 
-  const x = worldX(dims, focus.cell.x);
-  const z = worldZ(dims, focus.cell.y);
+  const { x, z } = cellToMetric(focus.cell.x, focus.cell.y);
   return (
-    <group position={[x, 0.08, z]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+    <group position={[x, 0.05, z]} name="rejection-marker">
+      <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={12}>
         <planeGeometry args={[0.96, 0.96]} />
         <meshBasicMaterial
-          color={COLORS.nogo}
+          color="#ff4d4d"
           transparent
-          opacity={0.45}
+          opacity={0.5}
           depthWrite={false}
           toneMapped={false}
         />
       </mesh>
-      <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.38, 0.5, 40]} />
+      <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} renderOrder={13}>
+        <ringGeometry args={[0.55, 0.72, 48]} />
         <meshBasicMaterial
           ref={mat}
-          color={COLORS.rejected}
+          color="#ff6b6b"
           transparent
           depthWrite={false}
           toneMapped={false}
         />
       </mesh>
-      <Html center position={[0, 0.9, 0]} zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-        <div className="scene-label scene-label-reject">{focus.tag}</div>
-      </Html>
     </group>
   );
 }

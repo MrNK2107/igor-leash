@@ -1,6 +1,7 @@
 /* global setTimeout, fetch, WebSocket, Buffer, console */
 // Dev helper: serve apps/igor/dist under /igor/, drive headless Chrome over CDP, save screenshots.
-// Usage: node scripts/shoot-igor.mjs [outDir]   (run `npm run build -w apps/igor` first)
+// Usage: node scripts/shoot-igor.mjs [outDir] [--quick]   (run `npm run build -w apps/igor` first)
+// --quick: only the 1600 x 900 scene shots (idle, rejected, playback), no keyboard or mobile checks.
 // Uses software WebGL (SwiftShader), so frame rates measured here are NOT representative.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -9,7 +10,9 @@ import { extname, join, normalize } from 'node:path';
 import { auditReducedMotion, describeFocus, pressKey, tabTo } from './lib/cdp-checks.mjs';
 
 const root = join(process.cwd(), 'apps/igor/dist');
-const outDir = process.argv[2] ?? 'docs';
+const args = process.argv.slice(2);
+const quick = args.includes('--quick');
+const outDir = args.find((a) => !a.startsWith('--')) ?? 'docs';
 mkdirSync(outDir, { recursive: true });
 const CHROME = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -46,7 +49,7 @@ const chrome = spawn(
     '--use-angle=swiftshader',
     '--enable-unsafe-swiftshader',
     '--ignore-gpu-blocklist',
-    '--window-size=1440,900',
+    '--window-size=1600,900',
     'about:blank',
   ],
   { stdio: 'ignore' },
@@ -104,90 +107,126 @@ const clickText = (text) =>
   );
 
 try {
-  await send('Page.enable');
-  await send('Runtime.enable');
-  await send('Log.enable');
-  await send('Emulation.setDeviceMetricsOverride', {
-    width: 1440,
-    height: 900,
-    deviceScaleFactor: 1,
-    mobile: false,
-  });
-  await send('Page.navigate', { url: 'http://127.0.0.1:4173/igor/' });
-  await sleep(1500);
-  // The profile persists between runs: clear saved prefs so every run starts from the defaults (3D view).
-  await evalJs('localStorage.clear()');
-  await send('Page.reload');
-  await sleep(6000);
-  await evalJs(`console.log('ready')`);
-  const errors = await evalJs(`document.body.innerText.slice(0, 80)`);
-  console.log('page text:', errors);
-  await shot('igor-idle.png');
-  console.log(await clickText('Send robot 1 to dock door 3'));
-  await sleep(3000);
-  await shot('igor-rejected.png');
-  console.log(await clickText('Clear aisle H'));
-  await sleep(3200);
-  await shot('igor-trails.png');
-  await sleep(6000);
-  await shot('igor-playing.png');
-  console.log(await clickText('2D top-down'));
-  await sleep(2500);
-  await shot('igor-top-down.png');
-  console.log(
-    'horizontal overflow @1440:',
-    await evalJs('document.documentElement.scrollWidth > innerWidth'),
-  );
+  shoot: {
+    await send('Page.enable');
+    await send('Runtime.enable');
+    await send('Log.enable');
+    await send('Emulation.setDeviceMetricsOverride', {
+      width: 1600,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await send('Page.navigate', { url: 'http://127.0.0.1:4173/igor/' });
+    await sleep(1500);
+    // The profile persists between runs: clear saved prefs so every run starts from the defaults (3D view).
+    await evalJs('localStorage.clear()');
+    await send('Page.reload');
+    await sleep(6000);
+    await evalJs(`console.log('ready')`);
+    const errors = await evalJs(`document.body.innerText.slice(0, 80)`);
+    console.log('page text:', errors);
+    await shot('igor-idle.png');
+    await shot('igor-fulfilment.png');
+    console.log(await clickText('Send robot 1 to dock door 3'));
+    await sleep(3000);
+    await shot('igor-rejected.png');
+    console.log(await clickText('Clear aisle H'));
+    await sleep(3200);
+    await shot('igor-trails.png');
+    // close-up: wait until a robot carries a pallet, pause, zoom in on it with the mouse wheel
+    for (let i = 0; i < 40; i++) {
+      const carrying = await evalJs(
+        `[...document.querySelectorAll('td, [role=cell]')].some((c) => c.textContent.trim() === 'yes')`,
+      );
+      if (carrying) break;
+      await sleep(250);
+    }
+    console.log(await clickText('Pause'));
+    const at = await evalJs(
+      `(() => { const l = [...document.querySelectorAll('.scene-label-robot')].find((e) => e.textContent.startsWith('R1')); if (!l) return null; const r = l.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height + 22]; })()`,
+    );
+    if (at) {
+      for (let i = 0; i < 30; i++) {
+        await send('Input.dispatchMouseEvent', {
+          type: 'mouseWheel',
+          x: at[0],
+          y: at[1],
+          deltaX: 0,
+          deltaY: -300,
+        });
+        await sleep(120);
+      }
+      await sleep(1500);
+    }
+    // resume so the moving robots show their speed-banded (longer) fields, then shoot mid-move
+    console.log(await clickText('Play'));
+    await sleep(900);
+    await shot('igor-fulfilment-playback.png');
+    await sleep(5000);
+    await shot('igor-playing.png');
+    console.log(await clickText('2D top-down'));
+    await sleep(2500);
+    await shot('igor-top-down.png');
+    console.log(
+      'horizontal overflow @1600:',
+      await evalJs('document.documentElement.scrollWidth > innerWidth'),
+    );
+    if (quick) {
+      console.log('console noise:', noise.length === 0 ? 'none' : noise.join('\n  '));
+      break shoot;
+    }
 
-  await evalJs('localStorage.clear()');
-  // Keyboard-only: Tab to an example chip, Enter, the verdict appears.
-  await send('Page.navigate', { url: 'http://127.0.0.1:4173/igor/' });
-  await sleep(3000);
-  await send('Page.bringToFront');
-  const toChip = await tabTo(
-    send,
-    evalJs,
-    "e.tagName === 'BUTTON' && e.textContent.includes('Send robot 1 to dock door 3')",
-    60,
-  );
-  console.log('keyboard: tabs to example chip', toChip, await describeFocus(evalJs));
-  if (toChip < 0) throw new Error('keyboard: IGOR example chip is unreachable');
-  await pressKey(send, 'Enter');
-  await sleep(1500);
-  const onHeading = await evalJs("document.activeElement?.matches('.verdict-panel h2') === true");
-  console.log('keyboard: focus moved to verdict heading:', onHeading);
-  if (!onHeading) throw new Error('keyboard: focus did not move to the verdict heading');
-  const rejected = await evalJs('/rejected/i.test(document.body.innerText)');
-  console.log('keyboard: verdict shown via keyboard only:', rejected);
-  if (!rejected) throw new Error('keyboard flow did not show a verdict');
-  await auditReducedMotion(send, evalJs, 'igor');
-  await send('Emulation.setEmulatedMedia', { features: [] });
+    await evalJs('localStorage.clear()');
+    // Keyboard-only: Tab to an example chip, Enter, the verdict appears.
+    await send('Page.navigate', { url: 'http://127.0.0.1:4173/igor/' });
+    await sleep(3000);
+    await send('Page.bringToFront');
+    const toChip = await tabTo(
+      send,
+      evalJs,
+      "e.tagName === 'BUTTON' && e.textContent.includes('Send robot 1 to dock door 3')",
+      60,
+    );
+    console.log('keyboard: tabs to example chip', toChip, await describeFocus(evalJs));
+    if (toChip < 0) throw new Error('keyboard: IGOR example chip is unreachable');
+    await pressKey(send, 'Enter');
+    await sleep(1500);
+    const onHeading = await evalJs("document.activeElement?.matches('.verdict-panel h2') === true");
+    console.log('keyboard: focus moved to verdict heading:', onHeading);
+    if (!onHeading) throw new Error('keyboard: focus did not move to the verdict heading');
+    const rejected = await evalJs('/rejected/i.test(document.body.innerText)');
+    console.log('keyboard: verdict shown via keyboard only:', rejected);
+    if (!rejected) throw new Error('keyboard flow did not show a verdict');
+    await auditReducedMotion(send, evalJs, 'igor');
+    await send('Emulation.setEmulatedMedia', { features: [] });
 
-  // Mobile: 390x844, stacked layout.
-  await send('Emulation.setDeviceMetricsOverride', {
-    width: 390,
-    height: 844,
-    deviceScaleFactor: 2,
-    mobile: true,
-  });
-  await send('Page.navigate', { url: 'http://127.0.0.1:4173/igor/' });
-  await sleep(5000);
-  await shot('igor-mobile.png');
-  console.log(
-    'horizontal overflow @390:',
-    await evalJs('document.documentElement.scrollWidth > innerWidth'),
-  );
-  console.log(await clickText('Send robot 1 to dock door 3'));
-  await sleep(2500);
-  await shot('igor-mobile-verdict.png');
-  console.log(
-    'horizontal overflow @390 after verdict:',
-    await evalJs('document.documentElement.scrollWidth > innerWidth'),
-  );
-  await evalJs('window.scrollTo(0, document.documentElement.scrollHeight)');
-  await sleep(500);
-  await shot('igor-mobile-dock.png');
-  console.log('console noise:', noise.length === 0 ? 'none' : noise.join('\n  '));
+    // Mobile: 390x844, stacked layout.
+    await send('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 2,
+      mobile: true,
+    });
+    await send('Page.navigate', { url: 'http://127.0.0.1:4173/igor/' });
+    await sleep(5000);
+    await shot('igor-mobile.png');
+    console.log(
+      'horizontal overflow @390:',
+      await evalJs('document.documentElement.scrollWidth > innerWidth'),
+    );
+    console.log(await clickText('Send robot 1 to dock door 3'));
+    await sleep(2500);
+    await shot('igor-mobile-verdict.png');
+    console.log(
+      'horizontal overflow @390 after verdict:',
+      await evalJs('document.documentElement.scrollWidth > innerWidth'),
+    );
+    await evalJs('window.scrollTo(0, document.documentElement.scrollHeight)');
+    await sleep(500);
+    await shot('igor-mobile-dock.png');
+    console.log('console noise:', noise.length === 0 ? 'none' : noise.join('\n  '));
+  }
 } finally {
   ws.close();
   chrome.kill();

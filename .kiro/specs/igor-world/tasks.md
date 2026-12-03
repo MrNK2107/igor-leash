@@ -31,13 +31,13 @@ Time plan (IST): tasks 1-9 by Dec 3 06:00, tasks 10-15 by Dec 3 18:00, task 16-1
 - [x] 9. **[M] Checkpoint A (target Dec 3 06:00 IST).** The browser still runs on the old scene, now fed by `toWarehouseState(buildWorld('fulfilment', 1), night-pick)` through the store (`world` slice, `url.ts` with zod for `map`, `scenario`, `seed`).
   Done when: `npm run build -w apps/igor` succeeds, `node scripts/shoot-igor.mjs tmp-shots` produces an idle and a rejected shot where the S1 chip is rejected with a dock-edge message (checked by eye, then `tmp-shots` deleted), and a dated `LOG.md` line records the result and any cut decision.
 
-- [ ] 10. **[M]** Scene foundations: `Instances.tsx`, `materials.ts`, `textures.ts`, `WorldScene.tsx` (lights, fog, concrete floor, camera framing from `world.size`), `parts/Shell.tsx`, `parts/Racking.tsx`, rewritten `Zones.tsx`, `cellToMetric` replacing `layout.ts`; old `Floor.tsx` and `Shelves.tsx` removed.
+- [x] 10. **[M]** Scene foundations: `Instances.tsx`, `materials.ts`, `textures.ts`, `WorldScene.tsx` (lights, fog, concrete floor, camera framing from `world.size`), `parts/Shell.tsx`, `parts/Racking.tsx`, rewritten `Zones.tsx`, `cellToMetric` replacing `layout.ts`; old `Floor.tsx` and `Shelves.tsx` removed.
   Done when: a screenshot of `fulfilment` at 1600 × 900 (`node scripts/shoot-igor.mjs docs`) shows walls, columns, trusses, eight racked aisles with loaded pallets and the zone overlays, and `scene-budget.test.ts` (scene graph mesh count ≤ 200) passes.
 
-- [ ] 11. **[M]** Robots and motion: AMR model (chassis, bumper, lidar puck, status light, pallet when carrying) in `Robots.tsx`; heading interpolation in `motion.ts` with reduced-motion fallback; trails and rejection ring use `cellToMetric`.
+- [x] 11. **[M]** Robots and motion: AMR model (chassis, bumper, lidar puck, status light, pallet when carrying) in `Robots.tsx`; heading interpolation in `motion.ts` with reduced-motion fallback; trails and rejection ring use `cellToMetric`.
   Done when: `motion.test.ts` passes (yaw follows the direction of travel, shortest arc, waiting keeps yaw, reduced motion jumps), and a mid-playback screenshot of the approved clear_aisle chip shows robots turned along their route and one carrying a pallet.
 
-- [ ] 12. **[M]** Remaining parts: `parts/Docks.tsx` (doors, levellers, trailers, tractor units, yard), `parts/Packing.tsx`, `parts/Rooms.tsx`, `parts/Markings.tsx`, `parts/Chargers.tsx`, `Labels.tsx`, `NavGrid.tsx`.
+- [x] 12. **[M]** Remaining parts: `parts/Docks.tsx` (doors, levellers, trailers, tractor units, yard), `parts/Packing.tsx`, `parts/Rooms.tsx`, `parts/Markings.tsx`, `parts/Chargers.tsx`, `Labels.tsx`, `NavGrid.tsx`.
   Done when: the `fulfilment` screenshot shows trailers backed into at least three doors, conveyors with workstations, the break room, yellow lane lines, hatched dock edges, a walkway with zebra crossings and readable labels; `scene-budget.test.ts` still passes.
 
 - [ ] 13. **[M]** Console layout (PACT): `TopBar.tsx` (map and scenario selects, Play/Pause/Step, speed, mode badge, ROS pill slot), `LayersPanel.tsx` (persisted, zod on read), `ScopePanel.tsx`, `Legend.tsx`, `InspectorPanel.tsx` with scene picking (`pick.ts`), `FleetPanel.tsx`; map/scenario change resets plan, trace and selection and writes the URL.

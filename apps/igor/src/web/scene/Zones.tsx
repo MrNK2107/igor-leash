@@ -1,105 +1,55 @@
-import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import type { Zone } from '../../domain/types';
-import {
-  ZONE_COLOR,
-  ZONE_WORD,
-  centroid,
-  outlineSegments,
-  worldX,
-  worldZ,
-  type Dims,
-} from './layout';
+import type { SafetyZone } from '../../world';
+import { ZONE_COLOUR, zoneRects } from './parts/zones';
 
 const dummy = new THREE.Object3D();
 
-function ZoneOverlay(props: {
-  dims: Dims;
-  zone: Zone;
-  emphasised: boolean;
-  reducedMotion: boolean;
-}) {
-  const { dims, zone, emphasised, reducedMotion } = props;
-  const mesh = useRef<THREE.InstancedMesh>(null);
-  const fill = useRef<THREE.MeshBasicMaterial>(null);
-  const color = ZONE_COLOR[zone.kind];
-  const base = 0.26;
-
-  useLayoutEffect(() => {
-    const m = mesh.current;
-    if (m === null) return;
-    zone.cells.forEach((c, i) => {
-      dummy.position.set(worldX(dims, c.x), 0.04, worldZ(dims, c.y));
-      dummy.rotation.set(-Math.PI / 2, 0, 0);
-      dummy.updateMatrix();
-      m.setMatrixAt(i, dummy.matrix);
+/**
+ * The safety zones themselves are floor paint built with the static scene (`parts/zones.ts`).
+ * This component adds the pulse on the zone a rejection points at (static under reduced motion).
+ */
+export function ZoneEmphasis(props: { zone: SafetyZone | undefined; reducedMotion: boolean }) {
+  const { zone, reducedMotion } = props;
+  const built = useMemo(() => {
+    if (zone === undefined) return null;
+    const rects = zoneRects(zone);
+    const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({
+      color: ZONE_COLOUR[zone.kind],
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false,
+      toneMapped: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -7,
+      polygonOffsetUnits: -7,
     });
-    m.instanceMatrix.needsUpdate = true;
-  }, [dims, zone]);
-
-  const lines = useMemo(() => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(outlineSegments(dims, zone.cells), 3));
-    return g;
-  }, [dims, zone]);
-
+    const mesh = new THREE.InstancedMesh(geo, mat, Math.max(1, rects.length));
+    mesh.name = 'zone-emphasis';
+    mesh.renderOrder = 6;
+    rects.forEach((r, i) => {
+      dummy.position.set((r.x0 + r.x1) / 2, 0.02, (r.z0 + r.z1) / 2);
+      dummy.scale.set(r.x1 - r.x0, 1, r.z1 - r.z0);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    });
+    mesh.count = rects.length;
+    mesh.computeBoundingSphere();
+    return { mesh, geo, mat };
+  }, [zone]);
+  useEffect(
+    () => () => {
+      built?.geo.dispose();
+      built?.mat.dispose();
+      built?.mesh.dispose();
+    },
+    [built],
+  );
   useFrame(({ clock }) => {
-    const mat = fill.current;
-    if (mat === null) return;
-    mat.opacity = !emphasised
-      ? base
-      : reducedMotion
-        ? 0.55
-        : 0.4 + 0.2 * Math.sin(clock.elapsedTime * 5);
+    if (built === null) return;
+    built.mat.opacity = reducedMotion ? 0.5 : 0.35 + 0.2 * Math.sin(clock.elapsedTime * 5);
   });
-
-  const [cx, cz] = centroid(dims, zone.cells);
-  return (
-    <group>
-      <instancedMesh ref={mesh} args={[undefined, undefined, zone.cells.length]}>
-        <planeGeometry args={[0.98, 0.98]} />
-        <meshBasicMaterial
-          ref={fill}
-          color={color}
-          transparent
-          opacity={base}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </instancedMesh>
-      <lineSegments geometry={lines} position={[0, 0.06, 0]}>
-        <lineBasicMaterial color={color} toneMapped={false} />
-      </lineSegments>
-      <Html center position={[cx, 0.1, cz]} zIndexRange={[12, 0]} style={{ pointerEvents: 'none' }}>
-        <div className={`scene-label scene-label-${zone.kind === 'no-go' ? 'nogo' : zone.kind}`}>
-          {ZONE_WORD[zone.kind]}
-          <small>{zone.label}</small>
-        </div>
-      </Html>
-    </group>
-  );
-}
-
-/** Translucent floor overlays, outlined, with a text label that names the zone kind. */
-export function Zones(props: {
-  dims: Dims;
-  zones: readonly Zone[];
-  emphasised: string | undefined;
-  reducedMotion: boolean;
-}) {
-  return (
-    <group>
-      {props.zones.map((z) => (
-        <ZoneOverlay
-          key={z.name}
-          dims={props.dims}
-          zone={z}
-          emphasised={props.emphasised === z.name}
-          reducedMotion={props.reducedMotion}
-        />
-      ))}
-    </group>
-  );
+  return built === null ? null : <primitive object={built.mesh} />;
 }

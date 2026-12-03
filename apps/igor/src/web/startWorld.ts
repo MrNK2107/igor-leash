@@ -1,11 +1,11 @@
 import { toWarehouseState } from '../domain/fromWorld';
 import type { WarehouseState } from '../domain/types';
-import { applyEvents, buildWorld, scenarioById, type World } from '../world';
+import { applyEvents, buildWorld, scenarioById, type ScenarioWorld } from '../world';
 import type { WorldChoice } from './url';
 
 export interface LoadedWorld {
   /** The generated world after the scenario's events (`applyEvents`), for the scene. */
-  generated: World;
+  generated: ScenarioWorld;
   /** Its projection, the state Leash plans and checks on. */
   state: WarehouseState;
 }

@@ -4,7 +4,8 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import { igorRules } from '../domain/rules/index';
 import { describeStep } from './describeStep';
 import type { Cell, WarehouseState } from '../domain/types';
-import type { MapId, World } from '../world';
+import type { MapId, ScenarioWorld } from '../world';
+import { DEFAULT_LAYERS, type LayerId, type Layers } from './layers';
 import {
   checkProxyHealth,
   createIgorLiveAdapter,
@@ -100,7 +101,9 @@ export interface IgorState {
   scenarioId: string;
   seed: number;
   /** The generated world after the scenario's events; the source of `world`. */
-  generated: World;
+  generated: ScenarioWorld;
+  /** Which scene layers are drawn (LAYERS panel). */
+  layers: Layers;
   /** Why the URL's map, scenario or seed was ignored, shown once; null when it was fine. */
   notice: string | null;
   draft: string;
@@ -125,6 +128,7 @@ export interface IgorState {
   advance(dtSeconds: number): void;
   setSpeed(speed: Speed): void;
   setView(view: ViewMode): void;
+  setLayer(id: LayerId, on: boolean): void;
   setLive(on: boolean): boolean;
   checkHealth(): Promise<void>;
   reset(): void;
@@ -296,6 +300,7 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
       scenarioId: choice.scenarioId,
       seed: choice.seed,
       generated: loaded.generated,
+      layers: { ...DEFAULT_LAYERS },
       notice: deps.notice ?? null,
       draft: '',
       busy: false,
@@ -411,6 +416,9 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
       setView(view) {
         set({ view });
         remember();
+      },
+      setLayer(id, on) {
+        set({ layers: { ...get().layers, [id]: on } });
       },
 
       setLive(on) {

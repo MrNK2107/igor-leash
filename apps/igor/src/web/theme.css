@@ -925,6 +925,71 @@ ol {
   color: var(--muted);
   font-size: 10.5px;
 }
+/* label layer over the canvas: tags are positioned by the scene (Labels.tsx) */
+.scene-root {
+  position: absolute;
+  inset: 0;
+}
+.label-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.label-layer .scene-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  will-change: transform;
+  background: rgba(20, 24, 38, 0.86);
+}
+.label-layer .scene-label small {
+  display: inline;
+  margin-left: 4px;
+  font-weight: 600;
+}
+.label-layer .scene-label small:empty {
+  display: none;
+}
+.scene-label-aisle {
+  color: var(--text);
+}
+.scene-label-dock {
+  color: var(--text);
+  font-size: 10px;
+  padding: 0 4px;
+}
+.scene-label-area {
+  color: var(--muted);
+  font-weight: 500;
+}
+.scene-label-lane {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+  padding: 0 4px;
+}
+.scene-label-human {
+  color: var(--info);
+  border-color: rgba(77, 159, 255, 0.55);
+}
+.scene-label-slow {
+  color: var(--warn);
+  border-color: rgba(255, 204, 51, 0.55);
+}
+.scene-label-robot[data-field='slowing'] {
+  border-color: var(--accent);
+}
+.scene-label-robot[data-field='slowing'] small {
+  color: var(--accent);
+}
+.scene-label-robot[data-field='stopped'] {
+  border-color: var(--bad);
+}
+.scene-label-robot[data-field='stopped'] small {
+  color: var(--bad);
+}
 .scene-label-robot {
   color: var(--accent);
   font-size: 10.5px;

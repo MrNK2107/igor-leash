@@ -550,3 +550,38 @@ Not done: Lighthouse scores (`npx -y lighthouse` was blocked by the auto-mode pe
   - ESLint and Prettier on every file I touched: clean.
   - `npm run typecheck`: leash, proxy and leash-bridge are clean. apps/igor fails only in run 44's untracked `src/web/scene/textures.ts` (DOM types), which I did not touch.
 - Ticked: igor-ros2 8; igor-amr 15, 17, 18 (18 without the browser button, as briefed). Not ticked: igor-amr 16 (GUI part waits for task 19).
+
+## 2026-12-03 Kiro run 44 (Opus 5.5): PACT-grade scene, URDF robots in the browser, safety fields (igor-world 10-12, igor-amr 12-13)
+
+- Resumed after a dropped connection. Git status, diff stat and spec tick boxes showed the scene, parts, URDF robots, fields and lidar already on disk and nothing ticked. I kept that work and finished it.
+- Scene (igor-world 10, 12): `staticScene.ts` builds the warehouse once from the World as instanced three.js parts: shell with walls, columns, trusses, skylights and high-bay lights; eight racked aisles with pallets and boxes of varying fill; six dock doors (trailers at doors 1, 2 and 4, two with tractor units); staging lanes; conveyors and workstations; office and break room; markings (lane lines, hatched dock edges, walkways with zebra crossings, arrows); chargers; signage; people and a forklift; zones as floor paint; nav grid. `Floor.tsx`, `Shelves.tsx` and `layout.ts` are removed, and `cellToMetric` is in `coords.ts`.
+- Robots (igor-world 11 + igor-amr 12): `UrdfRobots.tsx` parses the generated Gazebo URDFs (bundled with `?raw`, so `dist` has 0 `.urdf` files). Each robot's visuals are merged into 4 meshes, one per moving link. The wheels turn by odometry, the lift joint rises 0.06 m while carrying, and the tower light follows the robot's status. This replaces the hand-built AMR of igor-world 11. That task's `motion.ts` heading interpolation, reduced-motion fallback, trails and rejection ring are done, with `motion.test.ts`.
+- Safety fields (igor-amr 13): `SafetyFields.tsx`, the pure `browserLidar.ts` and `safetyFields.view.ts` all read `world/safetyFields.ts` (`BANDS`, `LIDAR`, `FOOTPRINT`) and copy none of its numbers. The "Safety fields" layer is on by default. Robot labels show "slowing" in amber and "stopped" in red, display only.
+- This session's fixes:
+  - Typecheck was failing because `apps/igor/test/tmp-dump.test.ts`, my debug file from the cut-off attempt, pulled DOM code into the node tsconfig. I deleted it and `tmp-dump.txt`.
+  - Added `scene/scene-budget.test.ts`.
+  - The default camera now picks the floor target, on a 1 m grid, that lets the camera come closest (`framePerspective`). Before, the box centre left ~210 px empty on the left while the trucks touched the right edge. The building now fills the stage.
+  - The ground around the building is lighter (`#2a2e33`), so the site no longer floats in a void.
+  - Concrete tyre scuffs are fewer, wider and fainter, and run along the traffic axes. Up close they had looked like pen scribbles.
+  - `shoot-igor.mjs`: the close-up zooms less and resumes playback before the shot, so moving robots show their longer speed-banded fields.
+  - Fixed one lint error (unused `geo` in `people.ts`) and ran Prettier on the 29 files from this brief.
+- Mesh count (`scene-budget.test.ts`): **94 meshes** for the fulfilment warehouse plus six URDF robots, against a budget of 200. Behind them are 14,800 instances and ~277k triangles. Routes, trails, fields and lidar points add about 6 more.
+- Bundle (`npm run build -w apps/igor`):
+  - `index` 409.0 kB (128.3 kB gzip).
+  - `Scene` chunk 1,113.0 kB (294.4 kB gzip; three.js, drei and urdf-loader, lazy loaded).
+  - CSS 14.3 kB.
+- Checks:
+  - `npm run typecheck`: clean.
+  - `npm run lint`: clean.
+  - `npx vitest run apps/igor --maxWorkers=1`: **46 files, 506 passed + 3 expected fail**.
+  - Build: succeeds.
+  - `test:prop` not needed: no change under `packages/leash` or `src/domain`.
+- Screenshots: `docs/img/igor-fulfilment.png` (idle, default camera) and `docs/img/igor-fulfilment-playback.png` (clear_aisle at tick 33). The playback shot shows two URDF robots carrying pallets, turned east along their route, with fields drawn. Shots were taken with 6.6 GB and then 2.9 GB free (run 45 was active). Labels: aisle headers show full names, and zone labels no longer pile up at the north end; the decluttering hides lower-priority labels when they collide.
+- In one earlier playback shot, robot 1 showed "R1 stopped". The browser lidar saw robot 2, which was within its protective field at the aisle mouth. That reading is honest: Gazebo's collision monitor would also stop it. It is display only and does not change the plan.
+- Honest comparison with PACT `sim3d.png`:
+  - IGOR matches PACT on lighting, shadows, the instanced detail density and the mono label style. The building reads as a warehouse: racking with loads, steel, trucks at doors, rooms, floor paint.
+  - PACT fills the whole frame with a city to the horizon. IGOR is one building on a dark site, so the corners of the stage stay empty ground.
+  - IGOR's robots are small at the default camera (0.7 m AMRs in a 70 m building) and are readable only when zoomed in.
+  - The URDF bodies are primitives, without PACT-style per-building texture variety.
+  - The console still lacks PACT's left LAYERS panel and legend-in-stage. That is igor-world 13, not this brief.
+- Ticked: igor-world 10, 11 (robot model provided by igor-amr 12's URDF instead of `Robots.tsx`), 12; igor-amr 12, 13. Nothing committed.
