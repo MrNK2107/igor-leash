@@ -2,6 +2,7 @@
 // Dev helper: serve apps/igor/dist under /igor/, drive headless Chrome over CDP, save screenshots.
 // Usage: node scripts/shoot-igor.mjs [outDir] [--quick]   (run `npm run build -w apps/igor` first)
 // --quick: only the 1600 x 900 scene shots (idle, rejected, playback), no keyboard or mobile checks.
+// --recording: only the Gazebo recording mode, paused mid-run (docs/img/igor-recording.png).
 // Uses software WebGL (SwiftShader), so frame rates measured here are NOT representative.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -12,6 +13,7 @@ import { auditReducedMotion, describeFocus, pressKey, tabTo } from './lib/cdp-ch
 const root = join(process.cwd(), 'apps/igor/dist');
 const args = process.argv.slice(2);
 const quick = args.includes('--quick');
+const recordingOnly = args.includes('--recording');
 const outDir = args.find((a) => !a.startsWith('--')) ?? 'docs';
 mkdirSync(outDir, { recursive: true });
 const CHROME = [
@@ -26,6 +28,7 @@ const types = {
   '.css': 'text/css',
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
+  '.json': 'application/json',
 };
 const server = createServer((req, res) => {
   const path =
@@ -117,6 +120,71 @@ try {
       deviceScaleFactor: 1,
       mobile: false,
     });
+    if (recordingOnly) {
+      await send('Page.navigate', { url: 'http://127.0.0.1:4173/igor/' });
+      await sleep(1500);
+      await evalJs('localStorage.clear()');
+      await send('Page.navigate', { url: 'http://127.0.0.1:4173/igor/?mode=recording' });
+      await sleep(7000);
+      // pause, then put the play head half way through the run with the timeline slider
+      console.log(await clickText('Pause'));
+      console.log(
+        await evalJs(`(() => {
+          const r = document.querySelector('.rec-range');
+          if (!r) return 'no slider';
+          const mid = Math.round((Number(r.min) + Number(r.max)) / 2);
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(r, String(mid));
+          r.dispatchEvent(new Event('input', { bubbles: true }));
+          return 'seek ' + mid;
+        })()`),
+      );
+      await sleep(2500);
+      const out = join('docs', 'img', 'igor-recording.png');
+      const r = await send('Page.captureScreenshot', { format: 'png' });
+      writeFileSync(out, Buffer.from(r.result.data, 'base64'));
+      console.log('saved', out);
+      // close-up on robot 1 (lidar robot): URDF body, fields and the recorded scan points
+      const at = await evalJs(
+        `(() => { const l = [...document.querySelectorAll('.scene-label-robot')].find((e) => e.textContent.startsWith('R1')); if (!l) return null; const b = l.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height + 22]; })()`,
+      );
+      if (at) {
+        for (let i = 0; i < 26; i++) {
+          await send('Input.dispatchMouseEvent', {
+            type: 'mouseWheel',
+            x: at[0],
+            y: at[1],
+            deltaX: 0,
+            deltaY: -300,
+          });
+          await sleep(120);
+        }
+        await sleep(1500);
+        const c = await send('Page.captureScreenshot', { format: 'png' });
+        writeFileSync(
+          join('docs', 'img', 'igor-recording-closeup.png'),
+          Buffer.from(c.result.data, 'base64'),
+        );
+        console.log('saved', join('docs', 'img', 'igor-recording-closeup.png'));
+      }
+      console.log(
+        'badge:',
+        await evalJs(`document.querySelector('[data-testid=mode-badge]')?.textContent`),
+      );
+      console.log(
+        'top bar height (px, one row is 52):',
+        await evalJs(
+          `Math.round(document.querySelector('.topbar').getBoundingClientRect().height)`,
+        ),
+      );
+      console.log(
+        'right column scrolls @1600x900:',
+        await evalJs(
+          `(() => { const s = document.querySelector('.side'); return s.scrollHeight > s.clientHeight + 1; })()`,
+        ),
+      );
+      console.log('console noise:', noise.length === 0 ? 'none' : noise.join('\n  '));
+      break shoot;
+    }
     await send('Page.navigate', { url: 'http://127.0.0.1:4173/igor/' });
     await sleep(1500);
     // The profile persists between runs: clear saved prefs so every run starts from the defaults (3D view).

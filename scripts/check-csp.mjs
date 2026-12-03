@@ -24,6 +24,8 @@ const PAGES = [
     chip: 'Send robot 1 to dock door 3',
     verdict: 'REJECTED',
   },
+  // the Gazebo recording: same-origin JSON fetch, zod parse of the whole run, scene from odometry
+  { path: '/igor/?mode=recording', label: 'IGOR recording', expectText: 'RECORDING · Gazebo 20' },
 ];
 
 function findChrome() {
@@ -272,6 +274,17 @@ try {
         if (!shown)
           fail(page.label, `verdict text "${page.verdict}" did not appear after the chip click`);
       }
+    }
+    if (page.expectText !== undefined) {
+      const deadline = Date.now() + VERDICT_TIMEOUT_MS;
+      let shown = false;
+      while (Date.now() < deadline && !shown) {
+        await sleep(250);
+        shown =
+          (await evalJs(`document.body.innerText.includes(${JSON.stringify(page.expectText)})`)) ===
+          true;
+      }
+      if (!shown) fail(page.label, `text "${page.expectText}" did not appear`);
     }
     await sleep(500); // let late console messages arrive
 

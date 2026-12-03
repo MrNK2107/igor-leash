@@ -5,6 +5,7 @@ import { RosControls } from './EStop';
 import { Mic } from './Mic';
 import { ModeBadge } from './ModeBadge';
 import { PlaybackControls, SpeedControl } from './Playback';
+import { ModeSwitch } from './Recording';
 
 function Mark() {
   // A robot head with a lantern eye: the one decorative element in the top bar.
@@ -37,7 +38,8 @@ function WorldPickers() {
   const mapId = useIgor((s) => s.mapId);
   const scenarioId = useIgor((s) => s.scenarioId);
   const mapName = useIgor((s) => s.generated.name);
-  const busy = useIgor((s) => s.busy);
+  // a recording is of one map and scenario; switch back to Scripted to change them
+  const busy = useIgor((s) => s.busy || s.mode === 'recording');
   const mapSel = useId();
   const scenSel = useId();
   return (
@@ -82,9 +84,10 @@ function WorldPickers() {
   );
 }
 
-/** PACT-style top bar: identity, world, playback, mode, voice, ROS, reset. */
+/** PACT-style top bar: identity, console mode, world, playback, mode badge, voice, ROS, reset. */
 export function TopBar() {
   const store = useIgorStore();
+  const recording = useIgor((s) => s.mode === 'recording');
   return (
     <header className="topbar">
       <div className="brand">
@@ -92,13 +95,14 @@ export function TopBar() {
         <h1 className="wordmark">IGOR</h1>
         <p className="purpose">{PURPOSE}</p>
       </div>
+      <ModeSwitch />
       <WorldPickers />
       <PlaybackControls />
       <SpeedControl />
       <span className="toolbar-spacer" />
       <div className="topbar-actions">
         <ModeBadge />
-        <Mic />
+        {recording ? null : <Mic />}
         <RosControls />
         <button type="button" className="btn" onClick={() => store.getState().reset()}>
           Reset

@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useIgor, useIgorStore } from '../context';
+import { hashStatus, rosPillText } from '../ros/rosSlice';
 import { RosPill } from './RosPill';
 
 /**
@@ -11,6 +12,9 @@ import { RosPill } from './RosPill';
 export function RosControls() {
   const store = useIgorStore();
   const ros = useIgor((s) => s.ros);
+  const map = useIgor((s) => s.mapId);
+  const pill = useIgor((s) => (s.rosLive.link === 'off' ? null : rosPillText(s.rosLive, map)));
+  const mismatch = useIgor((s) => hashStatus(s.rosLive) === 'mismatch');
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState('');
   const inputId = useId();
@@ -33,11 +37,15 @@ export function RosControls() {
     <div className="ros-controls">
       <span
         className={
-          ros.connected ? 'badge badge-ros badge-ros-live' : 'badge badge-ros badge-ros-off'
+          mismatch
+            ? 'badge badge-ros badge-ros-mismatch'
+            : ros.connected
+              ? 'badge badge-ros badge-ros-live'
+              : 'badge badge-ros badge-ros-off'
         }
         data-testid="ros-pill"
       >
-        {ros.connected ? 'ROS · live' : 'ROS · rosbridge down'}
+        {pill ?? (ros.connected ? 'ROS · live' : 'ROS · rosbridge down')}
       </span>
       {engaged ? (
         <>

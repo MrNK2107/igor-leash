@@ -4,8 +4,20 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import { igorRules } from '../domain/rules/index';
 import { describeStep } from './describeStep';
 import type { Cell, Tick, WarehouseState } from '../domain/types';
-import { scenarioById, scenariosFor, type MapId, type ScenarioWorld } from '../world';
+import {
+  MAP_IDS,
+  scenarioById,
+  scenariosFor,
+  worldHash,
+  type MapId,
+  type ScenarioWorld,
+} from '../world';
 import type { LayerId, Layers } from './layers';
+import { clampMs, frameAt, nextFrameMs, type SampledFrame } from './replay/player';
+import { replaySchema, type Replay } from './replay/replaySchema';
+import { sendPlan } from './ros/bridgeApi';
+import { connectRosbridge, type SocketFactory, type Timers } from './ros/rosbridge';
+import { initialRosLive, liveSample, reduceRos, sendBlock, type RosLive } from './ros/rosSlice';
 import {
   checkProxyHealth,
   createIgorLiveAdapter,
@@ -115,6 +127,27 @@ export type RosSlot =
       error: string | null;
     };
 
+/** Which console the judge picked in the top bar. */
+export type ConsoleMode = 'scripted' | 'recording';
+
+/** The Gazebo recording (igor-amr task 23): loading, refused with a reason, or playing. */
+export type RecordingSlot =
+  | { status: 'off' }
+  | { status: 'loading' }
+  | { status: 'refused'; reason: string }
+  | {
+      status: 'ready';
+      replay: Replay;
+      /** Simulation milliseconds, replay.startMs..replay.endMs. */
+      position: number;
+      playing: boolean;
+    };
+
+export const RECORDING_LOAD_FAILED =
+  'The Gazebo recording could not be loaded from this site, so nothing is replayed.';
+export const RECORDING_DAMAGED =
+  'The Gazebo recording file is damaged or from another version, so it is not replayed.';
+
 export interface IgorState {
   /** The authoritative world: replaced by `execute`'s result when a plan is approved. */
   world: WarehouseState;
@@ -149,6 +182,11 @@ export interface IgorState {
   /** The ROS gate's answer for the current verdict (ROS modes only). */
   gate: GateSlot;
   ros: RosSlot;
+  /** Scripted console or the Gazebo recording player. */
+  mode: ConsoleMode;
+  recording: RecordingSlot;
+  /** What rosbridge has said (ROS live mode; `link: 'off'` otherwise). */
+  rosLive: RosLive;
 
   setDraft(text: string): void;
   submit(text?: string): Promise<void>;
@@ -177,6 +215,12 @@ export interface IgorState {
   engageEstop(): Promise<void>;
   /** Release the latched e-stop for the whole fleet; the reason is required by the bridge. */
   resetEstop(reason: string): Promise<boolean>;
+  /** Switch between the scripted console and the Gazebo recording (loads and checks it). */
+  setMode(mode: ConsoleMode): Promise<void>;
+  /** Move the recording to a simulation time (the timeline scrubber). */
+  seek(ms: number): void;
+  /** Open the rosbridge link (ROS live mode); returns the function that closes it. */
+  connectRos(): () => void;
 }
 
 export type IgorStore = StoreApi<IgorState>;
@@ -196,6 +240,12 @@ export interface StoreDeps {
   notice?: string | null;
   /** `?ros=1` with a bridge client: ROS live mode (e-stop, plans forwarded to the gate). */
   bridge?: BridgeClient | undefined;
+  /** Fetches the recording JSON (`replay/fulfilment-night-pick.replay.json`); absent: no recording. */
+  loadReplay?: (() => Promise<unknown>) | undefined;
+  /** rosbridge socket and timers for ROS live mode (with `bridge`). */
+  rosbridge?: { socket: SocketFactory; timers: Timers } | undefined;
+  /** Browser clock in ms for smoothing ROS frames (default 0: no smoothing). */
+  now?: () => number;
 }
 
 /** Plan steps in plain words (see describeStep). Display only. */
@@ -291,6 +341,20 @@ export function robotPoses(s: Pick<IgorState, 'world' | 'playback'>, smooth: boo
   });
 }
 
+/** Recorded or live ROS poses for the scene, or null when the browser's own plan drives it. */
+export function sceneSample(
+  s: Pick<IgorState, 'mode' | 'recording' | 'rosLive'>,
+  now: number,
+): SampledFrame | null {
+  if (s.mode === 'recording') {
+    return s.recording.status === 'ready'
+      ? frameAt(s.recording.replay, s.recording.position)
+      : null;
+  }
+  if (s.rosLive.link !== 'off') return liveSample(s.rosLive, now);
+  return null;
+}
+
 export function modeBadge(s: Pick<IgorState, 'liveEnabled' | 'health' | 'lastReply'>): ModeBadge {
   const degraded = s.liveEnabled ? s.lastReply?.reason : undefined;
   if (s.liveEnabled && degraded === undefined) {
@@ -335,6 +399,9 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
 
   let nextId = 1;
   let runId = 0;
+  /** Bumped on every mode switch, so a slow recording load cannot land in the wrong mode. */
+  let modeRun = 0;
+  const now = deps.now ?? (() => 0);
 
   return createStore<IgorState>()((set, get) => {
     const remember = (): void => {
@@ -377,6 +444,7 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
         seed: choice.seed,
         generated: loaded.generated,
         notice: null,
+        rosLive: reduceRos(get().rosLive, { type: 'world', hash: worldHash(loaded.generated) }),
       });
       clearRun(text);
     };
@@ -384,11 +452,30 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
       const r = get().ros;
       if (r.status === 'live') set({ ros: { ...r, ...patch } });
     };
+    type Ready = Extract<RecordingSlot, { status: 'ready' }>;
+    /** The recording when it is playing in recording mode, else null. */
+    const rec = (): Ready | null => {
+      const r = get().recording;
+      return get().mode === 'recording' && r.status === 'ready' ? r : null;
+    };
+    const patchRec = (patch: Partial<Omit<Ready, 'status' | 'replay'>>): void => {
+      const r = rec();
+      if (r !== null) set({ recording: { ...r, ...patch } });
+    };
+    const scriptedRuntime = (): Runtime => (get().ros.status === 'live' ? 'ros-live' : 'scripted');
+    const leaveRecording = (): void => {
+      modeRun++;
+      set({ mode: 'scripted', recording: { status: 'off' }, runtime: scriptedRuntime() });
+    };
+    const refuse = (id: number, reason: string): void => {
+      if (id !== modeRun) return;
+      set({ recording: { status: 'refused', reason } });
+    };
     /** In ROS live mode an approved plan goes on to the bridge, the Python gate and Z3. */
     const forward = async (id: number, plan: unknown): Promise<void> => {
       if (bridge === undefined || get().ros.status !== 'live') return;
       set({ gate: { kind: 'waiting' } });
-      const r = await bridge.plan({
+      const r = await sendPlan(bridge, get().rosLive, {
         map: choice.mapId,
         scenario: choice.scenarioId,
         seed: choice.seed,
@@ -427,6 +514,9 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
       runtime: 'scripted',
       gate: { kind: 'none' },
       ros: bridge === undefined ? { status: 'off' } : { status: 'connecting' },
+      mode: 'scripted',
+      recording: { status: 'off' },
+      rosLive: initialRosLive(worldHash(loaded.generated), false),
 
       setDraft: (text) => set({ draft: text }),
 
@@ -434,6 +524,8 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
         const state = get();
         const command = (text ?? state.draft).trim();
         if (command === '' || state.busy) return;
+        // the recording is playback only; a ROS world that is not this one gets nothing
+        if (state.mode === 'recording' || sendBlock(state.rosLive) !== null) return;
         // Snap any running animation to its end: the authoritative world is already final.
         if (state.playback !== null) get().finish();
         const id = ++runId;
@@ -474,6 +566,14 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
       },
 
       play() {
+        if (get().mode === 'recording') {
+          const r = rec();
+          if (r !== null) {
+            const end = r.position >= r.replay.endMs;
+            patchRec({ playing: true, position: end ? r.replay.startMs : r.position });
+          }
+          return;
+        }
         const p = get().playback;
         if (p === null) return;
         const last = p.frames.length - 1;
@@ -482,16 +582,32 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
         });
       },
       pause() {
+        if (get().mode === 'recording') {
+          patchRec({ playing: false });
+          return;
+        }
         const p = get().playback;
         if (p !== null) set({ playback: { ...p, playing: false } });
       },
       togglePlay() {
+        if (get().mode === 'recording') {
+          const r = rec();
+          if (r === null) return;
+          if (r.playing) get().pause();
+          else get().play();
+          return;
+        }
         const p = get().playback;
         if (p === null) return;
         if (p.playing) get().pause();
         else get().play();
       },
       step() {
+        if (get().mode === 'recording') {
+          const r = rec();
+          if (r !== null) patchRec({ playing: false, position: nextFrameMs(r.replay, r.position) });
+          return;
+        }
         const p = get().playback;
         if (p === null) return;
         const last = p.frames.length - 1;
@@ -504,10 +620,20 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
         });
       },
       restart() {
+        if (get().mode === 'recording') {
+          const r = rec();
+          if (r !== null) patchRec({ position: r.replay.startMs, playing: true });
+          return;
+        }
         const p = get().playback;
         if (p !== null) set({ playback: { ...p, position: 0, playing: p.frames.length > 1 } });
       },
       finish() {
+        if (get().mode === 'recording') {
+          const r = rec();
+          if (r !== null) patchRec({ position: r.replay.endMs, playing: false });
+          return;
+        }
         const p = get().playback;
         if (p === null) return;
         const last = p.frames.length - 1;
@@ -515,6 +641,18 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
         set({ playback: { ...p, position: last, playing: false } });
       },
       advance(dt) {
+        if (get().mode === 'recording') {
+          const r = rec();
+          if (r === null || !r.playing || !(dt > 0)) return;
+          // simulation time at the chosen speed: 1x is Gazebo's own clock
+          const position = r.position + dt * 1000 * get().speed;
+          patchRec(
+            position >= r.replay.endMs
+              ? { position: r.replay.endMs, playing: false }
+              : { position },
+          );
+          return;
+        }
         const p = get().playback;
         if (p === null || !p.playing || !(dt > 0)) return;
         const last = p.frames.length - 1;
@@ -559,18 +697,24 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
       },
 
       reset() {
+        if (get().mode === 'recording') {
+          get().restart();
+          return;
+        }
         clearRun('World reset');
       },
 
       setMap(id) {
         const first = scenariosFor(id)[0]?.id;
         if (first === undefined) return;
+        if (get().mode === 'recording') leaveRecording();
         const scenarioId = id === DEFAULT_MAP ? DEFAULT_SCENARIO : first;
         loadChoice({ mapId: id, scenarioId, seed: choice.seed }, `Map changed: ${id}`);
       },
       setScenario(id) {
         const scenario = scenarioById(choice.mapId, id);
         if (scenario === undefined || id === choice.scenarioId) return;
+        if (get().mode === 'recording') leaveRecording();
         loadChoice({ ...choice, scenarioId: id }, `Scenario changed: ${scenario.name}`);
       },
       select(sel) {
@@ -608,12 +752,15 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
         if (bridge === undefined) return;
         const r = await bridge.state();
         if (!r.ok) {
-          set({ ros: { status: 'offline', reason: r.reason }, runtime: 'scripted' });
+          set({
+            ros: { status: 'offline', reason: r.reason },
+            runtime: get().mode === 'recording' ? 'recording' : 'scripted',
+          });
           return;
         }
         const prev = get().ros;
         set({
-          runtime: 'ros-live',
+          runtime: get().mode === 'recording' ? 'recording' : 'ros-live',
           ros: {
             status: 'live',
             connected: r.value.connected,
@@ -644,6 +791,107 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
         patchRos({ pending: null });
         await get().checkRos();
         return true;
+      },
+
+      async setMode(mode) {
+        const cur = get();
+        if (mode === 'scripted') {
+          if (cur.mode === 'scripted') return;
+          leaveRecording();
+          clearRun('Back to the scripted console');
+          return;
+        }
+        if (cur.mode === 'recording' && cur.recording.status !== 'refused') return;
+        const id = ++modeRun;
+        runId++;
+        set({
+          mode: 'recording',
+          runtime: 'recording',
+          recording: { status: 'loading' },
+          playback: null,
+          verdict: null,
+          gate: { kind: 'none' },
+          busy: false,
+          fields: {},
+        });
+        if (deps.loadReplay === undefined) {
+          refuse(id, RECORDING_LOAD_FAILED);
+          return;
+        }
+        let raw: unknown;
+        try {
+          raw = await deps.loadReplay();
+        } catch {
+          refuse(id, RECORDING_LOAD_FAILED);
+          return;
+        }
+        if (id !== modeRun) return;
+        const parsed = replaySchema.safeParse(raw);
+        if (!parsed.success) {
+          refuse(id, RECORDING_DAMAGED);
+          return;
+        }
+        const replay = parsed.data;
+        const mapId = MAP_IDS.find((m) => m === replay.map);
+        if (mapId === undefined || scenarioById(mapId, replay.scenario) === undefined) {
+          refuse(
+            id,
+            `The recording is of ${replay.map} / ${replay.scenario}, which this console does not have, so it is not replayed.`,
+          );
+          return;
+        }
+        const next = { mapId, scenarioId: replay.scenario, seed: replay.seed };
+        if (
+          next.mapId !== choice.mapId ||
+          next.scenarioId !== choice.scenarioId ||
+          next.seed !== choice.seed
+        ) {
+          loadChoice(next, 'Gazebo recording opened');
+        } else {
+          clearRun('Gazebo recording opened');
+        }
+        const own = worldHash(get().generated);
+        if (own !== replay.worldHash) {
+          refuse(
+            id,
+            `This recording was made on a different warehouse (world hash ${replay.worldHash}; the warehouse here is ${own}), so it is not replayed.`,
+          );
+          return;
+        }
+        set({
+          recording: { status: 'ready', replay, position: replay.startMs, playing: true },
+        });
+      },
+
+      seek(ms) {
+        const r = rec();
+        if (r !== null && Number.isFinite(ms)) patchRec({ position: clampMs(r.replay, ms) });
+      },
+
+      connectRos() {
+        const rb = deps.rosbridge;
+        if (rb === undefined || bridge === undefined) return () => {};
+        set({ rosLive: initialRosLive(worldHash(get().generated), true) });
+        const dispatch = (a: Parameters<typeof reduceRos>[1]) =>
+          set({ rosLive: reduceRos(get().rosLive, a) });
+        const client = connectRosbridge(
+          rb.socket,
+          {
+            onMessage(message) {
+              dispatch({ type: 'message', message, at: now() });
+              // a verdict carried by rosbridge answers a plan still waiting for the gate
+              if (message.kind === 'event' && message.event.kind === 'verdict') {
+                if (get().gate.kind === 'waiting') {
+                  set({ gate: { kind: 'verdict', verdict: message.event } });
+                }
+              }
+            },
+            onLink: (state) => dispatch({ type: 'link', state }),
+            onDropped: (reason) => dispatch({ type: 'dropped', reason }),
+          },
+          rb.timers,
+        );
+        return () => client.close();
       },
     };
   });

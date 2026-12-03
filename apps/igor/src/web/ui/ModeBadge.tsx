@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { useIgor, useIgorStore } from '../context';
 import { modeBadge } from '../store';
+import { recordingBadge } from './Recording';
 
 /**
  * Mode badge with its reason as a sub-label (the only place a reason is shown), plus the
@@ -24,6 +25,27 @@ export function splitDetail(detail: string): { lead: string; reason: string; sho
 }
 
 export function ModeBadge() {
+  const mode = useIgor((s) => s.mode);
+  return mode === 'recording' ? <RecordingBadge /> : <ScriptedBadge />;
+}
+
+/** `RECORDING · Gazebo <date>` with the run in one line; no Live AI switch (playback only). */
+function RecordingBadge() {
+  const label = useIgor((s) => recordingBadge(s).label);
+  const detail = useIgor((s) => recordingBadge(s).detail);
+  return (
+    <div className="mode">
+      <span className="badge badge-recording" data-testid="mode-badge" title={detail}>
+        {label}
+      </span>
+      <span className="mode-detail" data-testid="mode-detail">
+        <span className="mode-reason">{detail}</span>
+      </span>
+    </div>
+  );
+}
+
+function ScriptedBadge() {
   const store = useIgorStore();
   const liveEnabled = useIgor((s) => s.liveEnabled);
   const health = useIgor((s) => s.health);

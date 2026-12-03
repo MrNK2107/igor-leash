@@ -1,39 +1,14 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useIgor } from '../context';
+import { liveViolations } from '../ros/rosSlice';
 import { stepParts } from '../describeStep';
 import { RULE_IDS, ruleDescription, type VerdictView } from '../store';
+import { Pill } from './Pill';
+import { RecordedVerdict, RuntimeViolations } from './Recording';
 import { VerdictTicks } from './VerdictTicks';
 
 /** Stages where verify rejects before any domain rule runs. */
 const EARLY_STAGES: readonly string[] = ['schema', 'resolve', 'internal'];
-
-function Pill(props: { tone: 'ok' | 'bad' | 'neutral'; children: string }) {
-  return (
-    <h2 className={`pill pill-${props.tone}`} tabIndex={-1}>
-      <svg
-        viewBox="0 0 16 16"
-        width="14"
-        height="14"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        focusable="false"
-      >
-        {props.tone === 'ok' ? (
-          <path d="M3 8.5l3.2 3.2L13 4.8" />
-        ) : props.tone === 'bad' ? (
-          <path d="M4 4l8 8M12 4l-8 8" />
-        ) : (
-          <path d="M8 4.5v4.5M8 11.5v.01" />
-        )}
-      </svg>
-      {props.children}
-    </h2>
-  );
-}
 
 function RuleChecklist(props: { failed: readonly string[] }) {
   const extra = props.failed.filter((r) => !RULE_IDS.includes(r));
@@ -130,6 +105,9 @@ function VerdictBody(props: { verdict: VerdictView }) {
 export function VerdictPanel() {
   const verdict = useIgor((s) => s.verdict);
   const busy = useIgor((s) => s.busy);
+  const mode = useIgor((s) => s.mode);
+  const rosEvents = useIgor((s) => s.rosLive.events);
+  const rosViolations = useMemo(() => liveViolations({ events: rosEvents }), [rosEvents]);
   const ref = useRef<HTMLElement>(null);
 
   // On a stacked (narrow) layout the verdict sits below the scene: bring it into view.
@@ -151,7 +129,9 @@ export function VerdictPanel() {
       aria-live="polite"
       aria-atomic="true"
     >
-      {busy ? (
+      {mode === 'recording' ? (
+        <RecordedVerdict />
+      ) : busy ? (
         <>
           <h2 className="panel-title">Verdict</h2>
           <p className="muted">Checking the plan against 8 safety rules…</p>
@@ -168,6 +148,9 @@ export function VerdictPanel() {
       ) : (
         <VerdictBody verdict={verdict} />
       )}
+      {mode === 'scripted' && rosViolations.length > 0 ? (
+        <RuntimeViolations items={rosViolations} origin={0} />
+      ) : null}
     </section>
   );
 }

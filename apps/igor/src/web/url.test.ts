@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseWorldUrl, worldSearch } from './url';
+import { modeSearch, parseWorldUrl, worldSearch } from './url';
 
 describe('parseWorldUrl', () => {
   it('defaults to fulfilment / night-pick / seed 1 with no reason', () => {
@@ -10,6 +10,7 @@ describe('parseWorldUrl', () => {
       reason: null,
       debug: false,
       ros: false,
+      mode: 'scripted',
     });
   });
 
@@ -21,6 +22,7 @@ describe('parseWorldUrl', () => {
       reason: null,
       debug: true,
       ros: false,
+      mode: 'scripted',
     });
   });
 
@@ -42,5 +44,20 @@ describe('worldSearch', () => {
     });
     expect(s).toBe('?map=fulfilment&scenario=blocked-aisle&seed=3&debug=1&ros=1');
     expect(parseWorldUrl(s)).toMatchObject({ scenarioId: 'blocked-aisle', seed: 3, ros: true });
+  });
+});
+
+describe('mode in the URL', () => {
+  it('opens the Gazebo recording with ?mode=recording, anything else is scripted', () => {
+    expect(parseWorldUrl('?mode=recording').mode).toBe('recording');
+    expect(parseWorldUrl('?mode=gazebo').mode).toBe('scripted');
+    expect(parseWorldUrl('').mode).toBe('scripted');
+  });
+  it('writes and removes mode, keeping the other parameters', () => {
+    expect(modeSearch('?map=fulfilment&seed=1', 'recording')).toBe(
+      '?map=fulfilment&seed=1&mode=recording',
+    );
+    expect(modeSearch('?map=fulfilment&mode=recording', 'scripted')).toBe('?map=fulfilment');
+    expect(modeSearch('?mode=recording', 'scripted')).toBe('');
   });
 });

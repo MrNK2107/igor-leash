@@ -1,13 +1,28 @@
 import type { CSSProperties } from 'react';
 import { useIgor, useIgorStore } from '../context';
-import { fleetRows, type FleetRow } from '../fleetView';
+import { fleetRows, rosFleetRows, type FleetRow } from '../fleetView';
+import { sceneSample, type IgorState } from '../store';
+
+/** Changes at most 10 times a second while ROS (recorded or live) drives the fleet; -1 otherwise. */
+export function rosRowsKey(s: IgorState): number {
+  if (s.mode === 'recording') {
+    return s.recording.status === 'ready' ? Math.floor(s.recording.position / 100) : -1;
+  }
+  return s.rosLive.latest === null ? -1 : s.rosLive.latest.frame.t;
+}
 
 /** Rows of the fleet as playback shows it; stable while nothing changes. */
 export function useFleetRows(): FleetRow[] {
+  const store = useIgorStore();
   const world = useIgor((s) => s.world);
   const playback = useIgor((s) => s.playback);
   // frames and the integer tick are what the rows depend on, not the fractional position
   const tick = useIgor((s) => (s.playback === null ? 0 : Math.floor(s.playback.position + 1e-9)));
+  const rosKey = useIgor(rosRowsKey);
+  if (rosKey >= 0) {
+    const sample = sceneSample(store.getState(), Number.POSITIVE_INFINITY);
+    if (sample !== null) return rosFleetRows(world, sample.robots);
+  }
   return fleetRows(world, playback === null ? null : { frames: playback.frames, position: tick });
 }
 

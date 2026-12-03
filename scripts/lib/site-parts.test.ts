@@ -101,6 +101,16 @@ describe('_headers', () => {
     expect(h).toMatch(/\/igor\/assets\/\*\n {2}Cache-Control: public, max-age=31536000, immutable/);
     expect(h).toMatch(/\/\n {2}Cache-Control: no-cache/);
   });
+  it('lets only Foxglove read the recording, on that one path, and nowhere widens the CSP', () => {
+    const h = renderHeaders();
+    expect(h).toContain(
+      '/igor/replay/fulfilment-night-pick.mcap\n  Access-Control-Allow-Origin: https://app.foxglove.dev\n  Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges\n',
+    );
+    expect(h.match(/Access-Control-Allow-Origin/g)).toHaveLength(1);
+    expect(h).not.toContain('Access-Control-Allow-Origin: *');
+    const csp = /Content-Security-Policy: (.*)/.exec(h)?.[1] ?? '';
+    expect(csp).not.toContain('foxglove');
+  });
 });
 
 describe('helpers', () => {

@@ -385,5 +385,10 @@ export function renderHeaders({ proxyOriginValue } = {}) {
   ${revalidate}
 /404.html
   ${revalidate}
+
+# The Gazebo recording, readable by Foxglove's "Open in Foxglove" link only (range requests).
+/igor/replay/fulfilment-night-pick.mcap
+  Access-Control-Allow-Origin: https://app.foxglove.dev
+  Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges
 `;
 }

@@ -112,3 +112,63 @@ export function fleetRows(world: WarehouseState, playback: PlaybackLike | null):
     };
   });
 }
+
+/** A robot as ROS reported it (a recorded or live frame): what the FLEET row needs. */
+export interface RosRobotLike {
+  id: string;
+  x: number;
+  z: number;
+  vx: number;
+  lift: number;
+  light: string;
+  battery: number;
+  status: string;
+}
+
+/**
+ * FLEET rows from ROS: battery, cell and activity as Gazebo, the executor and the monitor
+ * reported them. Rows keep the World's robot order, so every robot keeps its colour.
+ */
+export function rosFleetRows(world: WarehouseState, robots: readonly RosRobotLike[]): FleetRow[] {
+  return world.robots.map((w: Robot, k) => {
+    const r = robots.find((o) => o.id === w.id);
+    const base = {
+      id: w.id,
+      short: shortName(w.id),
+      colour: fleetColour(k),
+    };
+    if (r === undefined) {
+      return {
+        ...base,
+        battery: w.battery,
+        carrying: false,
+        cell: w.cell,
+        activity: 'idle',
+        task: 'no odometry yet',
+      };
+    }
+    const moving = Math.abs(r.vx) > 0.05;
+    let activity: Activity = moving ? 'moving' : 'idle';
+    let task = moving ? 'driving' : 'idle';
+    if (r.status === 'stopped' || r.light === 'red') {
+      activity = 'idle';
+      task = 'stopped by the runtime monitor';
+    } else if (r.status === 'holding') {
+      activity = 'waiting';
+      task = 'holding at a waypoint';
+    } else if (r.status === 'following') {
+      task = moving ? 'following its approved path' : 'on its approved path';
+    } else if (r.light === 'blue') {
+      activity = 'charging';
+      task = 'charging';
+    }
+    return {
+      ...base,
+      battery: r.battery >= 0 ? r.battery : w.battery,
+      carrying: r.lift > 0.03,
+      cell: { x: Math.floor(r.x), y: Math.floor(r.z) },
+      activity,
+      task,
+    };
+  });
+}

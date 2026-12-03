@@ -12,6 +12,7 @@ export function ScopePanel() {
   const robots = useIgor((s) => s.world.robots.length);
   const voice = useIgor((s) => s.voice);
   const ros = useIgor((s) => s.ros.status);
+  const mode = useIgor((s) => s.mode);
   const speech = useContext(SpeechContext);
   const noteId = useId();
   return (
@@ -27,9 +28,11 @@ export function ScopePanel() {
         plan against 8 rules (S1-S8) before anything moves. Not a robot controller.
       </p>
       <p className="scope-text scope-ros" data-testid="scope-ros">
-        {ros === 'live'
-          ? 'ROS live: an approved plan also passes the Python gate and a Z3 proof, then drives the robots in Gazebo.'
-          : 'ROS mode needs a machine with ROS 2 Jazzy and Gazebo: the plan also passes a Python gate and a Z3 proof, then drives the robots there. This page is local only.'}{' '}
+        {mode === 'recording'
+          ? 'Gazebo recording: a real ROS 2 Jazzy + Gazebo Harmonic run, replayed here from its MCAP flight recorder. The Python gate and Z3 verdicts are the ones the ROS side logged.'
+          : ros === 'live'
+            ? 'ROS live: an approved plan also passes the Python gate and a Z3 proof, then drives the robots in Gazebo.'
+            : 'ROS mode needs a machine with ROS 2 Jazzy and Gazebo: the plan also passes a Python gate and a Z3 proof, then drives the robots there. This page is local only.'}{' '}
         Setup: <span className="mono">ros/README.md</span>.
       </p>
       <div className="scope-voice">

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { fleetColour } from '../fleetView';
 import { palletGeometry } from './parts/common';
-import { STATUS_COLOUR, type Fleet } from './fleet';
+import { ROS_LIGHT_COLOUR, STATUS_COLOUR, type Fleet } from './fleet';
 import { amrPrototype, instantiateAmr, LIFT_UP, setWheelAngle, type AmrInstance } from './urdf';
 
 /** Robots 1 and 2 are the "full" sensor robots in Gazebo (lidar, camera); the rest are basic. */
@@ -163,7 +163,13 @@ export function UrdfRobots(props: { fleet: Fleet }) {
       shadowPose.updateMatrix();
       built.shadows.setMatrixAt(i, shadowPose.matrix);
       const px = memo.px[i] ?? NaN;
-      if (!Number.isNaN(px)) {
+      const wl = fleet.wheelLeft[i] ?? NaN;
+      if (!Number.isNaN(wl)) {
+        // ROS: the wheel joints as Gazebo reported them
+        const [lw, rw] = r.wheels;
+        if (lw !== undefined) setWheelAngle(lw, wl);
+        if (rw !== undefined) setWheelAngle(rw, fleet.wheelRight[i] ?? 0);
+      } else if (!Number.isNaN(px)) {
         const dx = x - px;
         const dz = z - (memo.pz[i] ?? 0);
         // forward distance along the heading, and the turn since the last frame
@@ -184,15 +190,24 @@ export function UrdfRobots(props: { fleet: Fleet }) {
       memo.pz[i] = z;
       memo.pyaw[i] = yaw;
       const carrying = fleet.carrying[i] ?? 0;
-      if (memo.lift[i] !== carrying) {
+      const lift = fleet.lift[i] ?? NaN;
+      if (!Number.isNaN(lift)) {
+        // ROS: the lift joint as recorded; the deck carries a load when it is up
+        r.lift?.setJointValue(lift);
+        r.cargo.visible = carrying === 1;
+        memo.lift[i] = -1;
+      } else if (memo.lift[i] !== carrying) {
         memo.lift[i] = carrying;
         r.lift?.setJointValue(carrying === 1 ? LIFT_UP : 0);
         r.cargo.visible = carrying === 1;
       }
-      const status = fleet.status[i] ?? 0;
+      // the ROS tower light when ROS sends one, else the browser's status colour
+      const light = fleet.light[i] ?? 0;
+      const status = light > 0 ? 100 + light : (fleet.status[i] ?? 0);
       if (memo.status[i] !== status) {
         memo.status[i] = status;
-        const c = STATUS_COLOUR[status] ?? '#7bd88f';
+        const c =
+          light > 0 ? (ROS_LIGHT_COLOUR[light] ?? '#7bd88f') : (STATUS_COLOUR[status] ?? '#7bd88f');
         r.light.color.set(c);
         r.light.emissive.set(c);
       }

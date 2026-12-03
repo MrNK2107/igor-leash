@@ -8,7 +8,7 @@ import type { ScenarioWorld } from '../../world';
 import { fleetColour } from '../fleetView';
 import type { Layers } from '../layers';
 import { pickAt, rayToFloor } from '../pick';
-import type { IgorStore } from '../store';
+import { sceneSample, type IgorStore } from '../store';
 import { framePerspective, sceneBounds, topDownZoom, VIEW, workBounds, type Box3 } from './camera';
 import { cellToMetric } from './coords';
 import { DebugStats } from './DebugStats';
@@ -195,7 +195,13 @@ function Picker(props: { store: IgorStore; world: ScenarioWorld; fleet: Fleet })
 /** Updates the shared fleet poses first thing every frame; everything else reads them. */
 function FleetDriver(props: { store: IgorStore; fleet: Fleet; reducedMotion: boolean }) {
   const { store, fleet, reducedMotion } = props;
-  useFrame(() => fleet.update(store.getState(), reducedMotion));
+  useFrame(() => {
+    const s = store.getState();
+    // a Gazebo recording or ROS live draws the robots from odometry, not from the browser plan
+    const ros = sceneSample(s, performance.now());
+    if (ros !== null) fleet.applySample(ros);
+    else fleet.update(s, reducedMotion);
+  });
   return null;
 }
 

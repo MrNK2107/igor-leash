@@ -1,5 +1,6 @@
 import { useIgor } from '../context';
 import { frameIndex, visibleWorld } from '../store';
+import { RecordingTelemetry } from './Recording';
 
 function Tile(props: { value: string; label: string; sub?: string; testId?: string }) {
   return (
@@ -27,8 +28,29 @@ export function playbackState(p: {
   return p.playing ? 'PLAYING' : 'PAUSED';
 }
 
-/** PACT-style stat tiles for the world as playback shows it, with the playback state pill. */
+/** TELEMETRY: the recording's numbers in recording mode, else the browser playback's. */
 export function Telemetry() {
+  const mode = useIgor((s) => s.mode);
+  return mode === 'recording' ? <RecordingTelemetry /> : <ScriptedTelemetry />;
+}
+
+/** rosbridge message counts in ROS live mode (malformed messages are dropped, never used). */
+function RosCounts() {
+  const link = useIgor((s) => s.rosLive.link);
+  const received = useIgor((s) => s.rosLive.received);
+  const dropped = useIgor((s) => s.rosLive.dropped);
+  const lastDrop = useIgor((s) => s.rosLive.lastDrop);
+  if (link === 'off') return null;
+  return (
+    <p className="ros-counts mono" data-testid="ros-counts" title={lastDrop ?? undefined}>
+      rosbridge {link}: {received} messages, {dropped} dropped
+      {lastDrop === null ? '' : ` (last: ${lastDrop})`}
+    </p>
+  );
+}
+
+/** PACT-style stat tiles for the world as playback shows it, with the playback state pill. */
+function ScriptedTelemetry() {
   const world = useIgor((s) => visibleWorld(s));
   const total = useIgor((s) => (s.playback === null ? 0 : s.playback.frames.length - 1));
   const index = useIgor((s) => (s.playback === null ? 0 : frameIndex(s.playback)));
@@ -80,6 +102,7 @@ export function Telemetry() {
           sub={lowest === null ? undefined : lowest.id}
         />
       </div>
+      <RosCounts />
     </section>
   );
 }

@@ -95,7 +95,22 @@ export function SafetyFields(props: {
         built.pose.yaw = yaw;
         const r = built.ranges[i];
         if (r === undefined) continue;
-        scan(built.obstacles, built.others, FOOTPRINT, built.pose, LIDAR, r);
+        const recorded = fleet.scans[i] ?? null;
+        if (recorded !== null && recorded.length > 0) {
+          // ROS: the Gazebo lidar as recorded (every `stride`-th beam), not the browser raycast
+          r.fill(LIDAR.rangeMax);
+          const stride = Math.max(1, Math.round(LIDAR.samples / recorded.length));
+          for (let k = 0; k < recorded.length; k++) {
+            const cm = recorded[k] ?? -1;
+            const b = k * stride;
+            if (b < r.length && cm >= 0) r[b] = Math.min(LIDAR.rangeMax, cm / 100);
+          }
+        } else if (fleet.external) {
+          // ROS without a scan for this robot yet: show no points rather than invented ones
+          r.fill(LIDAR.rangeMax);
+        } else {
+          scan(built.obstacles, built.others, FOOTPRINT, built.pose, LIDAR, r);
+        }
         const hit = fieldHit(r, bandFor(fleet.speed[i] ?? 0));
         fleet.field[i] = hit.state;
         const ox = built.pose.x + Math.cos(yaw) * LIDAR.mount[0];

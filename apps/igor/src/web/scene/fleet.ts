@@ -1,8 +1,24 @@
 import type { Cell, WarehouseState } from '../../domain/types';
 import type { ScenarioWorld } from '../../world';
 import { buildTracks, newPose, sampleTrack, type RobotTrack } from '../motion';
+import type { SampledFrame } from '../replay/player';
 import type { IgorState } from '../store';
 import { yawOfFacing } from './coords';
+
+/** ROS tower-light words (index 0 = none: the browser status decides the colour). */
+export const ROS_LIGHTS = ['', 'red', 'amber', 'green', 'blue', 'off'] as const;
+export const ROS_LIGHT_COLOUR: readonly string[] = [
+  '',
+  '#ff6b6b',
+  '#ffb454',
+  '#7bd88f',
+  '#4d9fff',
+  '#3a4152',
+];
+/** Lift joint above this (m) means the deck is up with a load. */
+const LIFT_CARRYING = 0.03;
+/** Forward speed above this (m/s) counts as moving. */
+const MOVING_MPS = 0.05;
 
 export const STATUS = { idle: 0, moving: 1, charging: 2, low: 3 } as const;
 export type StatusCode = (typeof STATUS)[keyof typeof STATUS];
@@ -37,6 +53,19 @@ export class Fleet {
   readonly cellY: Int32Array;
   /** Bumped whenever a robot jumps (reset, new world): trails must not draw across the floor. */
   epoch = 0;
+  /**
+   * Set while the poses come from ROS (a Gazebo recording or ROS live), with the tower light,
+   * wheel and lift joints and lidar scans as recorded. Cleared by the next `update`.
+   */
+  external = false;
+  /** ROS tower light per robot: index into ROS_LIGHTS, 0 = use the browser status. */
+  readonly light: Uint8Array;
+  /** Wheel joints (rad) and lift (m) from ROS; NaN when the browser animates them. */
+  readonly wheelLeft: Float64Array;
+  readonly wheelRight: Float64Array;
+  readonly lift: Float64Array;
+  /** Latest recorded scan per robot (cm, -1 no return), or null for the browser lidar. */
+  readonly scans: (readonly number[] | null)[];
 
   private readonly initialYaw: Float64Array;
   private readonly chargers: Set<number>;
@@ -61,6 +90,11 @@ export class Fleet {
     this.field = new Uint8Array(this.n);
     this.cellX = new Int32Array(this.n);
     this.cellY = new Int32Array(this.n);
+    this.light = new Uint8Array(this.n);
+    this.wheelLeft = f64().fill(NaN);
+    this.wheelRight = f64().fill(NaN);
+    this.lift = f64().fill(NaN);
+    this.scans = this.ids.map(() => null);
     this.gridWidth = state.width;
     this.chargers = new Set(state.chargers.map((c: Cell) => c.y * state.width + c.x));
     this.ids.forEach((id, i) => {
@@ -78,6 +112,7 @@ export class Fleet {
 
   /** Recompute every pose from the store state. Called once per animation frame. */
   update(s: Pick<IgorState, 'world' | 'playback'>, reducedMotion: boolean): void {
+    if (this.external) this.leaveExternal();
     const p = s.playback;
     if (p === null) {
       const jumped = this.worldRef !== s.world && this.framesRef === null;
@@ -135,6 +170,47 @@ export class Fleet {
         turning,
       );
     }
+  }
+
+  /**
+   * Poses from ROS (Gazebo odometry, as recorded or live): metres, yaw, speed, joints, tower
+   * light, battery and the lidar scan, exactly as the frame says. Robots the frame does not name
+   * keep their last pose.
+   */
+  applySample(sample: SampledFrame): void {
+    if (!this.external) {
+      this.external = true;
+      this.epoch++;
+      this.framesRef = null;
+      this.worldRef = null;
+    }
+    for (let i = 0; i < this.n; i++) {
+      const id = this.ids[i];
+      const r = sample.robots.find((o) => o.id === id);
+      this.scans[i] = (id === undefined ? undefined : sample.scans[id]) ?? null;
+      if (r === undefined) continue;
+      const battery = r.battery >= 0 ? r.battery : (this.battery[i] ?? 0);
+      const cx = Math.floor(r.x);
+      const cy = Math.floor(r.z);
+      const speed = Math.abs(r.vx) > MOVING_MPS ? Math.abs(r.vx) : 0;
+      this.write(i, r.x, r.z, r.yaw, speed, r.lift > LIFT_CARRYING, battery, cx, cy, false);
+      this.light[i] = Math.max(0, ROS_LIGHTS.indexOf(r.light));
+      this.wheelLeft[i] = r.wheelLeft;
+      this.wheelRight[i] = r.wheelRight;
+      this.lift[i] = r.lift;
+    }
+  }
+
+  private leaveExternal(): void {
+    this.external = false;
+    this.epoch++;
+    this.worldRef = null;
+    this.framesRef = null;
+    this.light.fill(0);
+    this.wheelLeft.fill(NaN);
+    this.wheelRight.fill(NaN);
+    this.lift.fill(NaN);
+    this.scans.fill(null);
   }
 
   private write(

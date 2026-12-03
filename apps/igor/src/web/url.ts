@@ -19,6 +19,8 @@ export interface UrlChoice extends WorldChoice {
   debug: boolean;
   /** `?ros=1`: talk to the local leash-bridge (ROS live mode, igor-amr task 18). */
   ros: boolean;
+  /** `?mode=recording`: open the Gazebo recording (igor-amr task 23). */
+  mode: 'scripted' | 'recording';
 }
 
 const mapSchema = z.enum(MAP_IDS);
@@ -72,7 +74,17 @@ export function parseWorldUrl(search: string): UrlChoice {
     reason: reasons[0] ?? null,
     debug: q.get('debug') === '1',
     ros: q.get('ros') === '1',
+    mode: q.get('mode') === 'recording' ? 'recording' : 'scripted',
   };
+}
+
+/** The query string with `mode=recording` set or removed; every other parameter is kept. */
+export function modeSearch(search: string, mode: 'scripted' | 'recording'): string {
+  const q = new URLSearchParams(search);
+  if (mode === 'recording') q.set('mode', 'recording');
+  else q.delete('mode');
+  const s = q.toString();
+  return s === '' ? '' : `?${s}`;
 }
 
 /**

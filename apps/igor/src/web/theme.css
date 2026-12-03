@@ -1855,3 +1855,196 @@ ol {
     margin-bottom: 4px;
   }
 }
+
+/* ---------- run 50: Gazebo recording mode, ROS live ---------- */
+.mode-switch .btn {
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+.badge-recording {
+  color: var(--ghost);
+  border-color: var(--ghost);
+}
+.badge-ros-mismatch {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+@media (min-width: 900px) and (max-width: 1799.98px) {
+  /* MAP and SCENARIO stay the selects' accessible names; the visible label goes for room */
+  .topbar .tb-group > .tb-label[for] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+}
+.dock-recording {
+  gap: 6px;
+}
+.rec-dock {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.rec-dock[role='status'] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+}
+.rec-label {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ghost);
+}
+.rec-desc {
+  flex: 1 1 360px;
+  min-width: 0;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.rec-foxglove {
+  flex: none;
+  color: var(--text);
+  text-decoration: none;
+}
+.rec-foxglove:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.rec-note {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.rec-timeline {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.rec-time {
+  min-width: 6ch;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.rec-track {
+  position: relative;
+  height: 28px;
+}
+.rec-markers {
+  position: absolute;
+  inset: 0 8px;
+  pointer-events: none;
+}
+.rec-marker {
+  position: absolute;
+  top: 3px;
+  width: 3px;
+  height: 22px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--muted);
+}
+.rec-marker-approved {
+  background: var(--ok);
+}
+.rec-marker-rejected,
+.rec-marker-violation {
+  background: var(--bad);
+}
+.rec-marker-estop {
+  background: #ffffff;
+}
+.rec-marker-release {
+  background: var(--info);
+}
+.rec-range {
+  position: relative;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.rec-key {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.rec-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.rec-marker-key {
+  position: static;
+  height: 10px;
+  margin: 0;
+}
+.runtime {
+  margin-top: 8px;
+}
+.runtime-title {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.estop-recorded {
+  margin: 6px 0 0;
+  padding: 4px 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: #ffffff;
+  background: #8e1f1f;
+  border-radius: var(--radius-sm);
+}
+.ros-counts {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+.command-block {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  color: var(--bad);
+}
+@media (max-width: 899.98px) {
+  .rec-timeline {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .rec-key {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
+}
+.command-bar:has(.command-block) {
+  flex-wrap: wrap;
+}

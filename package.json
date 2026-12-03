@@ -32,7 +32,8 @@
     "ros:test": "node scripts/ros.mjs test",
     "ros:smoke": "node scripts/ros.mjs smoke",
     "ros:demo": "node scripts/ros.mjs demo",
-    "ros:bridge": "npm run start -w deploy/leash-bridge"
+    "ros:bridge": "npm run start -w deploy/leash-bridge",
+    "replay:build": "node scripts/mcap-to-replay.mjs --latest"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useIgor, useIgorStore } from '../context';
 import { frameIndex, SPEEDS } from '../store';
+import { secondsText } from '../replay/player';
 
 function Icon(props: { children: ReactNode }) {
   return (
@@ -20,10 +21,23 @@ function Icon(props: { children: ReactNode }) {
 /** Restart / Play-Pause / Step and the tick readout, for the top bar. */
 export function PlaybackControls() {
   const store = useIgorStore();
-  const has = useIgor((s) => s.playback !== null);
-  const playing = useIgor((s) => s.playback?.playing ?? false);
+  const recording = useIgor((s) => s.mode === 'recording');
+  const has = useIgor((s) =>
+    s.mode === 'recording' ? s.recording.status === 'ready' : s.playback !== null,
+  );
+  const playing = useIgor((s) =>
+    s.mode === 'recording'
+      ? s.recording.status === 'ready' && s.recording.playing
+      : (s.playback?.playing ?? false),
+  );
   const index = useIgor((s) => (s.playback === null ? 0 : frameIndex(s.playback)));
   const total = useIgor((s) => (s.playback === null ? 0 : s.playback.frames.length - 1));
+  // the recording reads in sim seconds, a tenth at a time
+  const recText = useIgor((s) =>
+    s.recording.status === 'ready'
+      ? `${secondsText(s.recording.position - s.recording.replay.startMs)}/${secondsText(s.recording.replay.endMs - s.recording.replay.startMs)} s`
+      : 'loading',
+  );
   const act = store.getState();
   return (
     <div className="tb-group" role="group" aria-label="Playback">
@@ -33,7 +47,7 @@ export function PlaybackControls() {
           className="btn btn-icon-only"
           disabled={!has}
           aria-label="Restart"
-          title="Restart the plan from tick 0"
+          title="Restart from the beginning"
           onClick={() => act.restart()}
         >
           <Icon>
@@ -77,7 +91,7 @@ export function PlaybackControls() {
         </button>
       </div>
       <span className="tick-readout mono" aria-label="Playback position">
-        {has ? `tick ${index}/${total}` : 'no plan'}
+        {recording ? `t ${recText}` : has ? `tick ${index}/${total}` : 'no plan'}
       </span>
     </div>
   );

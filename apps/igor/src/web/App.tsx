@@ -12,6 +12,7 @@ import { Legend } from './ui/Legend';
 import { LowerPanel } from './ui/LowerPanel';
 import { detectSpeech, SpeechContext, type RecognitionCtor } from './ui/Mic';
 import { ViewToggle } from './ui/Playback';
+import { RecordingDock } from './ui/Recording';
 import { ScopePanel } from './ui/ScopePanel';
 import { Telemetry } from './ui/Telemetry';
 import { TopBar } from './ui/TopBar';
@@ -44,7 +45,12 @@ function Notice() {
 
 function Shell(props: { debug: boolean }) {
   const store = useIgorStore();
-  const playing = useIgor((s) => s.playback?.playing ?? false);
+  const playing = useIgor((s) =>
+    s.mode === 'recording'
+      ? s.recording.status === 'ready' && s.recording.playing
+      : (s.playback?.playing ?? false),
+  );
+  const recording = useIgor((s) => s.mode === 'recording');
   const rosOn = useIgor((s) => s.ros.status !== 'off');
   const reduced = usePrefersReducedMotion();
   usePlaybackClock(store, playing);
@@ -57,7 +63,12 @@ function Shell(props: { debug: boolean }) {
     if (!rosOn) return;
     void store.getState().checkRos();
     const t = setInterval(() => void store.getState().checkRos(), ROS_POLL_MS);
-    return () => clearInterval(t);
+    // odometry, verdicts and violations stream in over rosbridge
+    const close = store.getState().connectRos();
+    return () => {
+      clearInterval(t);
+      close();
+    };
   }, [store, rosOn]);
 
   // "/" jumps to the command bar, like many consoles.
@@ -100,9 +111,15 @@ function Shell(props: { debug: boolean }) {
           </div>
           <Legend />
         </div>
-        <footer className="dock" id="command">
-          <Chips />
-          <CommandBar />
+        <footer className={recording ? 'dock dock-recording' : 'dock'} id="command">
+          {recording ? (
+            <RecordingDock />
+          ) : (
+            <>
+              <Chips />
+              <CommandBar />
+            </>
+          )}
         </footer>
       </main>
 
