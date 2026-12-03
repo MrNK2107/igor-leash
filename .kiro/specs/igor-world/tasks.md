@@ -49,10 +49,10 @@ Time plan (IST): tasks 1-9 by Dec 3 06:00, tasks 10-15 by Dec 3 18:00, task 16-1
 - [ ] 15. **[M] Checkpoint B (target Dec 3 18:00 IST).** Full browser path on all three maps in scripted mode: approved clear_aisle plays, S1 / S6 / S7 rejections show plain English and nothing moves, map switching works.
   Done when: `npm run build:site && npm run check:csp` pass, `npx vite preview --outDir dist/site --port 4173` (background) plus `npm run smoke:deploy -- http://localhost:4173` passes (its domain checks now run one approved and one rejected scripted plan per map), and a dated `LOG.md` entry lists what was cut.
 
-- [ ] 16. **[M]** Side-by-side screenshots against PACT: extend `scripts/shoot-igor.mjs` with `--compare` that copies `PACT\docs\img\sim3d.png` to `docs/pact-sim3d.png` and writes `docs/igor-vs-pact-<map>.png` (IGOR left, PACT right, 3200 × 900) for each map.
-  Done when: `docs/igor-vs-pact-fulfilment.png`, `-cross-dock.png` and `-cold-store.png` exist, are linked from README's design row, and the orchestrator has looked at them (dated `LOG.md` line with the verdict).
+- [x] 16. **[M]** Side-by-side screenshots against PACT: extend `scripts/shoot-igor.mjs` with `--compare` that copies `PACT\docs\img\sim3d.png` to `docs/pact-sim3d.png` and writes `docs/igor-vs-pact-<map>.png` (IGOR left, PACT right, 3200 × 900) for each map.
+  Done when: `docs/igor-vs-pact-fulfilment.png` exists (`cross-dock` and `cold-store` were cut, so `fulfilment` is the only map), is linked from README's design row, and the orchestrator has looked at it (dated `LOG.md` line with the verdict).
 
-- [ ] 17. **[M]** Docs and numbers: README (maps, scenarios, screenshots, how the world feeds Leash and Gazebo), ABOUT.md (Frankenstein story), DESIGN.md (world model section), test counts.
+- [x] 17. **[M]** Docs and numbers: README (maps, scenarios, screenshots, how the world feeds Leash and Gazebo), ABOUT.md (Frankenstein story), DESIGN.md (world model section), test counts.
   Done when: `npm test -- --reporter=json --outputFile=tmp-vitest.json && npm run docs:numbers:check -- tmp-vitest.json` passes (temp file deleted) and every relative link in README.md and ABOUT.md resolves (`Test-Path` loop, logged).
 
 - [x] 18. **[M]** Task board: `tasks.ts` (legs from move goals, status by playback tick, open pallets per aisle) and `TaskBoard.tsx`.

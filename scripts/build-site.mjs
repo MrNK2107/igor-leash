@@ -9,6 +9,8 @@
 // Usage: node scripts/build-site.mjs [--skip-build]
 // Env:   VITE_PROXY_URL  proxy base URL baked into the apps and allowed by the CSP (optional)
 //        REPO_URL        link for the landing footer (default: git remote get-url origin, else a placeholder)
+//        SITE_URL        public https URL of the site, for the landing's direct Foxglove link
+//                        (default: Cloudflare Pages' CF_PAGES_URL; without either the button opens the recording page)
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -39,7 +41,7 @@ const skipBuild = process.argv.includes('--skip-build');
 const SHOT_LIMIT_BYTES = 150 * 1024;
 
 const SHOTS = {
-  igor: 'docs/igor-rejected.png',
+  igor: 'docs/img/igor-recording.png',
 };
 
 function fail(message) {
@@ -163,6 +165,7 @@ writeFileSync(
   renderLanding({
     igor: { img: igorImg, rules: countRules('igor', 's') },
     repoUrl,
+    siteUrl: process.env['SITE_URL'] || process.env['CF_PAGES_URL'] || undefined,
     evidence: buildEvidence({
       mutationMd: readFileSync(join(repoRoot, 'docs', 'mutation-report.md'), 'utf8'),
       redTeamMd: readFileSync(join(repoRoot, 'docs', 'kiro-mcp-session.md'), 'utf8'),

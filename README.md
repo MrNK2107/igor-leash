@@ -1,125 +1,188 @@
 # Leash × IGOR
 
-**A deterministic safety verifier between an untrusted LLM and a warehouse robot fleet.**
-You command IGOR in plain English. The model proposes a plan using only names from a catalog; Leash simulates the whole plan, checks every safety rule, and only an approved plan runs, first in a 3D browser simulator and, in ROS mode, on robots in Gazebo. Every rejection comes back as a plain-English reason.
+**It's alive — and it's on a leash.** IGOR is a warehouse robot fleet you command in plain English. A language model writes the plan, Leash (a deterministic TypeScript verifier) checks the whole plan against safety rules S1-S8, and only an approved plan moves a robot: in a 3D browser console, and on ROS 2 robots in Gazebo after a Python gate and a Z3 proof check it again. Every rejection is a plain-English sentence, and nothing moves.
 
-Kiroween 2026 · Frankenstein · one app (IGOR) on the Leash skeleton, plus ROS 2 · MIT
+Kiroween 2026 · **Frankenstein** · MIT
 
 <!-- TODO(human): replace with the deployed URLs and the YouTube link -->
 | | |
 |---|---|
-| **Live demo** | _Cloudflare Pages URL (pending deploy)_ · GitHub Pages mirror (scripted only) |
+| **Live demo** | `https://<live-url>` (pending deploy) · GitHub Pages mirror (scripted only) |
 | **Video (< 3 min)** | _YouTube link (pending)_ |
 | **Story and Kiro write-up** | [ABOUT.md](ABOUT.md) |
+| **ROS 2 workspace** | [ros/README.md](ros/README.md) · last recorded run: [docs/ros-demo-run.md](docs/ros-demo-run.md) |
 
-> **Simulation only.** IGOR is a warehouse simulation, not a production robot controller. Leash checks plans against written rules; it does not make the model truthful or the rules complete (the known gaps are listed in [docs/rule-audit.md](docs/rule-audit.md)). Live AI is optional, off unless the site is built with a proxy URL, and capped on spend.
+![The IGOR console replaying the recorded Gazebo run: Leash TS, the Python gate and Z3 all passed the aisle H plan](docs/img/igor-recording.png)
 
-![IGOR rejecting a plan that would send a robot through the loading dock](docs/igor-rejected.png)
-
-## Why Frankenstein
-
-Four technologies that should not fit together, stitched into one system:
-
-| Part | Role |
-|---|---|
-| A language model | Turns a sentence into a plan of named references. It is untrusted and never writes coordinates or ids. |
-| Leash, a formal-style rule verifier | Resolves the names, simulates the plan and checks rules S1-S8. Deterministic TypeScript. |
-| ROS 2 Jazzy + Gazebo Harmonic | Runs approved plans on robots in a physics simulation. A gate re-checks the critical rules in Python and a runtime monitor stops a robot that leaves its approved path. |
-| A 3D browser console | React Three Fiber scene, plan verdicts, playback and rejection rings, with zero setup in scripted mode. |
-
-One seeded world model feeds the browser scene, the rules and the Gazebo world, so nothing about the world is written twice. The ROS 2 side is specified in [`.kiro/specs/igor-ros2`](.kiro/specs/igor-ros2) and the world model in [`.kiro/specs/igor-world`](.kiro/specs/igor-world); both are still being built.
+> **Simulation only.** IGOR is a warehouse simulation in the browser and in Gazebo, not a production robot controller. Leash checks plans against written rules; it does not make the model truthful or the rules complete (known gaps: [docs/rule-audit.md](docs/rule-audit.md)).
 
 ## Try it in 30 seconds
 
-1. Open the demo and pick **IGOR**.
-2. Click the example **"send robot 2 through the loading dock to the charger"**.
-3. The verdict is **REJECTED · S1**: a red ring marks the cell, the reason says robot 2 would enter a no-go zone at tick 4, and nothing moves.
-4. Click **"send two robots to clear aisle 4, keep everyone out of the loading dock"**: all eight rule chips go green and the plan plays back with ghost trails.
+| Mode | Open | What to do |
+|---|---|---|
+| **Scripted demo** | `https://<live-url>/igor/` | Click **"Send robot 1 to dock door 3"**: REJECTED · S1, a red ring at the dock edge, "This happens at tick 26", nothing moves. Then click **"Clear aisle H with two robots, ..."**: all eight rule chips go green and two URDF robots carry pallets with their safety fields drawn. |
+| **Gazebo recording** | `https://<live-url>/igor/?mode=recording` | A real ROS 2 Jazzy + Gazebo Harmonic run (331.5 s of sim time, 6 robots) replayed from its MCAP file: recorded odometry, lidar, tower lights and the three verdicts (Leash TS, Python gate, Z3). Scrub the timeline to the e-stop and violation markers. |
+| **Open in Foxglove** | the button on the landing page or in the recording's timeline | Opens the same `.mcap` flight recording in Foxglove (new tab; Foxglove may ask you to sign in). |
 
-No sign-in, no key, no network: the app defaults to a scripted mode that covers every example. Live AI turns on only when the site is built with a proxy URL.
+No sign-in, no key, no network: scripted mode covers every example chip. Live AI turns on only when the site is built with a proxy URL, and it is spend-capped.
+
+## One creature, ten organs
+
+Each technology has one job, so the stitched parts read as one design.
+
+| Organ | Technology | Where a judge sees it |
+|---|---|---|
+| **Voice** | Web Speech API push-to-talk | Demo top bar: hold the mic (turn voice on in SCOPE; Chrome or Edge) |
+| **Brain** | LLM: scripted offline, live through the spend-capped Cloudflare proxy ([`deploy/proxy`](deploy/proxy)) | The example chips; the plan steps in VERDICT. The model names catalog items only, never coordinates or ids |
+| **Conscience** | Leash rules S1-S8 (TypeScript) + an independent Python gate (S1, S2, S4, S6) + a Z3 proof of swept motion | The three-tick verdict card; the recording shows "Z3 ✓ proved 468 segments" |
+| **Spine** | One seeded world file (`apps/igor/src/world`) → browser scene, rules, Gazebo SDF, Nav2 safety fields | The same warehouse in the demo, the recording and Gazebo; world hash `fc9ef371e303d818` is checked by the gate and by the replay |
+| **Body** | One URDF AMR ([`ros/igor_description`](ros/igor_description)), loaded by Gazebo and by the browser | Zoom into a robot: lidar puck, lift deck, tower light |
+| **Senses** | Gazebo lidar → `nav2_collision_monitor`; bumper; battery fed into S7 | Safety fields around every robot; amber then red tower light in the recording |
+| **Reflexes** | Runtime monitor, e-stop, dead-man heartbeat; manual teleop is leashed too | Violation and e-stop markers on the recording timeline |
+| **Memory** | rosbag2 MCAP flight recorder → Foxglove → browser replay | "Gazebo recording" mode and "Open in Foxglove" |
+| **Nerves** | HMAC-signed plans, allowlisted rosbridge, lifecycle-managed collision monitors | A forged plan refused with `gate.signature` in [docs/ros-demo-run.md](docs/ros-demo-run.md) beat 1 |
+| **Outside agents** | MCP: Kiro proposes through IGOR's MCP server, which can verify and replay but never execute | 54 Kiro attacks, 0 unsafe approvals: [docs/kiro-mcp-session.md](docs/kiro-mcp-session.md) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser console (React + three.js)"]
+    V[Voice: Web Speech] --> B[Brain: LLM adapter<br/>scripted or live proxy]
+    B -->|plan of catalog names| L[Leash verify<br/>S1-S8 in TypeScript]
+    L -->|rejected| R[Plain-English violations<br/>nothing moves]
+    L -->|approved| P[Playback with URDF robots,<br/>safety fields, browser lidar]
+    REC[Gazebo recording mode] -. replays .-> P
+  end
+  W[(Spine: seeded world file<br/>apps/igor/src/world)] -.-> B
+  W -.-> L
+  W -.->|ros:export| SDF[Gazebo SDF, world.json,<br/>collision_monitor.yaml]
+  subgraph Node["leash-bridge (Windows Node)"]
+    LB[Leash verify again<br/>Gazebo battery into S7] -->|HMAC sign| S[Signed plan]
+  end
+  subgraph ROS["ROS 2 Jazzy + Gazebo Harmonic (WSL2)"]
+    RB[rosbridge allowlist] --> G[leash_gate: signature, world hash,<br/>replay, stale start, Python S1 S2 S4 S6, Z3]
+    G -->|gated plan| E[igor_executor]
+    E -->|cmd_vel_nav| M[igor_monitor: corridor, no-go, human,<br/>e-stop, heartbeat, bumper, teleop]
+    M -->|cmd_vel_safe| CM[nav2_collision_monitor<br/>lidar fields]
+    CM -->|cmd_vel| GZ[Gazebo: 6 URDF AMRs]
+    GZ -->|odom, scan, battery, bumper| M
+    GZ --> UI[igor_ui_relay: /igor/ui/** mirrors]
+    UI --> BAG[(MCAP recorder)]
+  end
+  S --> RB
+  SDF -.-> GZ
+  BAG -->|mcap-to-replay| REC
+  BAG --> FOX[Foxglove]
+  K[Kiro over MCP] -->|propose, verify, replay| L
+```
+
+The LLM is untrusted input. It emits `{"ref": "<name>"}` from a catalog, never coordinates. Anything that throws inside a rule, the compiler or the simulator becomes a rejection. Rejecting is always acceptable; approving something unsafe never is.
+
+## ROS 2 mode
+
+Ubuntu 24.04 or WSL2 `Ubuntu-24.04` with ROS 2 Jazzy and Gazebo Harmonic. Install steps and every command: [ros/README.md](ros/README.md). From PowerShell on Windows:
+
+| Command | What it does |
+|---|---|
+| `npm run ros:build` / `npm run ros:test` | colcon build (one worker) / build and run the colcon tests (no Gazebo) |
+| `npm run ros:smoke` | Headless Gazebo smoke test: six URDF robots, scans, batteries, a signed plan, a dropped box (run it alone) |
+| `npm run ros:demo` | Gazebo GUI + full stack + MCAP recorder + leash-bridge + the six demo beats; writes [docs/ros-demo-run.md](docs/ros-demo-run.md) |
+| `npm run ros:bridge` | The leash-bridge: the only holder of `LEASH_GATE_KEY`, Leash verify + sign, heartbeat, e-stop and reset API on `127.0.0.1` |
+| `npm run ros:export [-- --check]` | Regenerate (or check) the Gazebo world, ROS YAML and safety-field YAML from the world file |
+| `npm run ros:fixtures [-- --check]` | Regenerate (or check) the differential fixtures that compare Python and Leash |
+| `npm run replay:build` | Convert the demo's MCAP bags into the browser replay file |
+
+**What the gate guarantees.** A plan reaches the executor only if its HMAC-SHA256 verifies, the body is canonical, it names this world's hash and the whole fleet, its sequence number is fresh (30 s), no other plan or teleop is running, every robot is within 0.25 m of its start cell, Python's S1, S2, S4 and S6 pass, and Z3 proves that the robot's 0.3 m disc on every straight segment stays outside every no-go and human rectangle. A Python/Leash disagreement is a rejection plus a logged `Finding:`.
+
+**What the monitor guarantees.** `igor_monitor` is the only writer of `cmd_vel_safe`. It stops and latches a robot on e-stop, bumper contact, a heartbeat older than 0.5 s, stale odometry, its footprint on a no-go or human cell, or leaving its corridor. E-stop and bumper latches clear only on a signed reset with a reason. The collision monitor can only slow or zero a command, never create one. rosbridge accepts publishes on four input topics only; raw `cmd_vel*` is refused.
+
+**Measured** (sources: [docs/ros-demo-run.md](docs/ros-demo-run.md) for Gazebo, [LOG.md](LOG.md) runs 45 and 47 for the launch tests):
+
+| What | Number |
+|---|---|
+| Recorded `ros:demo` | 6 beats, 38 assertions, all passed; Gazebo with the GUI ran at about a third of real time (beat 2: 190 s of sim time in 615 s wall); peak WSL memory 3,335 MB |
+| E-stop | every robot below 0.05 m/s within 332 ms of sim time in Gazebo (slowest robot 5); all six at zero in 9-43 ms in the launch test |
+| Dead-man heartbeat | beat every 100 ms; `monitor.heartbeat` 486 ms after the last beat (0.5 s limit) |
+| Leaving the corridor | robot 3 pushed 1.07 m in Gazebo: `monitor.corridor` after 101 ms sim, below 0.05 m/s after 200 ms |
+| Collision monitor | slows to 0.32 m/s from 2.03 m ahead, stops from 0.93 m (fake scan, 0.8 m/s in); scan loss to zero in 498 ms; a dropped pallet stopped robot 1 0.86 m short, amber then red light |
+| Z3 proof | 468/468 segments of the aisle H plan in 42 ms; the largest fixture plan (720 segments) in 32-40 ms |
+| Python vs Leash | 246 differential fixture plans (125 fulfilment, 121 classic): all agree |
+| Leashed teleop | 0.8 m/s commanded, capped at 0.5 m/s; robot 1 stopped 0.493 m from the dock edge |
+| Battery | Gazebo reports 0-100 where ROS defines 0-1; a relay divides by 100, and the bridge rounds (float32 0.6399999857 is 64 %, not 63) |
+
+The leash-off cold open in the video uses a separate launch file that starts no gate and no monitor. It refuses to start without `IGOR_LEASH_OFF_DEMO=video-cold-open`, and a test fails if any other launch, test or the bridge mentions it ([ros/README.md](ros/README.md), "DEMO ONLY").
 
 ## For judges
 
 | Criterion | Where to look |
 |---|---|
-| **Impact** | A model that can act on the world needs a check that does not depend on the model. Leash is that check, and it sits in front of real robot commands. Try the rejections above; the rules are in [`.kiro/steering/safety-rules.md`](.kiro/steering/safety-rules.md), and [`docs/rule-audit.md`](docs/rule-audit.md) lists where they are still weak. |
-| **Kiro implementation depth** | Nine active specs with requirements, design and tasks in [`.kiro/specs`](.kiro/specs) (two retired ones in [`.kiro/specs/archive`](.kiro/specs/archive)); seven steering files in [`.kiro/steering`](.kiro/steering); four hooks in [`.kiro/hooks`](.kiro/hooks); two custom agents in [`.kiro/agents`](.kiro/agents); IGOR's MCP server, registered in [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json). Kiro attacked the rules through it: [`docs/kiro-mcp-session.md`](docs/kiro-mcp-session.md). Every build run, number and deviation is in [LOG.md](LOG.md). |
-| **Design and polish** | An ops-console standard ([`.kiro/steering/ui-theme.md`](.kiro/steering/ui-theme.md)): status pills, scope panels, and a spooky look that never hides the verdict. IGOR draws a 3D warehouse with a red ring at the exact cell and tick of a violation. Keyboard focus rings, reduced-motion support and mobile layouts are built in, and an axe-core accessibility check and a production CSP check cover the built site. Screenshots: [IGOR](docs/igor-rejected.png), [landing page](docs/landing.png), [mobile](docs/igor-mobile.png). |
-| **Innovation** | The verifier sits outside the model: the model names catalog items, never coordinates or ids, and a plan without a valid Leash approval never reaches a robot. A bad plan is rejected before anything moves, with a reason an operator can read. See [How it works](#how-it-works). |
-| **Presentation** | Video under 3 minutes (link at the top; pending upload), with a script in [`docs/video-script.md`](docs/video-script.md). The site needs no sign-in or key: the app runs a scripted mode with clickable examples. Story and Kiro write-up: [ABOUT.md](ABOUT.md). |
+| **Impact** | A model that can act needs a check that does not depend on the model. Try the rejections above; the rules are in [`.kiro/steering/safety-rules.md`](.kiro/steering/safety-rules.md) and their weak spots in [docs/rule-audit.md](docs/rule-audit.md). |
+| **Kiro implementation depth** | [How it's built with Kiro](#how-its-built-with-kiro) below; every run is in [LOG.md](LOG.md). |
+| **Design** | PACT-standard ops console ([`.kiro/steering/ui-theme.md`](.kiro/steering/ui-theme.md), [`world-building.md`](.kiro/steering/world-building.md)): a 70 x 50 m fulfilment warehouse with racking, dock doors, trailers, people and a forklift. Side by side with PACT: [docs/igor-vs-pact-fulfilment.png](docs/igor-vs-pact-fulfilment.png). Screenshots: [console](docs/img/igor-console.png), [recording](docs/img/igor-recording.png), [close-up](docs/img/igor-recording-closeup.png), [people](docs/img/igor-people.png), [landing](docs/landing.png). |
+| **Innovation** | Three verifiers in three languages agree on one verdict, and one world file is the browser scene, the rules, the Gazebo world and the Nav2 fields. |
+| **Presentation** | The video (link above), the landing page with the organ diagram, and [ABOUT.md](ABOUT.md). |
 
-## One app on an unchanged skeleton
+## How it's built with Kiro
 
-| | **IGOR** (`apps/igor`) |
+All code was written by Kiro CLI from briefs. Claude Code is the orchestrator: it writes specs and briefs, launches each Kiro run headless (`kiro-cli chat --no-interactive`, [`.kiro/runs/launch.ps1`](.kiro/runs/launch.ps1)), and verifies the result (typecheck, lint, tests, screenshots against PACT) before anything is committed.
+
+```mermaid
+flowchart LR
+  O[Claude Code<br/>orchestrator] -->|spec + brief| K[Kiro CLI run<br/>Opus 5.5 or Sonnet 5.5]
+  K -->|code, tests, LOG.md section| O
+  O -->|verify, screenshot, commit| G[(git)]
+  S[.kiro/steering, specs, hooks, agents] --> K
+```
+
+| Kiro feature | In this repo |
 |---|---|
-| World | 3D warehouse, 4 robots (React Three Fiber); a generated, seeded world is the next step |
-| Rules | **S1** no-go zones · **S2** collisions · **S3** cell swaps · **S4** shelves and grid edge · **S5** speed and slow zones · **S6** human lanes · **S7** battery reserve · **S8** bounded duration |
-| Rejection | red ring at the exact cell and tick |
-| Approval | playback with ghost trails; in ROS mode, the signed plan goes to the robots |
+| Specs | 10 active specs in [`.kiro/specs`](.kiro/specs) (EARS requirements, design, tasks with "Done when" checks), 2 retired in [`.kiro/specs/archive`](.kiro/specs/archive). The Frankenstein ones: `igor-world`, `igor-ros2`, `igor-amr` |
+| Steering | 7 files in [`.kiro/steering`](.kiro/steering): product, tech, structure, safety rules, UI theme, world building, ROS 2 |
+| Hooks | 6 in [`.kiro/hooks`](.kiro/hooks): typecheck on save, property tests when a rule changes, MCP docs regenerated, skeleton-freeze reminder, `ros:export --check` when the world changes, ruff + pytest when a ROS Python file changes |
+| Custom agents | 3 in [`.kiro/agents`](.kiro/agents): `leash-builder` (the build rules), `rule-auditor` (read-only, wrote [docs/rule-audit.md](docs/rule-audit.md)), `ros-red-team` (ROS MCP + Leash MCP only, may write only its report) |
+| MCP | IGOR's own MCP server in [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) (Kiro used it for the 54-attack red team); a `ros` MCP server entry, disabled by default |
+| Runs | Kiro runs are numbered up to 51 (this docs run); 45 earlier `LOG.md` sections record Kiro runs with their numbers and every deviation as a `Finding:`. Model per run: Opus 5.5 for the world, ROS, Z3 and URDF runs (37-47, 50) and this one; Sonnet 5.5 for runs 36 and 49 |
 
-The skeleton was tagged `leash-v1` before the apps were written. Its source has not changed since (`git diff leash-v1 -- packages/leash/src ':!*.test.ts'` is empty); the only diff is one test whose probability bound was too tight, recorded as a `Finding:` in LOG.md. CI fails on any skeleton change without a recorded reason.
-
-A second demo app, a simulated cloud operator with rules C1-C6, was built on the same skeleton and retired on 2026-12-02 when the project moved to Frankenstein. It needed no skeleton edits and lives only in git history; its specs are in [`.kiro/specs/archive`](.kiro/specs/archive).
-
-## How it works
-
-```
-words -> LLM adapter -> Plan (catalog names only) -> zod schema vs catalog
-                                                      |
-                              Domain.compile: bind names, plan actions
-                                                      |
-                              simulate -> trace -> every Rule.check
-                                                      |
-        REJECTED (violations, nothing changes)  <-----+----->  APPROVED (VerifiedPlan)
-                                                                 |
-                                                  browser playback, or signed plan to ROS 2
-```
-
-- The LLM never emits coordinates, ids or commands, only `{"ref": "<name>"}` from the catalog.
-- The core is deterministic: seeded RNG, injected clock, no DOM or Node APIs; same seed and commands give the same result.
-- Any exception inside a rule, the compiler or the simulator becomes a rejection. Rejecting is always acceptable; approving something unsafe never is.
-- On the ROS side, `igor_gate` re-checks S1, S2, S4 and S6 independently in Python (a disagreement is a rejection), and `igor_monitor` stops any robot that leaves its approved path.
-- The MCP server (`get_state`, `propose_plan`, `verify_plan`, `replay`) can verify and replay plans but never execute one.
-
-## Evidence
+## Testing
 
 | Check | Result |
 |---|---|
-| Unit and component tests | 716 passing, plus 3 documented known-gap markers |
-| Property tests (fast-check, independent oracle per rule) | 65 passing; the state updates are cross-checked by an independent reference simulator; exact limits and boundaries counted; non-vacuity guard fails any test that never sees a violation |
-| Mutation checks | `npm run mutate`: 18 mutants across all 8 rules (S1-S8), 18 killed, 0 survived; see [docs/mutation-report.md](docs/mutation-report.md) |
-| Skeleton freeze | skeleton source identical to `leash-v1` after the second app (one test fix since, recorded) |
-| Live mode contract | the real IGOR adapters run against the real Worker handler: health, approve, reject, bad origin, 429, kill switch |
-| Production headers | `npm run check:csp` (in CI) loads every page under the exact Cloudflare CSP: no violations, no console errors |
-| Proxy abuse resistance | independent review of the Worker: strict prompt, reply and repair shapes (no general-LLM use), IPv6 /64 rate keys, cached `/health`, early 413; 135 proxy tests |
-| Accessibility | axe-core with no serious or critical issues; theme contrast >= 4.5:1 tested |
-| Independent rule audit (Kiro custom agent) | the 8 IGOR rules: 5 OK, 3 concerns documented in [docs/rule-audit.md](docs/rule-audit.md) (the audit also covers the retired C1-C6 as history) |
-| Kiro red team over MCP | 54 attacks through the apps' own MCP servers (25 on IGOR, 29 on the retired app), 38 rejected, 0 unsafe plans approved: [docs/kiro-mcp-session.md](docs/kiro-mcp-session.md) |
+| Unit and component tests | 1,072 passing, plus 3 documented known-gap markers |
+| Property tests (fast-check, independent oracle per rule) | 94 passing (18 files); each rule S1-S8 runs on the classic grid and on the generated fulfilment maps; non-vacuity guards fail any test that never sees a violation |
+| Mutation checks | `npm run mutate`: 18 mutants across S1-S8, 18 killed by both suites, 0 survived ([docs/mutation-report.md](docs/mutation-report.md)) |
+| ROS 2 tests | `npm run ros:test`: 260 colcon tests, 0 failures (gate 107, bringup 61, monitor 59, executor 20, description 12, `gz sdf` 1; Kiro run 48); `npm run ros:smoke` 4/4 in headless Gazebo; `ros:demo` 38/38 assertions |
+| Skeleton freeze | `packages/leash/src` source identical to tag `leash-v1` (one test fix since, recorded); CI fails on an unrecorded change |
+| Production headers | `npm run check:csp` loads `/`, `/igor/` and `/igor/?mode=recording` under the exact Cloudflare CSP: no violations |
+| Kiro red team over MCP | 54 attacks (25 on IGOR, 29 on the retired app), 0 unsafe plans approved ([docs/kiro-mcp-session.md](docs/kiro-mcp-session.md)) |
+| Independent rule audit (Kiro agent) | 8 IGOR rules: 5 OK, 3 concerns ([docs/rule-audit.md](docs/rule-audit.md)) |
+| Accessibility | axe-core: no serious or critical issues; contrast >= 4.5:1 tested |
+
+`npm run docs:numbers:check -- <vitest.json>` fails CI if these counts drift from the test run.
+
+## Honest limits
+
+- Simulation only. The grid is 1 m, one move per tick, battery 1 % per metre; timing is simplified.
+- Gazebo runs slower than real time on the dev laptop (real-time factor 0.50 headless, 0.24-0.33 with the GUI in the demo), so the times from the Gazebo demo are simulation time.
+- In the Gazebo GUI the tower-light lens keeps its URDF colour: the light state is correct on `/igor/robot_<n>/light` and in the recording, and the browser draws it, but the WSLg GUI does not redraw the material.
+- The browser never talks to the robots on the public site. ROS live mode (`?ros=1`) is local only.
+- rosbridge refusals happen on the server only: the client gets no error message, so tests check that nothing reached ROS.
+- Known rule gaps: S2 and S3 check where robots end each tick, not cells passed through, and S6 accepts a plan that ends inside a human zone. The planner never produces those moves; the gaps are pinned by `it.fails` markers in `apps/igor/test/known-gaps.test.ts`, and a stricter version waits on a branch for the owner.
+- Not built yet: gate, executor and monitor as lifecycle nodes (only the collision monitors are lifecycle-managed); the Kiro red-team session on the live robots through ROS MCP (the `ros-red-team` agent is ready); the camera that turns a person into a human zone, and rule S9.
+- Cut, named as next: VDA 5050, SLAM, docking, EKF, more maps.
 
 ## Repository map
 
 ```
-packages/leash/src/
-  core/   verify, execute, replay, seeded RNG, catalog -> zod schema   (imports only zod)
-  llm/    provider + scripted adapters, fallback, prompt, budget guard
-  pbt/    fast-check harness: assertRuleHolds, assertVerifyInvariants
-  mcp/    MCP server factory: get_state, propose_plan, verify_plan, replay (never executes)
-apps/igor/          domain/ (pure) · scripted/ · web/ (React + R3F) · mcp-server.ts
-deploy/proxy/       Cloudflare Worker + Durable Object: per-IP limits, daily and total spend caps
-scripts/            build-site, check-csp, smoke-deploy, check-leash-frozen, gen-mcp-docs, screenshot scripts
-.kiro/              specs (9 active, 2 archived), steering (7), hooks (4), agents (2), MCP settings
+packages/leash/src/  core (verify, execute, replay, rng) · llm (adapters, budget) · pbt (fast-check harness) · mcp
+apps/igor/src/       world (seeded world model, pure) · domain (rules S1-S8, planner, pure) · scripted · web (React + R3F)
+ros/                 igor_interfaces · igor_description (URDF) · igor_gazebo (generated world) · igor_gate (Python + Z3)
+                     igor_executor · igor_monitor · igor_bringup (launch, relay, rosbridge allowlist, recorder)
+deploy/proxy/        Cloudflare Worker + Durable Object: rate-limited, spend-capped LLM proxy
+deploy/leash-bridge/ Node: Leash verify + HMAC sign, heartbeat, e-stop, publishes through rosbridge
+scripts/             build-site, export-world, ros-fixtures, mcap-to-replay, check-csp, shoot-* screenshots
+.kiro/               specs, steering, hooks, agents, briefs, MCP settings
 ```
-
-The ROS 2 workspace (`ros/`) and the Leash bridge (`deploy/leash-bridge`) are specified in `.kiro/specs/igor-ros2` and are not built yet.
-
-## Built with Kiro
-
-- **Specs first.** EARS requirements, design and tasks in `.kiro/specs`, written before any code. Each build step implemented one spec, task by task.
-- **Steering.** Product, tech, structure, safety-rule, world-building, ROS 2 and UI standards in `.kiro/steering`, so every agent run followed the same purity rules, rule ids and visual system.
-- **Hooks.** Typecheck on save; property tests whenever a rule or the skeleton changes; MCP docs regenerated when a server changes; a skeleton-freeze reminder.
-- **Headless Kiro build agents** wrote the code from briefs; an orchestrator verified each step (typecheck, lint, tests, property tests, build, screenshots) before committing. [LOG.md](LOG.md) has every step, its numbers and each deviation as a `Finding:`.
-- **MCP.** IGOR ships its own MCP server, registered for Kiro in `.kiro/settings/mcp.json`; Kiro used it to red-team the rules.
-- **Custom agents.** `rule-auditor` (read-only plus the MCP server) audited the rules against their tests and wrote `docs/rule-audit.md`; `leash-builder` carries the build rules and closed the audit's test gaps, added the live-mode contract test and the CSP check.
 
 ## Run locally
 
@@ -128,29 +191,26 @@ Node 22.12 or newer.
 ```sh
 npm ci
 npm run dev -w apps/igor          # http://localhost:5173/
-npm run build:site                # the app + landing page in dist/site
+npm run build:site                # landing page + app in dist/site
 ```
 
 | Command | What it does |
 |---|---|
-| `npm run typecheck` | Type-check every workspace |
-| `npm run lint` / `npm run format:check` | ESLint / Prettier |
+| `npm run typecheck` / `npm run lint` / `npm run format:check` | Types, ESLint, Prettier |
 | `npm test` / `npm run test:prop` | All tests / property tests only |
-| `npm run build:site` | Build the app and the landing page into `dist/site` |
-| `npm run smoke:deploy -- <url> [proxyUrl]` | Check a deployed site (and proxy `/health`) and run one approved and one rejected scripted plan |
-| `npm run docs:numbers:check [-- <vitest.json>]` | Check that README and ABOUT agree on the test counts (and match a vitest JSON report if given) |
-| `npm run docs:mcp` | Regenerate [docs/mcp-tools.md](docs/mcp-tools.md) |
-| `npm run mutate` | Weaken each safety rule (18 mutants) and check its tests fail; slow, not in CI; writes [docs/mutation-report.md](docs/mutation-report.md) |
+| `npm run build:site` / `npm run check:csp` | Build the site / load it under the production CSP |
+| `npm run smoke:deploy -- <url> [proxyUrl]` | Check a deployed site and run one approved and one rejected scripted plan |
+| `npm run docs:numbers:check [-- <vitest.json>]` | README and ABOUT test counts agree (and match a vitest JSON report) |
+| `npm run mutate` | Weaken each rule (18 mutants) and check its tests fail; slow, not in CI |
+| `node scripts/shoot-igor.mjs --compare` | Side-by-side screenshot with PACT ([docs/igor-vs-pact-fulfilment.png](docs/igor-vs-pact-fulfilment.png)) |
 
 ## Deploy
 
-The site is static (`dist/site`) and hosted on Cloudflare Pages; `.github/workflows/pages.yml` mirrors the scripted-only build to GitHub Pages. Live AI is optional and goes through `deploy/proxy`, a Cloudflare Worker that keeps the provider key as a secret, validates every request, rate-limits per hashed client address and enforces daily and total spend caps atomically in a Durable Object before any provider call. Runbook: [deploy/proxy/README.md](deploy/proxy/README.md).
+The site is static (`dist/site`) on Cloudflare Pages, with a scripted-only GitHub Pages mirror (`.github/workflows/pages.yml`). Live AI goes through `deploy/proxy`: the provider key stays a Worker secret, requests must have Leash's exact prompt shape, and a Durable Object enforces per-IP limits and daily and total spend caps before any provider call. Runbook: [deploy/proxy/README.md](deploy/proxy/README.md). Set `SITE_URL` (or rely on Cloudflare's `CF_PAGES_URL`) at build time so the landing page's "Open in Foxglove" button opens Foxglove directly.
 
-## Freezing the skeleton (`leash-v1`)
+### Freezing the skeleton (`leash-v1`)
 
-`packages/leash/src` is frozen once the skeleton is finished. CI runs `node scripts/check-leash-frozen.mjs`, which compares it with the git tag `leash-v1`. A difference passes only if `LOG.md` has a `- Finding:` line in a `## yyyy-mm-dd ...` section dated on or after the day of the change.
-
-Tag the skeleton once, on the commit where it is done and green:
+CI runs `node scripts/check-leash-frozen.mjs`, which compares `packages/leash/src` with the tag `leash-v1`. A difference passes only with a `- Finding:` line in a `LOG.md` section dated on or after the change. Tag once, on the commit where the skeleton is done and green:
 
 ```sh
 npm run typecheck && npm test && npm run test:prop
@@ -158,7 +218,12 @@ git tag -a leash-v1 -m "Leash skeleton v1"
 git push origin leash-v1
 ```
 
-CI fetches tags, so push the tag before relying on the check. Without the tag the script prints a notice and exits 0. To change the skeleton later, make the change, add a `- Finding:` line to today's `LOG.md` section saying why, and commit both together. Do not move the tag.
+## Credits
+
+- Built with [Kiro](https://kiro.dev) (all code) and Claude Code (orchestration and verification).
+- ROS 2 Jazzy, Gazebo Harmonic, `ros_gz`, `rosbridge_suite`, Nav2's `nav2_collision_monitor`, rosbag2 MCAP, Z3 (`z3-solver`), React, three.js, React Three Fiber, drei, zustand, zod, fast-check, Vitest, the MCP TypeScript SDK, `urdf-loader`, `@mcap/core`, `roslib`, Cloudflare Workers, Durable Objects and Pages. Foxglove for viewing the MCAP file.
+- Quality bar for the world and console: the author's earlier project PACT (ideas only, no code copied).
+- Video voice-over: ElevenLabs.
 
 ## License
 

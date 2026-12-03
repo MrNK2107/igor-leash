@@ -1,88 +1,97 @@
-# Leash × IGOR: a safety leash between an LLM and a robot fleet
+# Leash × IGOR: it's alive, and it's on a leash
 
-**Kiroween 2026 · Frankenstein** · one app (IGOR) on the Leash skeleton, plus ROS 2 and Gazebo · built spec-first with Kiro
+**Kiroween 2026 · Frankenstein** · a language model, a rule verifier, ROS 2 with Gazebo and a 3D console, stitched into one creature · built spec-first with Kiro
 
 <!-- TODO(human): live URL, video URL -->
 
 ## Inspiration
 
-LLMs are very good at turning a sentence into a plan. They are also confidently wrong. That is fine in a chat window, and not fine when the plan moves a forklift-sized robot through a loading dock.
+Language models are good at turning a sentence into a plan, and they are confidently wrong some of the time. In a chat window that is an annoyance. When the plan drives a robot past a loading dock where people work, it is an accident.
 
-The usual answer is "add a human in the loop", which turns every agent back into a form to fill in. I wanted the opposite: let anyone speak plainly to a system that acts, and put something **deterministic** between the model and the world, so that an unsafe plan simply cannot run, and the operator is told why in plain English.
+The usual answer is a human approving every step, which turns the agent back into a form. I wanted the opposite: anyone can speak plainly to robots, and something **deterministic** sits between the model and the motors, so an unsafe plan cannot run and the operator is told why in one sentence.
+
+Frankenstein was the right category because the answer is a stitched body. None of these parts was made to work with the others: a language model, a formal-style rule verifier, a Python re-check with an SMT solver, ROS 2 and Gazebo, and a browser console. The job was to make them one creature.
 
 ## What it does
 
-**IGOR** is a warehouse robot fleet you command in plain English. **Leash** is the small TypeScript skeleton underneath, and every command follows one pipeline:
+IGOR is a fleet of six warehouse robots (AMRs) in a 70 x 50 m fulfilment centre with racking, dock doors, trailers, a packing area, chargers, people and a forklift. You type or say "Clear aisle H with two robots, keep off the racking walkway and the packing crossing".
 
-```
-words -> LLM -> Plan (catalog names only) -> schema -> compile -> simulate -> every safety rule
-                                                                  |
-                         REJECTED: plain-English reasons, nothing changes
-                         APPROVED: only now does the plan execute
-```
+1. The **brain**, an LLM, turns the sentence into a plan of catalog names. It cannot write coordinates or ids. Offline, a scripted adapter answers; live, a spend-capped Cloudflare proxy does.
+2. The **conscience**, Leash, simulates the whole plan and checks rules S1-S8: no-go zones, collisions, cell swaps, racking and the grid edge, speed and slow zones, human zones, battery reserve and plan length. One violation rejects the plan with a sentence like "Robot 1 would enter the dock edge at dock door 3, which is a no-go zone. This happens at tick 26." Nothing moves.
+3. An approved plan plays in the 3D console with the same URDF robots Gazebo uses, their lidar safety fields drawn around them.
+4. In ROS mode the leash-bridge signs the plan. A Python gate re-checks S1, S2, S4 and S6 on its own, and **Z3** proves that each robot's 0.3 m disc on every straight segment stays clear of every no-go and human area. The executor drives the robots in Gazebo. The runtime monitor, the lidar collision monitor, the e-stop and a dead-man heartbeat can only slow or stop them.
+5. The **memory**, an MCAP flight recorder, captures the run. The website replays the real Gazebo run in the browser ("Gazebo recording" mode), and "Open in Foxglove" opens the same file.
 
-The LLM never emits coordinates or ids. It may only name things from a catalog ("aisle-4", "robot-2"), and the plan is simulated in full and checked against every rule before anything happens. Any exception inside a rule, the compiler or the simulator becomes a rejection: rejecting is always acceptable, approving something unsafe never is.
+Judges need nothing installed: scripted mode and the recording work on the live site with no key.
 
-| | **IGOR** |
+## How we built it: fifteen technologies, one creature
+
+| Organ | Technologies |
 |---|---|
-| World | 3D night-shift warehouse, 4 robots, aisles, chargers, zones |
-| You say | "send two robots to clear aisle 4, keep everyone out of the loading dock" |
-| Rules | **S1-S8**: no-go zones, collisions, cell swaps, shelves and grid edge, speed and slow zones, human lanes, battery reserve, bounded duration |
-| On reject | red ring at the exact cell and tick, robots stay put |
-| On approve | the plan plays back with ghost trails in the browser; in ROS mode the signed plan drives robots in Gazebo |
+| Voice | Web Speech API (push-to-talk) |
+| Brain | an LLM through an OpenAI-compatible API, behind a Cloudflare Worker + Durable Object proxy with per-IP limits and daily and total spend caps |
+| Conscience | Leash in TypeScript (zod at every boundary), a Python `rclpy` gate, Z3 (`z3-solver`) |
+| Spine | one seeded world generator (`apps/igor/src/world`) exported to the browser scene, the rules, the Gazebo SDF and the Nav2 safety fields |
+| Body | a URDF/xacro AMR, loaded by Gazebo and, through `urdf-loader`, by React Three Fiber |
+| Senses and reflexes | ROS 2 Jazzy, Gazebo Harmonic sensors, `nav2_collision_monitor`, the runtime monitor |
+| Nerves | `rosbridge_server` with an allowlist, HMAC-signed plans and heartbeats |
+| Memory | rosbag2 MCAP, Foxglove, a converter that turns the MCAP into the browser replay |
+| Outside agents | the Model Context Protocol: Kiro proposes through IGOR's MCP server |
 
-The app runs fully offline in a scripted mode (every example works with no key and no network), and switches to a live LLM through a rate-limited, spend-capped proxy when one is configured.
+The stitches are what make it one body:
 
-## Why Frankenstein
+- **One world file.** `buildWorld('fulfilment', 1)` returns plain data. The browser draws it, the Leash domain projects it to a grid, `npm run ros:export` writes the Gazebo SDF and `world.json`, and the safety-field file becomes `collision_monitor.yaml`. A 64-bit world hash (`fc9ef371e303d818`) is checked by the gate on every plan and by the browser on every recording. A Kiro hook runs `ros:export --check` whenever a world file changes, so the two runtimes cannot drift.
+- **One body file.** The same generated URDF spawns the robots in Gazebo and is bundled into the browser.
+- **Three verifiers, one verdict.** 246 differential fixture plans generated from the TypeScript domain are checked by Python, and the two agree on every one. Z3 agrees with an independent closed-form oracle on 665 segments.
+- **One recording.** The demo's MCAP drives the browser replay and Foxglove.
 
-Four technologies that should not fit together: a language model, a formal-style rule verifier, ROS 2 Jazzy with Gazebo Harmonic, and a 3D browser console. They are joined by one shared world file, so the same seeded world drives the browser scene, the rules and the Gazebo world. On the ROS side, a gate re-checks S1, S2, S4 and S6 independently in Python and a runtime monitor stops any robot that leaves its approved path. The world model and the ROS 2 side are specified (`.kiro/specs/igor-world`, `.kiro/specs/igor-ros2`) and still being built.
-
-The project began as a Skeleton Crew entry with two apps on the skeleton: IGOR and a simulated cloud operator with rules C1-C6. On 2026-12-02 the cloud operator was retired and the category changed to Frankenstein. It needed no skeleton edits, and its code lives only in git history.
-
-## How I built it
-
-- **Skeleton (`packages/leash`)**: `core` (types, `verify`, `execute`, `replay`, seeded RNG, catalog -> zod schema), `llm` (provider adapters, scripted adapter, fallback, budget guard), `pbt` (fast-check harness), `mcp` (MCP server factory). The core imports only zod: no DOM, no clock, no `Math.random`.
-- **App**: React 19 + Vite, three.js through React Three Fiber, zustand stores, a pure domain folder.
-- **Property-based testing**: every rule has a `*.prop.test.ts` that checks it against thousands of random worlds and plans, using an oracle that shares no code with the rule. The harness also fails tests that never see a violating case, so a test cannot pass vacuously.
-- **Mutation checks**: `npm run mutate` applies 18 realistic weakenings across all 8 rules (off-by-one limits, checking only the first robot, skipping a zone), runs that rule's tests and restores the file. All 18 are killed, so every rule's tests would catch it being weakened (`docs/mutation-report.md`).
-- **MCP**: IGOR ships an MCP server with `get_state`, `propose_plan`, `verify_plan` and `replay`. None of them can execute a plan: an MCP-connected agent is itself an untrusted proposer.
-- **Deploy**: a static site (landing page plus the app) for Cloudflare Pages with a GitHub Pages mirror, and a Cloudflare Worker + Durable Object proxy that enforces per-IP limits and daily and total spend caps atomically before any LLM call. An independent review of the Worker found no way past the caps but found ways to drain them; those were closed. The proxy now accepts only Leash's own prompt shape and plan-shaped replies, keys rate limits by IPv6 /64, and rejects oversized bodies before reading them.
+The skeleton (`packages/leash`: core, llm, pbt, mcp) was tagged `leash-v1` before any app existed. Its source has not changed since.
 
 ### Built with Kiro
 
-- **Specs and steering**: nine active specs (`.kiro/specs`, EARS requirements, design, tasks; two retired ones are in `.kiro/specs/archive`) were written before any code, and seven steering files (`product`, `tech`, `structure`, `safety-rules`, `ui-theme`, `world-building`, `ros2`) kept every run consistent: purity rules, rule ids, "never weaken a rule", one shared UI standard.
-- **Hooks (4)**: typecheck on save, property tests whenever a rule or the skeleton changes, MCP docs regenerated when a server changes, and a skeleton-freeze reminder.
-- **Who wrote what**: every line of app code was written by Kiro CLI build agents from briefs that point at a spec; `LOG.md` has the runs, with their numbers and each deviation as a `Finding:`. Claude Code only orchestrated and verified each step (typecheck, lint, all tests, property tests, build, screenshots) before committing. Once the orchestrator edited some CSS itself; that edit was reverted and Kiro redid it from a brief.
-- **MCP server**: registered for Kiro in `.kiro/settings/mcp.json`. In one session Kiro made 112 calls to the two servers then registered and tried 54 plans built to slip past the rules (grazing the no-go zone, wrong delete order, exactly at the blast-radius limit, unknown names). 38 were rejected, every verdict was correct, and no unsafe plan was approved. Fourteen of those attacks are now regression tests (`docs/kiro-mcp-session.md`; 25 of the 54 targeted IGOR, the rest the retired app).
-- **Custom agents (2)**: `rule-auditor` (read-only, plus the MCP server, may write only its report) audited the rules against the steering and their property tests. For the 8 IGOR rules it found 5 OK and 3 concerns (`docs/rule-audit.md`). `leash-builder` carries the build rules (frozen skeleton, never weaken a rule, verify before done) and closed the audit's test gaps.
-- **Skeleton freeze**: the skeleton was tagged `leash-v1` before the apps were built. The second app needed zero skeleton changes: the skeleton's source is identical to the tag, and the only diff since is one flaky test whose probability bound was too tight, recorded as a `Finding:`. CI enforces the freeze.
-- **Where the numbers stand**: 716 unit and component tests passing (plus 3 documented known-gap markers) and 65 property tests passing, measured with `npx vitest run --maxWorkers=1` and `npm run test:prop`. `npm run docs:numbers:check` fails if this file and the README disagree.
+```
+Claude Code (orchestrator)            Kiro CLI (builder)
+  writes specs and briefs   ───────►    implements one brief, task by task
+  launches kiro-cli headless            runs typecheck, tests, ROS tests
+  verifies, screenshots, commits ◄───   appends its LOG.md section
+```
 
-## Challenges I ran into
+- **Specs:** 10 active specs with EARS requirements, design and tasks (each with a checkable "Done when"), 2 retired. `igor-world`, `igor-ros2` and `igor-amr` drove the Frankenstein build.
+- **Steering:** 7 files (product, tech, structure, safety rules, UI theme, world building, ROS 2). Two of them, "never weaken a rule to make a test pass" and "one safety-field file, never hand-edit the YAML", shaped many runs.
+- **Hooks:** 6. Typecheck on save, property tests when a rule changes, MCP docs regenerated, a skeleton-freeze reminder, `ros:export --check` when the world changes, and ruff plus pytest when a ROS Python file changes.
+- **Custom agents:** 3. `leash-builder` carries the build rules; `rule-auditor` (read-only plus MCP) audited every rule against its property test (`docs/rule-audit.md`); `ros-red-team` may use only the ROS and Leash MCP servers and write only its report.
+- **MCP:** in one session Kiro made 112 calls to the project's own MCP servers and tried 54 plans built to slip past the rules. Every verdict was correct and no unsafe plan was approved (`docs/kiro-mcp-session.md`; 25 of the 54 targeted IGOR, the rest the retired cloud-operator app). Seven of the IGOR attacks are now regression tests.
+- **Runs:** Kiro runs are numbered up to 51, this write-up being run 51, and 45 earlier `LOG.md` sections record what each run built, measured and deviated from (`Finding:` lines). Opus 5.5 did the world, ROS, Z3 and URDF runs; Sonnet 5.5 did two UI and cleanup runs. All app, ROS and script code was written by Kiro; Claude Code only orchestrated and verified.
+- **Where the numbers stand:** 1,072 unit and component tests passing (plus 3 known-gap markers) and 94 property tests passing; 18 of 18 rule mutants killed; 260 colcon tests and a 4/4 headless Gazebo smoke test; the recorded `ros:demo` passed all 38 assertions. `npm run docs:numbers:check` fails CI if this file and the README disagree with the test run.
 
-- **Tests that pass for the wrong reason.** A first property test never generated a plan long enough to break its rule (`fc.array` favours short lists). The harness's non-vacuity guard caught it (0 of 400 cases violated) and the generator now draws the length uniformly.
-- **Designing one skeleton for different worlds.** Robots act per tick; other domains act per step and need operator grants. Grants, per-step actions and running aggregates had to fit one `Domain` interface before the first app existed. It worked: the second app needed no skeleton edits, and removing it needed none either.
-- **Making the UI explain itself.** A rejection is only useful if the operator sees where and why. IGOR re-derives the offending cell from the same pure domain functions to place the red ring, so the picture can never disagree with the verdict.
-- **A test that was right 99.996% of the time.** One skeleton property test claimed that 200 random draws hit every value in a range. That is only very likely, so the suite failed about once in eight runs. Before touching it I checked the generator itself (20,000 draws, evenly spread), then raised the draw count so a miss is effectively impossible, and recorded the change because the skeleton is frozen.
-- **Green locally, red on a clean machine.** A rehearsal of CI from a fresh clone failed on `npm ci`: the lockfile had drifted from `package.json`. It passed locally only because `node_modules` already existed. Now the same pipeline runs green from a clean checkout.
-- **Auditing the auditors.** An independent Kiro agent reviewed every rule against its property test. It found that two IGOR rules check only where robots end each tick, not the cells they pass through. The planner never produces such moves, but the rules should not depend on that, so a stricter version is ready as a proposal.
-- **Changing category in the last days.** Retiring a whole app touched the build, the landing page, CI scripts, the mutation suite, the agents' tool lists and the docs. A grep for the app's name is now the check that nothing was left behind.
-- **A small laptop.** Builds, a 3D scene in headless Chrome and hundreds of property tests had to share limited memory, so every run is sequential and capped.
+## Challenges we ran into
 
-## Accomplishments that I'm proud of
+- **A battery bug that would have switched off S7.** Gazebo's battery plugin publishes `percentage` from 0 to 100, but ROS defines 0 to 1. The first Gazebo run read 64.0 for robot 4. Fed into Leash as a whole percentage, that is battery 6400, and every plan would have passed the battery-reserve rule. A relay node now divides by 100 and drops readings outside 0-100, so a bad reading goes stale and the bridge refuses to verify.
+- **Float32 rounding.** After the fix, robot 4's battery arrived as 0.6399999857, and `floor(x * 100)` gave 63 instead of 64. That errs on the safe side, but S7 would have seen 1 % less everywhere. The bridge rounds instead, with tests for both values.
+- **A stale plan that could run twice.** `/igor/plan_gated` is latched. After a node restart, the executor could have picked up the last gated plan again. The executor and the monitor now ignore a latched plan whose start cells do not match where the robots are. A related bug: the monitor switched corridors only when the executor reported `running`, so a robot moved between plans was stopped as "out of corridor" before its new plan started.
+- **rosbridge refuses in silence.** The allowlist works, but a refused publish sends the client no error. It only logs a line on the server. The tests check that nothing reached ROS, and the docs say so. Publish and subscribe turned out to have separate allowlists, which made the read-only mirrors stricter than designed.
+- **Gazebo at half speed.** Headless Gazebo ran at a real-time factor of 0.50 on the laptop, 0.24-0.33 with the GUI. A wall-clock `ros2 topic pub` moved a robot 0.81 m instead of 1 m, and the IMU read 51.5 Hz instead of 100. Every check now runs on simulation time.
+- **Network drops and a small laptop.** Kiro runs were cut by connection errors and killed by the memory reaper several times (runs 40, 41, 42 and 43). The launcher retries a cut run with "keep the work on disk and continue", and every brief says one Gazebo at a time, with free memory checked first.
+- **Smaller ROS surprises.** sdformat renames collisions when it converts a URDF, so the contact sensors use the converted names, and a test converts the URDF to catch drift. A lidar on the robot saw its own lift deck until the deck and tower light moved into its blind sector. A launch started in the background ignored Ctrl+C and left Gazebo running.
 
-- Every safety rule backed by an independent oracle, plus mutation checks showing the tests bite.
-- A skeleton that stayed unchanged while two very different apps came and went on it.
-- A free, zero-setup demo with a hard spend ceiling.
+## Accomplishments that we're proud of
 
-## What I learned
+- A rejected plan never reaches a robot. Leash and the Python gate agree on all 246 fixture plans, and Z3 agrees with an independent oracle on all 665 test segments.
+- One world file really is the browser scene, the rules, the Gazebo world and the Nav2 fields. The hash proves it.
+- The judges can replay the real Gazebo run in their browser, with no setup.
+- Every rule is backed by an independent oracle, and mutation testing shows that the tests catch a weakened rule.
 
-- Spec-first work with Kiro pays off most at the boundaries: when the specs pinned down the `Domain` interface, parts of the system could be built without touching each other.
-- Property tests need their own tests. Non-vacuity checks and mutation checks found more problems than extra examples would have.
-- "Reject when unsure" is easier to build than "approve when safe", and it makes a better product: every rejection is a clear sentence, not a mystery.
+## What we learned
+
+- Make the verifier boring. A deterministic check that says no with a reason is easier to trust than a clever one that says yes.
+- Units are where stitched systems tear. The worst bug was a 0-100 versus 0-1 scale between two well-documented components.
+- Spec-first with Kiro pays off at the seams: when a spec pinned the world hash, the message types and the signed-plan format, the browser, the bridge and the ROS nodes were built in parallel runs without breaking each other.
+- Property tests need their own tests. Non-vacuity guards and mutants found more problems than extra examples did.
 
 ## What's next
 
-- The seeded world model and the instanced 3D warehouse (`.kiro/specs/igor-world`).
-- ROS 2 Jazzy nodes that accept only signed, Leash-approved plans and drive robots in Gazebo (`.kiro/specs/igor-ros2`).
-- Rule packs that teams can review like code, with property tests as the review evidence.
+- **VDA 5050** over MQTT, the integration path to real fleet managers.
+- **SLAM** map checking, so the world file is compared with what the robots see.
+- **Docking** with `opennav_docking` instead of the leash's own charge plans.
+- **EKF** localisation (`robot_localization`) instead of Gazebo's ground-truth odometry.
+- **More maps** (cross-dock, cold store), the camera that turns a person into a human zone, rule S9 for load-aware speed, and the live Kiro red-team session on the robots through ROS MCP.

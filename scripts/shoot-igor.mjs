@@ -3,6 +3,9 @@
 // Usage: node scripts/shoot-igor.mjs [outDir] [--quick]   (run `npm run build -w apps/igor` first)
 // --quick: only the 1600 x 900 scene shots (idle, rejected, playback), no keyboard or mobile checks.
 // --recording: only the Gazebo recording mode, paused mid-run (docs/img/igor-recording.png).
+// --compare: copies PACT's docs/img/sim3d.png to docs/pact-sim3d.png and writes
+//   docs/igor-vs-pact-fulfilment.png (IGOR default camera left, PACT right, 3200 x 900). Only the
+//   fulfilment map exists (cross-dock and cold-store were cut). PACT path: env PACT_SIM3D.
 // Uses software WebGL (SwiftShader), so frame rates measured here are NOT representative.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,6 +17,12 @@ const root = join(process.cwd(), 'apps/igor/dist');
 const args = process.argv.slice(2);
 const quick = args.includes('--quick');
 const recordingOnly = args.includes('--recording');
+const compare = args.includes('--compare');
+const PACT_SIM3D =
+  process.env.PACT_SIM3D ?? 'C:/Users/nanda/Desktop/projects/PACT/docs/img/sim3d.png';
+if (compare && !existsSync(PACT_SIM3D)) throw new Error('PACT screenshot not found: ' + PACT_SIM3D);
+// --compare: the two halves of the side-by-side page are served from memory under /__compare/.
+const comparePngs = new Map();
 const outDir = args.find((a) => !a.startsWith('--')) ?? 'docs';
 mkdirSync(outDir, { recursive: true });
 const CHROME = [
@@ -31,6 +40,27 @@ const types = {
   '.json': 'application/json',
 };
 const server = createServer((req, res) => {
+  if ((req.url ?? '').startsWith('/__compare/')) {
+    const name = (req.url ?? '').slice('/__compare/'.length);
+    if (name === '') {
+      res.writeHead(200, { 'content-type': 'text/html' });
+      res.end(
+        '<!doctype html><html><body style="margin:0;background:#0b0d14;display:flex;width:3200px;height:900px;overflow:hidden">' +
+          '<img src="igor.png" width="1600" height="900" style="display:block;object-fit:contain">' +
+          '<img src="pact.png" width="1600" height="900" style="display:block;object-fit:contain">' +
+          '</body></html>',
+      );
+      return;
+    }
+    const png = comparePngs.get(name);
+    if (!png) {
+      res.writeHead(404).end();
+      return;
+    }
+    res.writeHead(200, { 'content-type': 'image/png' });
+    res.end(png);
+    return;
+  }
   const path =
     decodeURIComponent((req.url ?? '/').split('?')[0]).replace(/^\/igor\/?/, '') || 'index.html';
   const file = normalize(join(root, path));
@@ -120,6 +150,38 @@ try {
       deviceScaleFactor: 1,
       mobile: false,
     });
+    if (compare) {
+      await send('Page.navigate', { url: 'http://127.0.0.1:4173/igor/' });
+      await sleep(1500);
+      await evalJs('localStorage.clear()');
+      await send('Page.navigate', { url: 'http://127.0.0.1:4173/igor/?map=fulfilment' });
+      await sleep(7000);
+      const igor = await send('Page.captureScreenshot', { format: 'png' });
+      comparePngs.set('igor.png', Buffer.from(igor.result.data, 'base64'));
+      const pact = readFileSync(PACT_SIM3D);
+      comparePngs.set('pact.png', pact);
+      writeFileSync(join('docs', 'pact-sim3d.png'), pact);
+      console.log('saved', join('docs', 'pact-sim3d.png'));
+      await send('Emulation.setDeviceMetricsOverride', {
+        width: 3200,
+        height: 900,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await send('Page.navigate', { url: 'http://127.0.0.1:4173/__compare/' });
+      await sleep(1500);
+      const both = await send('Page.captureScreenshot', {
+        format: 'png',
+        clip: { x: 0, y: 0, width: 3200, height: 900, scale: 1 },
+      });
+      writeFileSync(
+        join('docs', 'igor-vs-pact-fulfilment.png'),
+        Buffer.from(both.result.data, 'base64'),
+      );
+      console.log('saved', join('docs', 'igor-vs-pact-fulfilment.png'));
+      console.log('console noise:', noise.length === 0 ? 'none' : noise.join('\n  '));
+      break shoot;
+    }
     if (recordingOnly) {
       await send('Page.navigate', { url: 'http://127.0.0.1:4173/igor/' });
       await sleep(1500);

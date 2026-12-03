@@ -1,6 +1,6 @@
 # Leash: design
 
-Category: Frankenstein (changed from Skeleton Crew on 2026-12-02). Deadline Dec 4 2026 2:00 PM PT; we submit by Dec 3.
+Category: Frankenstein (changed from Skeleton Crew on 2026-12-02). Deadline Dec 4 2026 2:00 PM PT.
 Leash is a lean TypeScript skeleton that puts a deterministic safety verifier between an untrusted LLM and anything that can act on the world. One app is built on it: **IGOR**, a warehouse robot fleet you command in plain English. It runs in a 3D browser console and, in ROS mode, drives robots in Gazebo through ROS 2 nodes. A language model, a rule verifier, ROS 2 with Gazebo and a 3D console are stitched together by one shared world file. The second demo app, a simulated cloud operator, was retired on 2026-12-02 and lives only in git history.
 
 ## 1. Pipeline
@@ -27,8 +27,9 @@ packages/leash/        skeleton (one workspace, subpath exports)
   src/llm/             "leash/llm"   adapters, planFromText, budget guard, scripted, fallback
   src/pbt/             "leash/pbt"   fast-check harness
   src/mcp/             "leash/mcp"   MCP server factory
-apps/igor/             src/domain (pure) · src/web (React/R3F) · src/scripted · src/mcp-server.ts
-ros/                   ROS 2 Jazzy colcon workspace (igor_gate, igor_executor, igor_monitor, ...)
+apps/igor/             src/world (seeded world, pure) · src/domain (pure) · src/web (React/R3F) · src/scripted · src/mcp-server.ts
+ros/                   ROS 2 Jazzy colcon workspace (igor_description, igor_gazebo, igor_gate, igor_executor, igor_monitor, igor_bringup)
+deploy/leash-bridge/   Node: Leash verify + HMAC sign, heartbeat, e-stop; talks to ROS only through rosbridge
 deploy/proxy/          Cloudflare Worker + Durable Object: rate-limited, spend-capped LLM proxy
 scripts/               check-leash-frozen.mjs, gen-mcp-docs.mjs, build-site.mjs
 ```
@@ -156,13 +157,66 @@ export function createMcpServer<S, A>(d: Domain<S, A>, opts: { name: string; ini
 The app exports one `Domain`, its scripted demo scripts, and a web UI. Nothing else touches the skeleton.
 
 **IGOR (`apps/igor`)** `Domain<WarehouseState, Tick>`
-- State: 20x14 grid, shelves, zones (`no-go` loading dock, `human`, `slow`), 4 robots (cell, battery, speed), seed. Action `Tick` = joint move of all robots for one tick.
+- State: a grid projected from the World (section 4.1; default `fulfilment`, 70 x 50 cells), blocked cells, zones (`no-go`, `human`, `slow`), up to 6 robots (cell, battery, speed), seed. Action `Tick` = joint move of all robots for one tick. The original 20 x 14 grid survives as a test fixture (`apps/igor/test/fixtures/classic.ts`), so every property test runs on both.
 - Catalog verbs: `move_robots {robots: robot[], to: place}`, `clear_aisle {aisle, robots: int}`, `avoid {zones: zone[]}`, `charge {robots}`. Entities: `robot`, `aisle`, `zone`, `place`.
 - `compile` binds names, then runs A* with a reservation table to emit Ticks. The planner knows shelves and grid bounds only; zones are the verifier's job (so "send robot 2 to the loading dock" is planned, then rejected by S1/S6). `avoid` adds planner constraints so "keep everyone out of the loading dock" reroutes around it.
 - Rules S1-S8 (see `.kiro/steering/safety-rules.md`), each a `Rule` in `src/domain/rules/`.
-- Demo peak: "send robot 2 through the loading dock to charger" -> `rejected: S1 "Robot 2 would enter the loading dock, which is a no-go zone."`, nothing moves.
-- ROS 2 mode: Leash approves and signs the plan in `deploy/leash-bridge`; `igor_gate` re-checks S1, S2, S4 and S6 in Python, `igor_executor` drives the robots in Gazebo, and `igor_monitor` stops any robot that leaves its approved path (see `.kiro/specs/igor-ros2`).
+- Demo peak: "Send robot 1 to dock door 3" -> `rejected: S1 "Robot 1 would enter the dock edge at dock door 3, which is a no-go zone. This happens at tick 26."`, nothing moves.
+- ROS 2 mode: section 4.2.
 - Skeleton reuse test: `git diff leash-v1 -- packages/leash/src` must be empty at release, or each change has a `Finding:` in LOG.md.
+
+### 4.1 World model: one seeded world, four consumers
+
+Spec: [`.kiro/specs/igor-world`](.kiro/specs/igor-world/design.md); steering: `world-building.md`.
+
+```
+buildWorld(mapId, seed) -> World          apps/igor/src/world (pure data, imports only its own files)
+   ├─► browser scene      web/scene: instanced racking, docks, trailers, people, markings, URDF robots
+   ├─► Leash rules        domain/fromWorld.ts: toWarehouseState(world, scenario, seed) -> S1-S8
+   ├─► Gazebo             npm run ros:export: <map>.sdf, <map>.world.json, bridge + robots YAML
+   └─► Nav2 fields        world/safetyFields.ts -> collision_monitor.yaml, sensors.yaml (same export)
+```
+
+- Metres, +X east, +Z south, +Y up; one planning cell is 1 m. Every element has a stable id and a human name ("Dock door 3", "Rack C-east").
+- Map `fulfilment` (70 x 50 m): 8 racked aisles (16 runs, 22 bays x 5 levels), bulk store, 6 dock doors with trailers, packing with conveyors and workstations, 6 chargers, office and break room, floor markings, signs, 6 people and a forklift. Scenarios `night-pick` and `blocked-aisle` (`?map=&scenario=&seed=`). `cross-dock` and `cold-store` were cut.
+- Zones come from the layout (dock edges are no-go, walkways and the forklift lane are human, conveyor heads are slow). `validateWorld` checks that every charger is reachable without crossing a no-go or human zone.
+- World hash: FNV-1a 64 over integer-only canonical JSON, `fc9ef371e303d818` for `fulfilment` (equal for seeds 1-20, which change decor only). The gate refuses a plan for another hash, and the browser refuses a recording made on another world.
+- `buildWorld` takes 1.4 ms warm (median); the A* planner on `fulfilment` has p95 1.5-2.0 ms per plan (`npm run bench:planner`).
+- One safety-field file, `world/safetyFields.ts` (speed bands, footprint, lidar), drives the browser fields and browser lidar and the generated `collision_monitor.yaml`. A Kiro hook runs `ros:export --check` whenever a world file changes.
+
+### 4.2 ROS 2 side
+
+Specs: [`.kiro/specs/igor-ros2`](.kiro/specs/igor-ros2/design.md) (core) and [`.kiro/specs/igor-amr`](.kiro/specs/igor-amr/design.md) (body, senses, Z3, reflexes, recorder). Steering: `ros2.md`. Operator guide: [`ros/README.md`](ros/README.md).
+
+```
+leash-bridge (Node, Windows)        verify with Leash (Gazebo battery into S7), HMAC-SHA256 sign, 100 ms heartbeat
+   │  rosbridge allowlist: publish /igor/plan_request, heartbeat, estop_request, reset_request; read /igor/ui/**
+   ▼
+leash_gate (Python)                 signature, canonical body, world hash, busy, replay + 30 s, stale start 0.25 m,
+   │                                teleop, Python S1 S2 S4 S6, Z3 proof of every straight segment
+   ▼ /igor/plan_gated
+igor_executor                       per-tick waypoints with a tick barrier -> cmd_vel_nav
+   ▼
+igor_monitor                        only writer of cmd_vel_safe: corridor, no-go/human footprint, e-stop, bumper,
+   │                                heartbeat 0.5 s, stale odometry, teleop envelope; tower light state
+   ▼ cmd_vel_safe
+nav2_collision_monitor (robots 1-2) lidar velocity polygons from safetyFields.ts; can only slow or stop
+   ▼ cmd_vel
+Gazebo Harmonic                     6 URDF AMRs; odometry, scans, battery (0-100, relayed as 0-1), bumper
+igor_ui_relay -> /igor/ui/**        read-only mirrors for the browser, the bridge and the recorder
+rosbag2 (MCAP)                      /igor/ui/frame, /igor/ui/events, verdicts, violations -> replay JSON + Foxglove
+```
+
+- **Gate.** `igor_gate/gate.py::decide` runs the checks in the order above and the first failure is the verdict (`gate.signature`, `gate.schema`, `gate.world`, `gate.busy`, `gate.replay`, `gate.stale`, `gate.teleop`, S1/S2/S4/S6, `gate.proof`). A crash inside a check is a `gate.schema` rejection, and a rejection never advances the replay memory. A signed plan that fails the Python rules or Z3 means Leash and the gate disagree, so it is logged as a `Finding:`.
+- **Differential tests.** `npm run ros:fixtures` writes 246 plans (125 fulfilment, 121 classic) with Leash's per-rule verdicts from the TypeScript domain. The Python checks give the same verdict, first violating tick and robots on every plan.
+- **Z3.** `proof.py` uses exact rationals, one query per segment with a disjunction over candidate rectangles, and a 200 ms timeout per segment; a timeout is a rejection. It agrees with a closed-form oracle (which imports nothing from the gate) on 665 segments.
+- **Executor.** Follows the gated plan tick by tick, never commands a speed whose protective field would reach past the far edge of its target cell, and settles within 0.05 m of each final cell.
+- **Monitor.** Has its own world reader (it never imports the gate). Takes the corridor from the gated plan, latches stops, and releases e-stop and bumper latches only on a signed reset with a reason. Executor and monitor ignore a latched plan whose start cells do not match the robots, so an old plan cannot run twice after a restart.
+- **Bridge.** `deploy/leash-bridge` is the only holder of `LEASH_GATE_KEY` (never logged; the demo greps every log for it). HTTP on `127.0.0.1` only: `/plan`, `/estop`, `/reset`, `/state`, `/health`. It refuses to verify on battery data older than 2 s, a world-hash mismatch, a robot between cells, or a safety node that is not active.
+- **Allowlist.** rosbridge 2.7.1 has separate publish and subscribe globs. A refused operation is dropped on the server with a log line and no client message. rosapi's `params_glob: "[]"` refuses the parameter services.
+- **MCAP.** `record:=true` records uncompressed MCAP. `scripts/mcap-to-replay.mjs` decodes `std_msgs/String` CDR, validates frames with the browser's own zod schemas and writes `apps/igor/public/replay/fulfilment-night-pick.replay.json` (1654 frames, 24 events, 331.5 s). The site serves the MCAP with a CORS rule for Foxglove only; the CSP is unchanged.
+- **Leash-off demo.** `leash_off_demo.launch.py` (no gate, no monitor) exists for the video cold open only. It refuses to start without an explicit environment variable, and a test fails if anything else references it.
+- Not built: lifecycle versions of the gate, executor and monitor (igor-amr 11), the `SubmitPlan` service, the camera-to-human-zone stretch and rule S9.
 
 ## 5. LLM budget and fallback
 
@@ -202,7 +256,7 @@ Every rule change needs its property test change in the same commit. `npm run ty
 
 ## 7. Deploy plan
 
-- One static site built by `scripts/build-site.mjs`: `/` landing (the Frankenstein story and one demo card) and `/igor/`. Hosted on Cloudflare Pages (free, no login for visitors). GitHub Pages mirror of the same build (scripted mode only) as a fallback URL in the README.
+- One static site built by `scripts/build-site.mjs`: `/` landing (the Frankenstein story, the organ diagram as inline SVG, buttons for the demo, the Gazebo recording and Foxglove) and `/igor/`. Hosted on Cloudflare Pages (free, no login for visitors). GitHub Pages mirror of the same build (scripted mode only) as a fallback URL in the README.
 - Proxy: `deploy/proxy` Worker `leash-proxy` + one Durable Object (`BudgetDO`) on the free plan; CORS limited to the site origins. Env: `LLM_API_KEY` (secret), `LLM_MODEL`, `DAILY_CAP_USD`, `TOTAL_CAP_USD`, `LIVE_ENABLED`. Documented in `.env.example`; no secrets in the repo.
 - Provider-side monthly spend limit also set at the provider dashboard as a second cap.
 - Smoke check `npm run smoke:deploy`: fetch site, fetch `/health`, run one approved and one rejected scripted plan headlessly through the built domain. Run before submission and weekly until Jan 29.
@@ -211,7 +265,7 @@ Every rule change needs its property test change in the same commit. `npm run ty
 
 ## 8. Kiro usage map (for the Technological Implementation score)
 
-Steering (`.kiro/steering`), nine specs (`.kiro/specs`, each with EARS requirements), agent hooks (`.kiro/hooks`), and the project's own MCP server (`leash/mcp`) used from Kiro to inspect and verify plans while building. `LOG.md` records spec-vs-vibe moments, hook catches and MCP debugging with dates. Specs were written first; code comes from specs. Two custom agents (`.kiro/agents/`): `rule-auditor` (read-only plus the MCP servers; wrote `docs/rule-audit.md`) and `leash-builder` (the build rules every brief repeated). Kiro red-teamed the rules through the apps' own MCP servers (`docs/kiro-mcp-session.md`).
+Steering (7 files in `.kiro/steering`), ten active specs (`.kiro/specs`, each with EARS requirements), six agent hooks (`.kiro/hooks`, including `ros:export --check` and the ROS Python checks), and the project's own MCP server (`leash/mcp`) used from Kiro to inspect and verify plans while building. `LOG.md` records spec-vs-vibe moments, hook catches and MCP debugging with dates. Specs were written first; code comes from specs. Three custom agents (`.kiro/agents/`): `rule-auditor` (read-only plus the MCP servers; wrote `docs/rule-audit.md`), `leash-builder` (the build rules every brief repeated) and `ros-red-team` (ROS MCP and Leash MCP only, writes only its report). Kiro red-teamed the rules through the apps' own MCP servers (`docs/kiro-mcp-session.md`).
 
 ## 9. Risks
 
@@ -224,7 +278,7 @@ Steering (`.kiro/steering`), nine specs (`.kiro/specs`, each with EARS requireme
 | 3D perf on judges' laptops | poor first impression | instanced meshes, light cap, 2D-top-down toggle |
 | A* plus reservation table bugs (swaps, deadlocks) | S2/S3 false approves | verifier is independent of the planner; S2/S3 property tests with naive oracle |
 | Rules weakened to pass tests | unsafe approvals | steering rule + hook + oracle independent of the rule |
-| Scope creep (voice, ROS, extra apps) | slip | ROS cut; voice is stretch in IGOR only |
+| Scope creep (voice, ROS, extra apps) | slip | stretch items ordered in `igor-amr` §14; VDA 5050, SLAM, docking, EKF and extra maps cut |
 | Four technologies judged as glued, not stitched | score hit | one shared world file feeds the browser scene, the rules and the Gazebo world; ROS side re-checks the rules independently |
 | Hackathon rules: new code only after Oct 30 | disqualification | all code new; no AisleZero code; git history from Nov 13 |
 | Stale IDEA.md / ABOUT.md still describe Frankenstein/ROS | confusing judges | rewrite ABOUT.md on D9; IDEA.md marked superseded |

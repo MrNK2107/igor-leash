@@ -8,6 +8,8 @@ const {
   parseMutationTotals,
   parseRedTeamTotals,
   escapeHtml,
+  foxgloveHref,
+  ORGANS,
   proxyOrigin,
   repoUrlFromRemote,
   renderHeaders,
@@ -15,6 +17,8 @@ const {
   renderNotFound,
 } = parts as {
   escapeHtml: (s: string) => string;
+  foxgloveHref: (siteUrl?: string) => { href: string; direct: boolean };
+  ORGANS: { organ: string; tech: string; seen: string }[];
   buildEvidence: (o: {
     mutationMd: string;
     redTeamMd: string;
@@ -35,6 +39,7 @@ const {
   renderLanding: (o: {
     igor: { img: string; rules: number };
     repoUrl?: string;
+    siteUrl?: string;
     evidence?: { value: string; label: string; path: string }[];
   }) => string;
   renderNotFound: () => string;
@@ -53,13 +58,62 @@ describe('landing page', () => {
       if (/^https?:/.test(u)) expect(u).toBe('https://github.com/OWNER/REPO');
     }
     expect(landing).toContain('href="igor/"');
-    expect(landing).not.toMatch(/cloud/i);
+    expect(landing).not.toMatch(/cloud.?crypt/i);
   });
 
-  it('shows the rule count and one app card', () => {
-    expect(landing).toContain('S1&ndash;S8');
-    expect(landing).not.toContain('C1&ndash;C6');
-    expect(landing.match(/class="card"/g)).toHaveLength(1);
+  it('tells the Frankenstein story with the three entry buttons', () => {
+    expect(landing).toContain('Kiroween 2026 &#183; Frankenstein');
+    expect(landing).toContain("It's alive");
+    expect(landing).not.toMatch(/C1-C6|C1&ndash;C6/);
+    const buttons = [
+      ...landing.matchAll(/<a class="btn[^"]*" href="([^"]*)"[^>]*>([^<]*)<\/a>/g),
+    ].map((m) => [m[2], m[1]]);
+    expect(buttons).toEqual([
+      ['Run the demo', 'igor/'],
+      ['Watch the Gazebo recording', 'igor/?mode=recording'],
+      ['Open in Foxglove', 'igor/?mode=recording'],
+    ]);
+  });
+
+  it('draws the organ diagram inline and lists all ten organs', () => {
+    expect(landing).toMatch(/<svg class="dg"[^>]*role="img"/);
+    expect(landing).not.toMatch(/<img[^>]+\.svg/);
+    expect(ORGANS.map((o) => o.organ)).toEqual([
+      'Voice',
+      'Brain',
+      'Conscience',
+      'Spine',
+      'Body',
+      'Senses',
+      'Reflexes',
+      'Memory',
+      'Nerves',
+      'Outside agents',
+    ]);
+    for (const o of ORGANS) {
+      expect(landing).toContain(`<span class="o">${o.organ}</span>`);
+      expect(landing).toContain(o.organ.toUpperCase());
+    }
+    // the camera and rule S9 are stretch items: the pitch does not claim them yet
+    expect(landing).not.toMatch(/\bS9\b|camera/i);
+  });
+
+  it('links Foxglove straight to the recording when the public site URL is known', () => {
+    expect(foxgloveHref(undefined)).toEqual({ href: 'igor/?mode=recording', direct: false });
+    expect(foxgloveHref('http://insecure.example')).toEqual({
+      href: 'igor/?mode=recording',
+      direct: false,
+    });
+    expect(foxgloveHref('https://leash.example.dev/').href).toBe(
+      'https://app.foxglove.dev/?ds=remote-file&ds.url=https%3A%2F%2Fleash.example.dev%2Figor%2Freplay%2Ffulfilment-night-pick.mcap',
+    );
+    const html = renderLanding({
+      igor: { img: 'a', rules: 8 },
+      siteUrl: 'https://leash.example.dev',
+    });
+    expect(html).toContain(
+      'href="https://app.foxglove.dev/?ds=remote-file&amp;ds.url=https%3A%2F%2Fleash.example.dev%2Figor%2Freplay%2Ffulfilment-night-pick.mcap" rel="noopener" target="_blank">Open in Foxglove',
+    );
   });
 
   it('uses the given repo link and escapes it', () => {
@@ -146,8 +200,9 @@ describe('repoUrlFromRemote', () => {
 describe('landing meta and sample verdict', () => {
   it('has Open Graph and Twitter tags and the sample verdict', () => {
     expect(landing).toContain('<meta property="og:image" content="assets/og.png">');
+    // the fulfilment golden (scripts.test.ts) and the recorded ROS run say exactly this
     expect(landing).toContain(
-      'Robot 2 would enter the loading dock, which is a no-go zone. This happens at tick 4.',
+      'Robot 1 would enter the dock edge at dock door 3, which is a no-go zone. This happens at tick 26.',
     );
   });
 });
@@ -208,8 +263,8 @@ describe('evidence strip', () => {
       evidence,
     });
     expect(linked).toContain('href="https://github.com/o/r/blob/main/docs/mutation-report.md"');
-    expect(linked.indexOf('Evidence')).toBeLessThan(linked.indexOf('How it works'));
-    expect(linked.indexOf('id="demos"')).toBeLessThan(linked.indexOf('Evidence'));
+    expect(linked.indexOf('Evidence')).toBeLessThan(linked.indexOf('How a command travels'));
+    expect(linked.indexOf('id="creature"')).toBeLessThan(linked.indexOf('Evidence'));
     const plain = renderLanding({
       igor: { img: 'a.webp', rules: 8 },
       evidence,

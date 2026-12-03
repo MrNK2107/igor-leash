@@ -14,7 +14,7 @@ import { createTsLoader, repoRoot } from './lib/load-ts.mjs';
 const TIMEOUT_MS = 15_000;
 
 const PAGES = [
-  { path: '/', title: 'Leash: verify LLM plans before anything runs' },
+  { path: '/', title: "Leash × IGOR: it's alive, and it's on a leash" },
   { path: '/igor/', title: 'IGOR - Leash warehouse robots' },
 ];
 

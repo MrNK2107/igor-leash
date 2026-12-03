@@ -59,5 +59,5 @@ Starts after igor-world tasks 3-8 (World, hash, projection, `fulfilment`, script
 - [ ] 18. **[C1]** Gazebo film preset: `igor_bringup/config/gui.config` with camera pose and minimal panels; `film:=true` launch argument.
   Done when: `ros:demo` opens Gazebo at the preset view without manual camera moves (checked by a screenshot).
 
-- [ ] 19. **[M]** Docs: README "ROS 2 mode" section (architecture diagram, `npm run ros:*` commands, what the gate and monitor guarantee), `ros/README.md`, DESIGN.md ROS section, ABOUT.md Frankenstein "how the parts are stitched", `LOG.md` entries (challenges, `Finding:` lines from the gate if any), test counts updated.
+- [x] 19. **[M]** Docs: README "ROS 2 mode" section (architecture diagram, `npm run ros:*` commands, what the gate and monitor guarantee), `ros/README.md`, DESIGN.md ROS section, ABOUT.md Frankenstein "how the parts are stitched", `LOG.md` entries (challenges, `Finding:` lines from the gate if any), test counts updated.
   Done when: `npm test -- --reporter=json --outputFile=tmp-vitest.json && npm run docs:numbers:check -- tmp-vitest.json` passes (temp file deleted) and every relative link in README.md, ABOUT.md and ros/README.md resolves (`Test-Path` loop, logged).
