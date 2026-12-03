@@ -5,7 +5,19 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const TARGETS = ['setup', 'deps', 'urdf', 'build', 'test', 'test-py', 'lint', 'sim', 'smoke', 'demo', 'clean'];
+const TARGETS = [
+  'setup',
+  'deps',
+  'urdf',
+  'build',
+  'test',
+  'test-py',
+  'lint',
+  'sim',
+  'smoke',
+  'demo',
+  'clean',
+];
 const VARIABLE = /^((MAP|SCENARIO)=[a-z0-9-]+|CHECK=1)$/;
 const distro = process.env.WSL_DISTRO ?? 'Ubuntu-24.04';
 
@@ -19,7 +31,8 @@ if (target === undefined || !TARGETS.includes(target)) {
   fail(`usage: node scripts/ros.mjs <${TARGETS.join('|')}> [MAP=<id>] [SCENARIO=<id>] [CHECK=1]`);
 }
 for (const v of vars) {
-  if (!VARIABLE.test(v)) fail(`unsupported argument "${v}" (allowed: MAP=<id>, SCENARIO=<id>, CHECK=1)`);
+  if (!VARIABLE.test(v))
+    fail(`unsupported argument "${v}" (allowed: MAP=<id>, SCENARIO=<id>, CHECK=1)`);
 }
 
 function run(command, args, options = {}) {

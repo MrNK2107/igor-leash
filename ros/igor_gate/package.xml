@@ -3,13 +3,17 @@
 <package format="3">
   <name>igor_gate</name>
   <version>0.1.0</version>
-  <description>Leash gate: verifies the signature, world hash and freshness of approved plans and re-checks S1, S2, S4 and S6 in Python.</description>
+  <description>Leash gate: verifies the signature, world hash and freshness of approved plans and re-checks S1, S2, S4 and S6 in Python, then proves every straight segment clear of no-go and human zones with Z3.</description>
   <maintainer email="igor@example.invalid">IGOR</maintainer>
   <license>MIT</license>
 
   <exec_depend>rclpy</exec_depend>
   <exec_depend>std_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>igor_gazebo</exec_depend>
   <exec_depend>igor_interfaces</exec_depend>
+  <!-- z3-solver==4.15.4.0 is pip-installed by make ros-deps (not an apt package) -->
 
   <test_depend>python3-pytest</test_depend>
 

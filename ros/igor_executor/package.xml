@@ -11,7 +11,10 @@
   <exec_depend>std_msgs</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>igor_gazebo</exec_depend>
   <exec_depend>igor_interfaces</exec_depend>
+  <exec_depend>igor_gate</exec_depend>
 
   <test_depend>python3-pytest</test_depend>
 

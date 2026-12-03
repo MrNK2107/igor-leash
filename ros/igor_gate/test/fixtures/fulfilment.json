@@ -1,0 +1,1884 @@
+{
+  "generatedBy": "npm run ros:fixtures (scripts/ros-fixtures.mjs). Do not edit.",
+  "map": "fulfilment",
+  "scenario": "night-pick",
+  "worldHash": "fc9ef371e303d818",
+  "world": { "source": "ros/igor_gazebo/worlds/fulfilment.world.json" },
+  "counts": {
+    "S1": { "violating": 30, "clean": 95 },
+    "S2": { "violating": 39, "clean": 86 },
+    "S4": { "violating": 76, "clean": 49 },
+    "S6": { "violating": 62, "clean": 63 }
+  },
+  "plans": [
+    {
+      "id": "fulfilment-001",
+      "canonical": "{\"issuedAtMs\":1000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",65,3],[\"robot-5\",64,4],[\"robot-6\",65,2]],\"scenario\":\"night-pick\",\"seq\":1,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",51,14,49,15],[\"robot-2\",54,14,55,12],[\"robot-3\",54,8,54,8],[\"robot-5\",63,4,64,5],[\"robot-6\",64,0,64,0]],[[\"robot-1\",49,15,49,15],[\"robot-2\",55,13,55,12],[\"robot-5\",64,5,64,5]],[[\"robot-2\",55,12,55,12],[\"robot-4\",63,3,63,3]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [0, "robot-6"],
+          [1, "robot-5"]
+        ],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-002",
+      "canonical": "{\"issuedAtMs\":2000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",34,2],[\"robot-2\",30,2],[\"robot-3\",29,9],[\"robot-4\",24,33],[\"robot-5\",62,3],[\"robot-6\",35,4]],\"scenario\":\"night-pick\",\"seq\":2,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-3\",30,9,31,8],[\"robot-4\",21,34,23,31],[\"robot-6\",35,4,35,6]],[[\"robot-4\",21,33,23,31],[\"robot-5\",63,1,61,1],[\"robot-6\",36,4,35,6]],[[\"robot-1\",32,2,36,2],[\"robot-2\",30,3,30,3],[\"robot-3\",31,8,31,8],[\"robot-4\",22,32,23,31],[\"robot-6\",35,5,35,6]],[[\"robot-1\",36,2,36,2],[\"robot-3\",31,8,31,8],[\"robot-4\",23,31,23,31],[\"robot-5\",61,1,61,1],[\"robot-6\",35,6,35,6]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-003",
+      "canonical": "{\"issuedAtMs\":3000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",42,47],[\"robot-2\",43,48],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",44,47]],\"scenario\":\"night-pick\",\"seq\":3,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",42,47,43,47],[\"robot-2\",43,47,45,47],[\"robot-5\",64,3,64,3]],[[\"robot-1\",42,47,43,47],[\"robot-2\",45,47,45,47],[\"robot-4\",52,3,50,3],[\"robot-5\",64,2,64,3],[\"robot-6\",45,47,45,47]],[[\"robot-2\",45,47,45,47],[\"robot-5\",64,2,64,3]],[[\"robot-1\",43,47,43,47],[\"robot-2\",45,47,45,47],[\"robot-3\",52,7,52,7],[\"robot-4\",50,3,50,3],[\"robot-5\",64,3,64,3],[\"robot-6\",45,47,45,47]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [[1, "robot-2,robot-6"]],
+        "S4": [],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-6"],
+          [1, "robot-2"],
+          [3, "robot-3"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-004",
+      "canonical": "{\"issuedAtMs\":4000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",63,4],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",65,8],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":4,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",52,13,48,13],[\"robot-2\",63,4,59,5],[\"robot-4\",53,0,54,4],[\"robot-5\",64,8,64,4]],[[\"robot-2\",63,5,59,5],[\"robot-3\",52,9,53,8],[\"robot-4\",53,1,54,4],[\"robot-5\",64,4,64,4],[\"robot-6\",10,33,10,33]],[[\"robot-1\",48,13,48,13],[\"robot-2\",59,5,59,5],[\"robot-3\",53,8,53,8],[\"robot-4\",54,4,54,4],[\"robot-6\",10,33,10,33]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [0, "robot-4"],
+          [1, "robot-2"],
+          [1, "robot-5"],
+          [2, "robot-1"]
+        ],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-005",
+      "canonical": "{\"issuedAtMs\":5000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",24,6],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",26,9]],\"scenario\":\"night-pick\",\"seq\":5,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",25,6,23,6],[\"robot-3\",50,7,48,8],[\"robot-4\",54,3,52,7],[\"robot-5\",61,3,55,6],[\"robot-6\",27,9,24,10]],[[\"robot-1\",27,6,23,6],[\"robot-2\",56,14,58,14],[\"robot-3\",51,8,48,8],[\"robot-4\",54,4,52,7],[\"robot-5\",61,4,55,6],[\"robot-6\",26,9,24,10]],[[\"robot-1\",25,6,23,6],[\"robot-2\",56,14,58,14],[\"robot-3\",50,8,48,8],[\"robot-4\",52,5,52,7],[\"robot-5\",59,6,55,6],[\"robot-6\",24,10,24,10]],[[\"robot-1\",23,5,23,6],[\"robot-2\",56,14,58,14],[\"robot-3\",48,8,48,8],[\"robot-5\",58,6,55,6],[\"robot-6\",24,10,24,10]],[[\"robot-1\",23,6,23,6],[\"robot-2\",58,14,58,14],[\"robot-3\",48,8,48,8],[\"robot-4\",52,7,52,7],[\"robot-5\",55,6,55,6]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [0, "robot-6"],
+          [1, "robot-1"],
+          [2, "robot-4"],
+          [2, "robot-5"]
+        ],
+        "S6": [[4, "robot-4"]]
+      }
+    },
+    {
+      "id": "fulfilment-006",
+      "canonical": "{\"issuedAtMs\":6000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",59,11],[\"robot-3\",61,11],[\"robot-4\",61,12],[\"robot-5\",62,3],[\"robot-6\",65,14]],\"scenario\":\"night-pick\",\"seq\":6,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",51,14,52,14],[\"robot-3\",62,12,61,13],[\"robot-4\",62,11,63,10],[\"robot-5\",62,6,63,7],[\"robot-6\",63,14,63,14]],[[\"robot-1\",52,14,52,14],[\"robot-2\",61,11,61,11],[\"robot-3\",61,13,61,13],[\"robot-4\",63,10,63,10],[\"robot-5\",63,7,63,7]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [0, "robot-3"],
+          [0, "robot-4"],
+          [0, "robot-5"]
+        ],
+        "S6": [
+          [0, "robot-3"],
+          [0, "robot-4"],
+          [1, "robot-5"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-007",
+      "canonical": "{\"issuedAtMs\":7000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",55,9],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",62,14],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":7,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",49,14,47,14],[\"robot-3\",54,10,55,10],[\"robot-5\",63,4,63,4],[\"robot-6\",12,34,13,33]],[[\"robot-1\",56,9,56,9],[\"robot-2\",49,13,47,14],[\"robot-6\",13,34,13,33]],[[\"robot-1\",56,9,56,9],[\"robot-3\",53,9,55,10],[\"robot-4\",61,13,60,10],[\"robot-6\",13,33,13,33]],[[\"robot-1\",56,9,56,9],[\"robot-3\",55,10,55,10],[\"robot-4\",61,9,60,10],[\"robot-5\",63,4,63,4]],[[\"robot-2\",47,14,47,14],[\"robot-4\",60,10,60,10],[\"robot-6\",13,33,13,33]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [0, "robot-3"],
+          [3, "robot-4"]
+        ],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-008",
+      "canonical": "{\"issuedAtMs\":8000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",2,13],[\"robot-5\",62,3],[\"robot-6\",5,21]],\"scenario\":\"night-pick\",\"seq\":8,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",50,15,50,16],[\"robot-2\",51,15,51,15],[\"robot-5\",62,3,62,3],[\"robot-6\",4,21,4,20]],[[\"robot-1\",50,16,50,16],[\"robot-4\",2,13,2,13],[\"robot-6\",4,20,4,20]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [], "S6": [[0, "robot-4"]] }
+    },
+    {
+      "id": "fulfilment-009",
+      "canonical": "{\"issuedAtMs\":9000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",61,15],[\"robot-3\",59,14],[\"robot-4\",62,12],[\"robot-5\",61,14],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":9,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",60,16,60,15],[\"robot-3\",58,16,60,15],[\"robot-4\",63,12,64,12],[\"robot-5\",65,14,64,13],[\"robot-6\",10,34,14,34]],[[\"robot-1\",47,14,47,14],[\"robot-2\",60,15,60,15],[\"robot-3\",59,15,60,15],[\"robot-6\",12,34,14,34]],[[\"robot-3\",60,15,60,15],[\"robot-4\",64,12,64,12],[\"robot-5\",64,13,64,13],[\"robot-6\",14,34,14,34]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [[2, "robot-2,robot-3"]], "S4": [], "S6": [[0, "robot-4"]] }
+    },
+    {
+      "id": "fulfilment-010",
+      "canonical": "{\"issuedAtMs\":10000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",41,46],[\"robot-2\",39,44],[\"robot-3\",34,46],[\"robot-4\",53,2],[\"robot-5\",34,45],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":10,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",43,48,43,48],[\"robot-3\",35,46,35,46],[\"robot-5\",34,46,34,46],[\"robot-6\",11,34,11,34]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-2"],
+          [0, "robot-5"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-011",
+      "canonical": "{\"issuedAtMs\":11000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",46,17],[\"robot-2\",52,14],[\"robot-3\",52,17],[\"robot-4\",47,18],[\"robot-5\",47,20],[\"robot-6\",52,13]],\"scenario\":\"night-pick\",\"seq\":11,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",47,17,47,17],[\"robot-2\",50,12,50,13],[\"robot-3\",52,21,52,21],[\"robot-4\",47,16,47,16],[\"robot-5\",49,20,48,19],[\"robot-6\",55,12,56,15]],[[\"robot-2\",50,13,50,13],[\"robot-5\",48,19,48,19],[\"robot-6\",56,15,56,15]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [[0, "robot-2"]],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-4"],
+          [1, "robot-4"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-012",
+      "canonical": "{\"issuedAtMs\":12000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",29,1],[\"robot-2\",52,14],[\"robot-3\",32,1],[\"robot-4\",16,34],[\"robot-5\",33,1],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":12,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-4\",13,35,13,35]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-013",
+      "canonical": "{\"issuedAtMs\":13000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",20,44],[\"robot-2\",21,40],[\"robot-3\",52,9],[\"robot-4\",15,40],[\"robot-5\",61,29],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":13,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",21,40,21,40],[\"robot-3\",51,8,51,8],[\"robot-5\",59,29,59,29],[\"robot-6\",11,35,11,35]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-2"],
+          [0, "robot-4"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-014",
+      "canonical": "{\"issuedAtMs\":14000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",46,21],[\"robot-2\",48,13],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",50,15]],\"scenario\":\"night-pick\",\"seq\":14,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",52,13,52,13],[\"robot-4\",53,3,52,3],[\"robot-6\",50,15,50,15]],[[\"robot-4\",52,3,52,3],[\"robot-5\",65,3,65,3]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [[0, "robot-2"]], "S6": [] }
+    },
+    {
+      "id": "fulfilment-015",
+      "canonical": "{\"issuedAtMs\":15000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",14,41],[\"robot-4\",18,47],[\"robot-5\",18,46],[\"robot-6\",17,41]],\"scenario\":\"night-pick\",\"seq\":15,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",50,14,49,14],[\"robot-3\",16,41,16,41],[\"robot-4\",22,47,19,48],[\"robot-5\",17,45,17,45],[\"robot-6\",17,41,17,42]],[[\"robot-2\",56,14,59,13],[\"robot-3\",16,41,16,41],[\"robot-4\",19,48,19,48],[\"robot-6\",17,42,17,42]],[[\"robot-2\",59,13,59,13],[\"robot-3\",16,42,16,41]],[[\"robot-1\",49,14,49,14],[\"robot-3\",16,41,16,41],[\"robot-6\",17,42,17,42]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [1, "robot-4"],
+          [1, "robot-6"],
+          [2, "robot-3"]
+        ],
+        "S6": [
+          [0, "robot-3"],
+          [0, "robot-4"],
+          [0, "robot-6"],
+          [1, "robot-5"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-016",
+      "canonical": "{\"issuedAtMs\":16000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",61,7],[\"robot-2\",52,14],[\"robot-3\",60,6],[\"robot-4\",55,9],[\"robot-5\",58,3],[\"robot-6\",61,3]],\"scenario\":\"night-pick\",\"seq\":16,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",60,7,56,7],[\"robot-2\",52,14,54,14],[\"robot-4\",55,9,55,7],[\"robot-5\",58,3,57,4],[\"robot-6\",59,3,60,1]],[[\"robot-2\",54,14,54,14],[\"robot-4\",56,8,55,7],[\"robot-6\",57,1,60,1]],[[\"robot-1\",56,7,56,7],[\"robot-4\",54,8,55,7]],[[\"robot-3\",60,7,60,7],[\"robot-4\",55,7,55,7],[\"robot-5\",57,4,57,4],[\"robot-6\",60,1,60,1]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [], "S6": [[2, "robot-1"]] }
+    },
+    {
+      "id": "fulfilment-017",
+      "canonical": "{\"issuedAtMs\":17000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",40,16],[\"robot-3\",52,9],[\"robot-4\",46,17],[\"robot-5\",41,11],[\"robot-6\",43,45]],\"scenario\":\"night-pick\",\"seq\":17,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",49,13,49,13],[\"robot-2\",43,16,43,16],[\"robot-3\",52,9,52,9],[\"robot-4\",45,17,45,17],[\"robot-5\",43,11,43,11]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [0, "robot-2"],
+          [0, "robot-5"]
+        ],
+        "S6": [
+          [0, "robot-4"],
+          [0, "robot-6"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-018",
+      "canonical": "{\"issuedAtMs\":18000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",37,44],[\"robot-2\",44,45],[\"robot-3\",39,45],[\"robot-4\",37,38],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":18,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",33,44,33,43],[\"robot-3\",40,46,40,46],[\"robot-4\",38,38,38,38],[\"robot-5\",65,3,64,3]],[[\"robot-1\",33,43,33,43],[\"robot-2\",44,46,44,46],[\"robot-5\",64,3,64,3],[\"robot-6\",12,34,12,34]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [[1, "robot-1"]],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-2"],
+          [0, "robot-3"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-019",
+      "canonical": "{\"issuedAtMs\":19000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",6,46],[\"robot-2\",52,14],[\"robot-3\",3,48],[\"robot-4\",2,45],[\"robot-5\",2,48],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":19,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",4,47,4,47],[\"robot-2\",50,14,50,14],[\"robot-3\",3,48,3,48],[\"robot-4\",5,45,5,45],[\"robot-5\",2,48,2,48]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [],
+        "S6": [
+          [0, "robot-3"],
+          [0, "robot-4"],
+          [0, "robot-5"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-020",
+      "canonical": "{\"issuedAtMs\":20000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",35,40],[\"robot-3\",52,9],[\"robot-4\",35,45],[\"robot-5\",38,38],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":20,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",48,15,48,15],[\"robot-2\",33,39,33,39],[\"robot-3\",53,7,53,7],[\"robot-4\",36,44,36,44],[\"robot-6\",11,35,11,35]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [], "S6": [[0, "robot-3"]] }
+    },
+    {
+      "id": "fulfilment-021",
+      "canonical": "{\"issuedAtMs\":21000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",46,1],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":21,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",50,14,49,14],[\"robot-2\",48,1,48,1]],[[\"robot-1\",49,14,49,14],[\"robot-4\",51,0,51,0],[\"robot-5\",60,3,60,3],[\"robot-6\",11,34,11,34]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [[1, "robot-4"]], "S6": [] }
+    },
+    {
+      "id": "fulfilment-022",
+      "canonical": "{\"issuedAtMs\":22000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",4,10],[\"robot-4\",1,10],[\"robot-5\",62,3],[\"robot-6\",5,4]],\"scenario\":\"night-pick\",\"seq\":22,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",49,14,48,12],[\"robot-2\",50,14,47,14],[\"robot-3\",7,10,6,11],[\"robot-4\",1,10,1,9],[\"robot-6\",3,5,10,5]],[[\"robot-1\",49,13,48,12],[\"robot-2\",52,15,47,14],[\"robot-4\",1,10,1,9],[\"robot-6\",5,4,10,5]],[[\"robot-2\",50,15,47,14],[\"robot-4\",1,9,1,9],[\"robot-5\",61,3,59,1],[\"robot-6\",5,5,10,5]],[[\"robot-1\",48,12,48,12],[\"robot-2\",47,14,47,14],[\"robot-3\",8,9,6,11],[\"robot-5\",59,1,59,1],[\"robot-6\",7,5,10,5]],[[\"robot-3\",6,11,6,11],[\"robot-6\",10,5,10,5]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [0, "robot-3"],
+          [0, "robot-6"]
+        ],
+        "S6": [[0, "robot-4"]]
+      }
+    },
+    {
+      "id": "fulfilment-023",
+      "canonical": "{\"issuedAtMs\":23000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",40,45],[\"robot-2\",43,45],[\"robot-3\",39,46],[\"robot-4\",44,48],[\"robot-5\",43,47],[\"robot-6\",42,45]],\"scenario\":\"night-pick\",\"seq\":23,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",39,42,42,45],[\"robot-2\",43,46,44,46],[\"robot-3\",37,45,37,45],[\"robot-4\",44,49,44,52],[\"robot-6\",42,46,40,45]],[[\"robot-1\",40,42,42,45],[\"robot-2\",45,45,44,46],[\"robot-5\",41,47,41,48],[\"robot-6\",40,45,40,45]],[[\"robot-1\",40,43,42,45],[\"robot-3\",37,45,37,45],[\"robot-4\",44,53,44,52],[\"robot-5\",41,48,41,48]],[[\"robot-1\",41,44,42,45],[\"robot-2\",45,46,44,46]],[[\"robot-1\",42,45,42,45],[\"robot-2\",44,46,44,46],[\"robot-4\",44,52,44,52]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [0, "robot-1"],
+          [0, "robot-4"],
+          [2, "robot-4"],
+          [2, "robot-5"]
+        ],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-2"],
+          [0, "robot-3"],
+          [0, "robot-4"],
+          [0, "robot-5"],
+          [0, "robot-6"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-024",
+      "canonical": "{\"issuedAtMs\":24000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",13,47],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":24,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",14,46,14,46],[\"robot-3\",52,11,51,11],[\"robot-4\",53,2,52,2],[\"robot-6\",11,34,11,35]],[[\"robot-1\",14,46,14,46],[\"robot-2\",51,17,51,17],[\"robot-3\",51,11,51,11],[\"robot-4\",52,2,52,2],[\"robot-6\",11,35,11,35]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [[0, "robot-3"]], "S6": [[0, "robot-1"]] }
+    },
+    {
+      "id": "fulfilment-025",
+      "canonical": "{\"issuedAtMs\":25000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",2,5],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":25,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",49,14,50,15],[\"robot-4\",2,5,2,4],[\"robot-5\",60,3,60,3],[\"robot-6\",11,35,10,35]],[[\"robot-2\",51,15,50,15],[\"robot-3\",53,9,53,9],[\"robot-6\",10,35,10,35]],[[\"robot-2\",50,15,50,15],[\"robot-4\",2,4,2,4]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [], "S6": [[0, "robot-4"]] }
+    },
+    {
+      "id": "fulfilment-026",
+      "canonical": "{\"issuedAtMs\":26000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",5,23],[\"robot-2\",2,21],[\"robot-3\",5,18],[\"robot-4\",6,22],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":26,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",2,21,3,21],[\"robot-4\",6,21,6,21],[\"robot-5\",60,4,60,4]],[[\"robot-1\",5,23,6,26],[\"robot-4\",6,21,6,21]],[[\"robot-1\",5,27,6,26],[\"robot-2\",2,21,3,21],[\"robot-4\",6,21,6,21]],[[\"robot-1\",7,27,6,26],[\"robot-2\",3,21,3,21],[\"robot-4\",6,21,6,21],[\"robot-5\",61,4,60,4],[\"robot-6\",9,33,8,34]],[[\"robot-1\",6,26,6,26],[\"robot-3\",5,19,5,19],[\"robot-5\",60,4,60,4],[\"robot-6\",8,34,8,34]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [3, "robot-1"],
+          [3, "robot-2"]
+        ],
+        "S6": [[0, "robot-2"]]
+      }
+    },
+    {
+      "id": "fulfilment-027",
+      "canonical": "{\"issuedAtMs\":27000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",10,45],[\"robot-4\",7,46],[\"robot-5\",62,3],[\"robot-6\",14,44]],\"scenario\":\"night-pick\",\"seq\":27,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-4\",8,43,8,43],[\"robot-5\",61,4,61,4]],[[\"robot-1\",50,15,50,15],[\"robot-3\",11,43,11,43],[\"robot-6\",14,44,14,44]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [0, "robot-4"],
+          [1, "robot-3"]
+        ],
+        "S6": [
+          [0, "robot-3"],
+          [0, "robot-4"],
+          [0, "robot-6"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-028",
+      "canonical": "{\"issuedAtMs\":28000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",5,25],[\"robot-2\",52,14],[\"robot-3\",1,30],[\"robot-4\",6,32],[\"robot-5\",6,27],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":28,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",6,24,7,26],[\"robot-4\",6,31,5,31],[\"robot-5\",5,27,3,26],[\"robot-6\",9,34,7,34]],[[\"robot-4\",5,30,5,31],[\"robot-6\",9,34,7,34]],[[\"robot-1\",6,26,7,26],[\"robot-2\",50,14,49,15],[\"robot-3\",2,29,2,28],[\"robot-4\",4,29,5,31],[\"robot-5\",3,28,3,26]],[[\"robot-1\",7,26,7,26],[\"robot-2\",50,14,49,15],[\"robot-4\",4,30,5,31],[\"robot-5\",1,28,3,26],[\"robot-6\",8,34,7,34]],[[\"robot-2\",49,15,49,15],[\"robot-3\",2,28,2,28],[\"robot-4\",5,31,5,31],[\"robot-5\",3,26,3,26],[\"robot-6\",7,34,7,34]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [2, "robot-5"],
+          [3, "robot-1"]
+        ],
+        "S6": [
+          [0, "robot-3"],
+          [3, "robot-5"],
+          [4, "robot-5"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-029",
+      "canonical": "{\"issuedAtMs\":29000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",31,22],[\"robot-2\",31,20],[\"robot-3\",30,23],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":29,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",31,20,31,20],[\"robot-4\",52,2,52,2],[\"robot-5\",62,3,60,4],[\"robot-6\",11,33,11,32]],[[\"robot-1\",31,22,28,21],[\"robot-3\",30,23,30,23],[\"robot-5\",61,3,60,4],[\"robot-6\",11,32,11,32]],[[\"robot-1\",28,21,28,21],[\"robot-2\",31,20,31,20],[\"robot-5\",60,4,60,4],[\"robot-6\",11,32,11,32]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [[2, "robot-1"]], "S6": [] }
+    },
+    {
+      "id": "fulfilment-030",
+      "canonical": "{\"issuedAtMs\":30000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",39,44],[\"robot-2\",52,14],[\"robot-3\",35,39],[\"robot-4\",33,40],[\"robot-5\",62,3],[\"robot-6\",40,44]],\"scenario\":\"night-pick\",\"seq\":30,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",51,15,51,15],[\"robot-3\",32,40,32,40],[\"robot-6\",39,45,39,45]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-3"],
+          [0, "robot-4"],
+          [0, "robot-6"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-031",
+      "canonical": "{\"issuedAtMs\":31000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",48,9],[\"robot-2\",40,7],[\"robot-3\",45,6],[\"robot-4\",41,8],[\"robot-5\",62,3],[\"robot-6\",40,8]],\"scenario\":\"night-pick\",\"seq\":31,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",48,8,48,8],[\"robot-3\",45,6,45,6],[\"robot-4\",42,8,42,8],[\"robot-6\",38,8,38,8]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [0, "robot-4"],
+          [0, "robot-6"]
+        ],
+        "S6": [[0, "robot-3"]]
+      }
+    },
+    {
+      "id": "fulfilment-032",
+      "canonical": "{\"issuedAtMs\":32000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",21,46],[\"robot-2\",19,45],[\"robot-3\",15,38],[\"robot-4\",18,44],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":32,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",19,43,16,42],[\"robot-4\",18,44,16,45],[\"robot-5\",60,4,59,6],[\"robot-6\",9,34,11,35]],[[\"robot-2\",19,42,16,42],[\"robot-5\",59,5,59,6]],[[\"robot-1\",17,46,17,46],[\"robot-4\",18,47,16,45],[\"robot-5\",59,6,59,6],[\"robot-6\",11,35,11,35]],[[\"robot-2\",16,42,16,42],[\"robot-4\",16,45,16,45]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [0, "robot-2"],
+          [1, "robot-5"]
+        ],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-2"],
+          [0, "robot-4"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-033",
+      "canonical": "{\"issuedAtMs\":33000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",25,41],[\"robot-3\",27,40],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",31,41]],\"scenario\":\"night-pick\",\"seq\":33,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",25,41,27,43],[\"robot-5\",61,4,62,6]],[[\"robot-2\",26,42,27,43],[\"robot-3\",25,39,26,38],[\"robot-6\",30,41,30,38]],[[\"robot-1\",49,15,49,15],[\"robot-2\",27,43,27,43],[\"robot-3\",26,37,26,38],[\"robot-4\",52,2,52,0]],[[\"robot-3\",26,38,26,38],[\"robot-4\",52,0,52,0],[\"robot-5\",62,4,62,6],[\"robot-6\",30,38,30,38]],[[\"robot-2\",27,43,27,43],[\"robot-5\",62,6,62,6]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [1, "robot-2"],
+          [3, "robot-4"],
+          [4, "robot-5"]
+        ],
+        "S6": [
+          [0, "robot-2"],
+          [0, "robot-3"],
+          [0, "robot-6"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-034",
+      "canonical": "{\"issuedAtMs\":34000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",34,47],[\"robot-3\",33,46],[\"robot-4\",53,2],[\"robot-5\",35,46],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":34,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",52,14,52,14],[\"robot-2\",33,47,33,47],[\"robot-5\",36,43,36,43]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [[0, "robot-5"]],
+        "S6": [
+          [0, "robot-2"],
+          [0, "robot-3"],
+          [0, "robot-5"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-035",
+      "canonical": "{\"issuedAtMs\":35000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",35,17],[\"robot-2\",36,18],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",35,25]],\"scenario\":\"night-pick\",\"seq\":35,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",36,17,36,17],[\"robot-2\",36,18,36,18],[\"robot-4\",52,3,52,3],[\"robot-5\",60,5,60,5],[\"robot-6\",35,24,35,24]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [[0, "robot-5"]], "S6": [] }
+    },
+    {
+      "id": "fulfilment-036",
+      "canonical": "{\"issuedAtMs\":36000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",2,47],[\"robot-3\",1,46],[\"robot-4\",1,47],[\"robot-5\",62,3],[\"robot-6\",3,47]],\"scenario\":\"night-pick\",\"seq\":36,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",47,14,46,17],[\"robot-2\",1,46,1,45],[\"robot-3\",2,46,2,46]],[[\"robot-1\",46,17,46,17],[\"robot-2\",1,45,1,45],[\"robot-3\",2,46,2,46],[\"robot-5\",63,2,63,2],[\"robot-6\",3,46,4,46]],[[\"robot-4\",2,46,2,46],[\"robot-6\",4,46,4,46]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [[2, "robot-3,robot-4"]],
+        "S4": [],
+        "S6": [
+          [0, "robot-2"],
+          [0, "robot-4"],
+          [0, "robot-6"],
+          [1, "robot-1"],
+          [1, "robot-3"],
+          [2, "robot-1"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-037",
+      "canonical": "{\"issuedAtMs\":37000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",39,21],[\"robot-4\",47,22],[\"robot-5\",44,20],[\"robot-6\",39,23]],\"scenario\":\"night-pick\",\"seq\":37,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",52,17,52,17],[\"robot-3\",41,22,41,22],[\"robot-4\",46,22,45,22],[\"robot-5\",43,21,47,22]],[[\"robot-4\",45,22,45,22],[\"robot-5\",43,22,47,22]],[[\"robot-1\",48,12,48,12],[\"robot-5\",47,22,47,22],[\"robot-6\",39,22,39,22]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [],
+        "S6": [
+          [1, "robot-4"],
+          [2, "robot-4"],
+          [2, "robot-5"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-038",
+      "canonical": "{\"issuedAtMs\":38000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",24,45],[\"robot-3\",27,40],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",3,37]],\"scenario\":\"night-pick\",\"seq\":38,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",49,14,49,14],[\"robot-3\",24,40,24,40],[\"robot-4\",53,5,53,5],[\"robot-6\",3,38,3,38]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [[0, "robot-4"]],
+        "S6": [
+          [0, "robot-2"],
+          [0, "robot-3"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-039",
+      "canonical": "{\"issuedAtMs\":39000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",3,32],[\"robot-4\",2,29],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":39,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",49,14,49,14],[\"robot-2\",52,12,52,12],[\"robot-3\",3,31,3,31],[\"robot-4\",6,29,6,29],[\"robot-5\",64,3,64,3],[\"robot-6\",12,34,12,34]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [[0, "robot-4"]], "S6": [[0, "robot-2"]] }
+    },
+    {
+      "id": "fulfilment-040",
+      "canonical": "{\"issuedAtMs\":40000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",1,4],[\"robot-3\",5,4],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":40,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",50,16,47,15],[\"robot-2\",1,4,1,3],[\"robot-3\",2,5,1,4],[\"robot-6\",10,34,10,33]],[[\"robot-1\",49,16,47,15],[\"robot-3\",2,4,1,4],[\"robot-4\",53,1,48,1],[\"robot-6\",10,33,10,33]],[[\"robot-1\",47,15,47,15],[\"robot-2\",1,3,1,3],[\"robot-3\",2,4,1,4],[\"robot-4\",50,1,48,1]],[[\"robot-3\",1,4,1,4],[\"robot-4\",48,1,48,1],[\"robot-5\",60,3,60,3]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [[0, "robot-3"]],
+        "S6": [
+          [0, "robot-2"],
+          [0, "robot-3"],
+          [1, "robot-1"],
+          [2, "robot-3"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-041",
+      "canonical": "{\"issuedAtMs\":41000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",44,43],[\"robot-2\",45,42],[\"robot-3\",39,45],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",46,40]],\"scenario\":\"night-pick\",\"seq\":41,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",43,43,44,44],[\"robot-2\",45,43,45,41],[\"robot-3\",39,45,40,45],[\"robot-4\",52,2,52,2],[\"robot-5\",62,4,63,4],[\"robot-6\",45,40,45,40]],[[\"robot-3\",40,45,40,45]],[[\"robot-1\",42,44,44,44],[\"robot-2\",46,40,45,41],[\"robot-5\",63,4,63,4],[\"robot-6\",45,40,45,40]],[[\"robot-1\",44,44,44,44],[\"robot-2\",45,41,45,41]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [2, "robot-1"],
+          [2, "robot-2"]
+        ],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-2"],
+          [0, "robot-3"],
+          [0, "robot-6"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-042",
+      "canonical": "{\"issuedAtMs\":42000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",40,22],[\"robot-3\",40,16],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":42,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",44,22,46,24],[\"robot-4\",49,2,48,3],[\"robot-5\",61,3,61,4],[\"robot-6\",11,33,14,33]],[[\"robot-2\",44,22,46,24],[\"robot-6\",12,33,14,33]],[[\"robot-1\",49,14,49,14],[\"robot-2\",46,24,46,24],[\"robot-3\",40,17,40,17],[\"robot-4\",48,3,48,3],[\"robot-5\",61,4,61,4],[\"robot-6\",14,33,14,33]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [[0, "robot-2"]],
+        "S6": [
+          [0, "robot-2"],
+          [1, "robot-2"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-043",
+      "canonical": "{\"issuedAtMs\":43000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",46,32],[\"robot-3\",43,33],[\"robot-4\",53,2],[\"robot-5\",45,27],[\"robot-6\",41,29]],\"scenario\":\"night-pick\",\"seq\":43,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",45,32,45,32],[\"robot-6\",41,29,41,29]],[[\"robot-1\",49,15,49,16],[\"robot-2\",45,33,45,32],[\"robot-4\",52,2,51,1],[\"robot-5\",45,28,48,28]],[[\"robot-1\",49,16,49,16],[\"robot-2\",45,32,45,32],[\"robot-3\",45,32,45,32],[\"robot-4\",51,1,51,1],[\"robot-5\",48,28,48,28]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [[2, "robot-2,robot-3"]],
+        "S4": [],
+        "S6": [
+          [0, "robot-5"],
+          [2, "robot-1"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-044",
+      "canonical": "{\"issuedAtMs\":44000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",65,3],[\"robot-2\",65,1],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",68,3],[\"robot-6\",67,2]],\"scenario\":\"night-pick\",\"seq\":44,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",66,2,66,1],[\"robot-2\",66,0,69,0],[\"robot-4\",52,2,54,1],[\"robot-6\",67,2,67,2]],[[\"robot-2\",69,0,69,0],[\"robot-3\",53,9,53,11],[\"robot-4\",52,1,54,1]],[[\"robot-3\",54,9,53,11],[\"robot-5\",69,2,72,1]],[[\"robot-3\",53,11,53,11],[\"robot-4\",54,1,54,1],[\"robot-5\",69,1,72,1],[\"robot-6\",67,2,67,2]],[[\"robot-1\",66,1,66,1],[\"robot-2\",69,0,69,0],[\"robot-3\",53,11,53,11],[\"robot-5\",72,1,72,1],[\"robot-6\",67,2,67,2]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [0, "robot-2"],
+          [2, "robot-5"],
+          [3, "robot-3"],
+          [4, "robot-5"]
+        ],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-045",
+      "canonical": "{\"issuedAtMs\":45000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",13,2],[\"robot-6\",16,5]],\"scenario\":\"night-pick\",\"seq\":45,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-5\",12,2,12,2],[\"robot-6\",15,5,15,5]],[[\"robot-2\",50,13,50,13],[\"robot-3\",53,10,53,11],[\"robot-4\",55,2,55,2]],[[\"robot-3\",53,11,53,11]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [1, "robot-2"],
+          [1, "robot-3"]
+        ],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-046",
+      "canonical": "{\"issuedAtMs\":46000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",45,43],[\"robot-4\",44,44],[\"robot-5\",62,3],[\"robot-6\",41,46]],\"scenario\":\"night-pick\",\"seq\":46,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",49,15,49,15],[\"robot-2\",51,17,51,17],[\"robot-5\",60,3,60,3]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [],
+        "S6": [
+          [0, "robot-3"],
+          [0, "robot-4"],
+          [0, "robot-6"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-047",
+      "canonical": "{\"issuedAtMs\":47000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",39,12],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",39,6],[\"robot-5\",35,11],[\"robot-6\",34,6]],\"scenario\":\"night-pick\",\"seq\":47,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",51,14,51,14],[\"robot-5\",36,11,36,11],[\"robot-6\",35,7,35,7]],[[\"robot-4\",38,7,35,7],[\"robot-6\",36,7,35,7]],[[\"robot-2\",51,14,51,14],[\"robot-3\",50,9,48,11],[\"robot-4\",37,7,35,7]],[[\"robot-1\",39,12,41,13],[\"robot-3\",50,10,48,11],[\"robot-4\",37,7,35,7],[\"robot-5\",36,11,36,11],[\"robot-6\",35,7,35,7]],[[\"robot-1\",41,13,41,13],[\"robot-3\",48,11,48,11],[\"robot-4\",35,7,35,7]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [[4, "robot-4,robot-6"]],
+        "S4": [
+          [1, "robot-4"],
+          [3, "robot-3"]
+        ],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-048",
+      "canonical": "{\"issuedAtMs\":48000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",65,16],[\"robot-3\",66,23],[\"robot-4\",65,22],[\"robot-5\",52,35],[\"robot-6\",66,19]],\"scenario\":\"night-pick\",\"seq\":48,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",50,14,53,15],[\"robot-4\",68,21,71,20],[\"robot-5\",53,35,54,34],[\"robot-6\",66,19,68,20]],[[\"robot-1\",50,15,53,15],[\"robot-3\",65,21,69,20],[\"robot-4\",71,21,71,20],[\"robot-5\",55,36,54,34],[\"robot-6\",66,19,68,20]],[[\"robot-1\",51,15,53,15],[\"robot-2\",66,16,67,16],[\"robot-3\",66,21,69,20],[\"robot-4\",71,21,71,20]],[[\"robot-1\",53,15,53,15],[\"robot-2\",67,16,67,16],[\"robot-3\",69,20,69,20],[\"robot-4\",71,20,71,20],[\"robot-5\",54,34,54,34],[\"robot-6\",68,20,68,20]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [
+          [0, "robot-4"],
+          [3, "robot-2"],
+          [3, "robot-3"],
+          [3, "robot-6"]
+        ],
+        "S2": [],
+        "S4": [[1, "robot-4"]],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-049",
+      "canonical": "{\"issuedAtMs\":49000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",20,14],[\"robot-2\",52,14],[\"robot-3\",21,10],[\"robot-4\",53,2],[\"robot-5\",21,8],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":49,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",21,14,20,13]],[[\"robot-1\",18,14,20,13],[\"robot-3\",22,8,20,8],[\"robot-5\",21,8,21,8]],[[\"robot-2\",50,14,47,14],[\"robot-3\",22,9,20,8]],[[\"robot-1\",20,13,20,13],[\"robot-2\",47,14,47,14],[\"robot-3\",20,8,20,8],[\"robot-4\",55,2,55,2]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [1, "robot-1"],
+          [1, "robot-3"]
+        ],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-050",
+      "canonical": "{\"issuedAtMs\":50000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",68,22],[\"robot-3\",65,22],[\"robot-4\",66,21],[\"robot-5\",62,3],[\"robot-6\",64,21]],\"scenario\":\"night-pick\",\"seq\":50,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",67,20,67,20]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [[0, "robot-2"]], "S2": [], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-051",
+      "canonical": "{\"issuedAtMs\":51000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",44,28],[\"robot-2\",52,14],[\"robot-3\",39,30],[\"robot-4\",41,28],[\"robot-5\",43,34],[\"robot-6\",42,31]],\"scenario\":\"night-pick\",\"seq\":51,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-3\",39,30,38,26],[\"robot-4\",41,28,45,28],[\"robot-5\",43,33,43,32],[\"robot-6\",41,28,41,28]],[[\"robot-1\",45,26,45,25],[\"robot-2\",52,10,53,9],[\"robot-3\",38,28,38,26],[\"robot-4\",42,28,45,28],[\"robot-5\",43,33,43,32],[\"robot-6\",41,28,41,28]],[[\"robot-1\",44,26,45,25],[\"robot-3\",38,25,38,26]],[[\"robot-1\",45,25,45,25],[\"robot-2\",53,9,53,9],[\"robot-3\",38,26,38,26],[\"robot-4\",45,28,45,28],[\"robot-5\",43,32,43,32]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [[0, "robot-4,robot-6"]],
+        "S4": [
+          [1, "robot-2"],
+          [1, "robot-3"],
+          [1, "robot-4"]
+        ],
+        "S6": [
+          [0, "robot-1"],
+          [1, "robot-2"],
+          [3, "robot-4"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-052",
+      "canonical": "{\"issuedAtMs\":52000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",30,12],[\"robot-2\",29,12],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",24,12],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":52,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",29,13,29,13],[\"robot-4\",51,3,51,3],[\"robot-5\",25,12,25,12]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-053",
+      "canonical": "{\"issuedAtMs\":53000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",16,38],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",16,36],[\"robot-6\",19,38]],\"scenario\":\"night-pick\",\"seq\":53,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",17,38,17,38],[\"robot-2\",51,14,51,14],[\"robot-3\",51,9,51,9],[\"robot-5\",18,36,18,36]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-054",
+      "canonical": "{\"issuedAtMs\":54000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",29,24],[\"robot-2\",52,14],[\"robot-3\",29,27],[\"robot-4\",67,3],[\"robot-5\",62,3],[\"robot-6\",30,29]],\"scenario\":\"night-pick\",\"seq\":54,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",29,25,29,25],[\"robot-4\",67,4,68,3]],[[\"robot-4\",68,3,68,3],[\"robot-5\",62,4,62,4],[\"robot-6\",27,29,27,29]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [[1, "robot-6"]], "S6": [] }
+    },
+    {
+      "id": "fulfilment-055",
+      "canonical": "{\"issuedAtMs\":55000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",40,8],[\"robot-5\",62,3],[\"robot-6\",36,2]],\"scenario\":\"night-pick\",\"seq\":55,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-4\",39,7,39,7],[\"robot-5\",62,3,62,3],[\"robot-6\",37,-1,37,-1]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [0, "robot-6"],
+          [0, "robot-6"]
+        ],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-056",
+      "canonical": "{\"issuedAtMs\":56000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",20,8],[\"robot-2\",52,14],[\"robot-3\",16,14],[\"robot-4\",15,9],[\"robot-5\",15,15],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":56,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",51,14,51,14]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-057",
+      "canonical": "{\"issuedAtMs\":57000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",24,4],[\"robot-2\",20,2],[\"robot-3\",20,4],[\"robot-4\",53,2],[\"robot-5\",21,4],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":57,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",24,3,22,3],[\"robot-2\",21,3,21,2],[\"robot-5\",21,2,21,0],[\"robot-6\",11,34,11,34]],[[\"robot-1\",22,3,22,3],[\"robot-2\",21,3,21,2],[\"robot-3\",20,3,17,2],[\"robot-5\",21,1,21,0]],[[\"robot-1\",22,3,22,3],[\"robot-2\",21,2,21,2],[\"robot-3\",17,2,17,2],[\"robot-4\",53,1,53,1],[\"robot-5\",21,0,21,0]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [[2, "robot-5"]], "S6": [] }
+    },
+    {
+      "id": "fulfilment-058",
+      "canonical": "{\"issuedAtMs\":58000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",26,14],[\"robot-2\",30,15],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",24,9],[\"robot-6\",9,20]],\"scenario\":\"night-pick\",\"seq\":58,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",30,14,30,13],[\"robot-4\",52,3,48,4],[\"robot-5\",24,10,25,11]],[[\"robot-1\",26,14,26,13],[\"robot-3\",51,10,47,10],[\"robot-4\",52,4,48,4]],[[\"robot-1\",26,14,26,13],[\"robot-2\",30,13,30,13],[\"robot-3\",47,10,47,10]],[[\"robot-1\",26,13,26,13],[\"robot-4\",48,4,48,4],[\"robot-5\",25,11,25,11]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [[1, "robot-3"]], "S6": [] }
+    },
+    {
+      "id": "fulfilment-059",
+      "canonical": "{\"issuedAtMs\":59000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",2,30],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",0,35],[\"robot-5\",1,35],[\"robot-6\",1,37]],\"scenario\":\"night-pick\",\"seq\":59,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",0,31,0,31],[\"robot-3\",51,8,50,8],[\"robot-4\",0,31,0,31]],[[\"robot-1\",0,31,0,31],[\"robot-3\",50,8,50,8],[\"robot-5\",1,35,1,35]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [[0, "robot-1,robot-4"]],
+        "S4": [
+          [0, "robot-1"],
+          [0, "robot-4"]
+        ],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-5"],
+          [0, "robot-6"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-060",
+      "canonical": "{\"issuedAtMs\":60000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",64,17],[\"robot-2\",67,13],[\"robot-3\",65,15],[\"robot-4\",67,14],[\"robot-5\",67,18],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":60,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",64,17,64,17],[\"robot-2\",70,13,70,14],[\"robot-4\",67,14,68,14],[\"robot-5\",67,17,68,16],[\"robot-6\",10,33,10,33]],[[\"robot-2\",70,14,70,14],[\"robot-4\",68,14,68,14],[\"robot-5\",68,16,68,16]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [[0, "robot-5"]],
+        "S2": [],
+        "S4": [
+          [0, "robot-2"],
+          [0, "robot-2"]
+        ],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-061",
+      "canonical": "{\"issuedAtMs\":61000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",57,1],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":61,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",48,14,50,14],[\"robot-4\",54,2,55,0],[\"robot-5\",64,5,63,4],[\"robot-6\",9,36,9,35]],[[\"robot-4\",55,0,55,0],[\"robot-5\",63,4,63,4],[\"robot-6\",9,35,9,35]],[[\"robot-1\",50,14,50,14],[\"robot-6\",9,35,9,35]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [0, "robot-5"],
+          [1, "robot-4"]
+        ],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-062",
+      "canonical": "{\"issuedAtMs\":62000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":62,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[],[[\"robot-2\",52,15,52,15],[\"robot-3\",50,9,50,9],[\"robot-4\",52,3,52,3],[\"robot-5\",62,6,62,6],[\"robot-6\",10,35,10,36]],[[\"robot-1\",51,16,51,16],[\"robot-6\",10,36,10,36]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [[1, "robot-5"]], "S6": [] }
+    },
+    {
+      "id": "fulfilment-063",
+      "canonical": "{\"issuedAtMs\":63000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",56,11],[\"robot-3\",61,4],[\"robot-4\",53,2],[\"robot-5\",59,3],[\"robot-6\",60,8]],\"scenario\":\"night-pick\",\"seq\":63,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",49,13,48,12],[\"robot-2\",54,11,54,10],[\"robot-5\",59,4,57,5],[\"robot-6\",60,10,59,8]],[[\"robot-2\",54,11,54,10],[\"robot-3\",59,4,56,4],[\"robot-5\",58,5,57,5],[\"robot-6\",59,9,59,8]],[[\"robot-1\",48,12,48,12],[\"robot-2\",54,10,54,10],[\"robot-3\",56,4,56,4],[\"robot-4\",53,2,53,2],[\"robot-5\",57,5,57,5],[\"robot-6\",59,8,59,8]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [
+          [0, "robot-6"],
+          [1, "robot-5"],
+          [2, "robot-2"]
+        ],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-064",
+      "canonical": "{\"issuedAtMs\":64000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",28,47],[\"robot-2\",29,46],[\"robot-3\",27,44],[\"robot-4\",29,47],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":64,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-3\",27,45,27,45],[\"robot-4\",28,48,27,48],[\"robot-5\",62,4,61,4]],[[\"robot-1\",27,47,27,47],[\"robot-2\",27,48,27,48],[\"robot-4\",27,48,27,48],[\"robot-5\",61,4,61,4],[\"robot-6\",10,34,10,34]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [[1, "robot-2,robot-4"]],
+        "S4": [
+          [0, "robot-4"],
+          [1, "robot-2"]
+        ],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-2"],
+          [0, "robot-3"],
+          [0, "robot-4"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-065",
+      "canonical": "{\"issuedAtMs\":65000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",18,45],[\"robot-2\",25,19],[\"robot-3\",20,45],[\"robot-4\",22,41],[\"robot-5\",24,40],[\"robot-6\",24,39]],\"scenario\":\"night-pick\",\"seq\":65,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",18,47,20,47],[\"robot-5\",23,40,22,40],[\"robot-6\",22,37,21,38]],[[\"robot-1\",20,47,20,47],[\"robot-2\",25,18,25,20],[\"robot-3\",21,45,21,44],[\"robot-4\",20,41,20,37],[\"robot-6\",21,37,21,38]],[[\"robot-2\",25,20,25,20],[\"robot-3\",21,44,21,44],[\"robot-4\",20,37,20,37],[\"robot-5\",22,40,22,40],[\"robot-6\",21,38,21,38]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-3"],
+          [0, "robot-4"],
+          [0, "robot-5"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-066",
+      "canonical": "{\"issuedAtMs\":66000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",3,42],[\"robot-2\",1,40],[\"robot-3\",53,31],[\"robot-4\",4,41],[\"robot-5\",62,3],[\"robot-6\",1,38]],\"scenario\":\"night-pick\",\"seq\":66,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",5,41,4,41],[\"robot-2\",0,41,-5,43],[\"robot-3\",51,31,50,32],[\"robot-4\",4,41,2,42]],[[\"robot-1\",5,41,4,41],[\"robot-2\",0,42,-5,43],[\"robot-3\",50,32,50,32],[\"robot-6\",1,38,0,39]],[[\"robot-2\",0,42,-5,43],[\"robot-3\",50,31,50,32]],[[\"robot-1\",4,41,4,41],[\"robot-2\",-3,42,-5,43],[\"robot-6\",0,39,0,39]],[[\"robot-2\",-5,43,-5,43],[\"robot-3\",50,32,50,32],[\"robot-4\",2,42,2,42],[\"robot-6\",0,39,0,39]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [[3, "robot-1,robot-4"]],
+        "S4": [
+          [0, "robot-1"],
+          [0, "robot-2"],
+          [3, "robot-2"],
+          [3, "robot-6"]
+        ],
+        "S6": [
+          [0, "robot-2"],
+          [0, "robot-4"],
+          [0, "robot-6"],
+          [1, "robot-1"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-067",
+      "canonical": "{\"issuedAtMs\":67000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",5,22],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",5,25]],\"scenario\":\"night-pick\",\"seq\":67,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-3\",3,20,3,20],[\"robot-5\",65,3,64,3],[\"robot-6\",6,25,6,25]],[[\"robot-2\",52,15,52,15],[\"robot-4\",56,3,56,3],[\"robot-5\",64,3,64,3]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [[0, "robot-3"]], "S6": [] }
+    },
+    {
+      "id": "fulfilment-068",
+      "canonical": "{\"issuedAtMs\":68000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",65,2],[\"robot-2\",52,14],[\"robot-3\",62,3],[\"robot-4\",53,2],[\"robot-5\",14,25],[\"robot-6\",62,1]],\"scenario\":\"night-pick\",\"seq\":68,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-3\",61,0,64,1],[\"robot-4\",52,1,56,1],[\"robot-5\",13,26,15,25]],[[\"robot-1\",65,3,73,3],[\"robot-2\",53,14,54,13],[\"robot-4\",53,1,56,1],[\"robot-5\",16,26,15,25]],[[\"robot-1\",69,3,73,3],[\"robot-2\",54,13,54,13],[\"robot-3\",62,1,64,1],[\"robot-4\",54,1,56,1],[\"robot-5\",15,25,15,25]],[[\"robot-1\",73,3,73,3],[\"robot-3\",64,1,64,1],[\"robot-4\",56,1,56,1]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [[2, "robot-3,robot-6"]],
+        "S4": [
+          [0, "robot-3"],
+          [0, "robot-5"],
+          [2, "robot-1"],
+          [3, "robot-1"]
+        ],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-069",
+      "canonical": "{\"issuedAtMs\":69000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",36,28],[\"robot-3\",52,9],[\"robot-4\",39,20],[\"robot-5\",62,3],[\"robot-6\",40,23]],\"scenario\":\"night-pick\",\"seq\":69,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",48,14,48,16],[\"robot-5\",62,1,59,3]],[[\"robot-2\",36,31,37,33],[\"robot-3\",51,9,49,9],[\"robot-4\",39,19,39,20],[\"robot-5\",61,2,59,3]],[[\"robot-1\",48,15,48,16],[\"robot-2\",37,33,37,33],[\"robot-3\",49,9,49,9],[\"robot-5\",61,3,59,3],[\"robot-6\",40,24,40,24]],[[\"robot-1\",48,16,48,16],[\"robot-4\",39,20,39,20],[\"robot-5\",59,3,59,3]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [], "S6": [[3, "robot-1"]] }
+    },
+    {
+      "id": "fulfilment-070",
+      "canonical": "{\"issuedAtMs\":70000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",36,25],[\"robot-2\",36,27],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",36,22],[\"robot-6\",34,26]],\"scenario\":\"night-pick\",\"seq\":70,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",36,24,36,24],[\"robot-2\",36,26,36,26],[\"robot-3\",52,10,48,10],[\"robot-4\",52,3,50,6],[\"robot-5\",36,23,37,19],[\"robot-6\",33,26,36,24]],[[\"robot-1\",36,24,36,24],[\"robot-4\",52,4,50,6],[\"robot-5\",39,22,37,19],[\"robot-6\",33,26,36,24]],[[\"robot-2\",36,26,36,26],[\"robot-5\",39,19,37,19]],[[\"robot-1\",36,24,36,24],[\"robot-3\",50,10,48,10],[\"robot-4\",51,5,50,6],[\"robot-6\",34,25,36,24]],[[\"robot-2\",36,26,36,26],[\"robot-3\",48,10,48,10],[\"robot-4\",50,6,50,6],[\"robot-5\",37,19,37,19],[\"robot-6\",36,24,36,24]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [[4, "robot-1,robot-6"]],
+        "S4": [
+          [0, "robot-3"],
+          [0, "robot-6"],
+          [1, "robot-5"],
+          [3, "robot-4"]
+        ],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-071",
+      "canonical": "{\"issuedAtMs\":71000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",65,6],[\"robot-2\",65,13],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",65,7],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":71,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",66,6,67,9],[\"robot-3\",50,10,50,12],[\"robot-6\",10,34,14,32]],[[\"robot-1\",66,8,67,9],[\"robot-3\",50,12,50,12],[\"robot-4\",54,2,55,3],[\"robot-5\",66,8,66,11],[\"robot-6\",12,34,14,32]],[[\"robot-2\",66,12,67,11],[\"robot-5\",66,11,66,11],[\"robot-6\",13,33,14,32]],[[\"robot-2\",66,11,67,11],[\"robot-4\",55,3,55,3]],[[\"robot-1\",67,9,67,9],[\"robot-2\",67,11,67,11],[\"robot-6\",14,32,14,32]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [
+          [1, "robot-1,robot-5"],
+          [3, "robot-2,robot-5"]
+        ],
+        "S4": [[0, "robot-3"]],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-072",
+      "canonical": "{\"issuedAtMs\":72000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",52,15]],\"scenario\":\"night-pick\",\"seq\":72,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",52,14,52,14],[\"robot-4\",52,2,52,2],[\"robot-6\",51,15,51,15]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-073",
+      "canonical": "{\"issuedAtMs\":73000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",13,46],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":73,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",50,14,49,15],[\"robot-2\",52,14,52,14],[\"robot-5\",12,47,12,47],[\"robot-6\",11,34,9,34]],[[\"robot-1\",49,15,49,15],[\"robot-2\",52,14,52,14],[\"robot-3\",51,9,51,9],[\"robot-4\",53,3,53,3],[\"robot-6\",9,34,9,34]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [], "S6": [[0, "robot-5"]] }
+    },
+    {
+      "id": "fulfilment-074",
+      "canonical": "{\"issuedAtMs\":74000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",6,26],[\"robot-2\",2,19],[\"robot-3\",52,9],[\"robot-4\",4,23],[\"robot-5\",1,22],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":74,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",6,26,6,26],[\"robot-4\",4,19,4,19],[\"robot-5\",2,19,2,19],[\"robot-6\",8,33,8,33]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [[0, "robot-2,robot-5"]],
+        "S4": [],
+        "S6": [
+          [0, "robot-2"],
+          [0, "robot-5"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-075",
+      "canonical": "{\"issuedAtMs\":75000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",18,41],[\"robot-2\",52,14],[\"robot-3\",13,45],[\"robot-4\",13,40],[\"robot-5\",62,3],[\"robot-6\",19,41]],\"scenario\":\"night-pick\",\"seq\":75,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",51,14,51,14],[\"robot-3\",13,44,13,44],[\"robot-6\",19,41,19,41]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-4"],
+          [0, "robot-6"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-076",
+      "canonical": "{\"issuedAtMs\":76000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",24,46],[\"robot-6\",27,45]],\"scenario\":\"night-pick\",\"seq\":76,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",53,13,53,13],[\"robot-4\",52,3,51,2],[\"robot-5\",24,46,24,46]],[[\"robot-2\",54,13,53,13],[\"robot-3\",52,13,52,13],[\"robot-4\",52,4,51,2],[\"robot-5\",24,46,24,46],[\"robot-6\",26,46,25,47]],[[\"robot-2\",53,13,53,13],[\"robot-4\",51,2,51,2],[\"robot-6\",25,47,25,47]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [[2, "robot-1,robot-2"]],
+        "S4": [[1, "robot-3"]],
+        "S6": [
+          [0, "robot-5"],
+          [0, "robot-6"],
+          [1, "robot-3"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-077",
+      "canonical": "{\"issuedAtMs\":77000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",19,24],[\"robot-2\",20,24],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",19,28],[\"robot-6\",20,26]],\"scenario\":\"night-pick\",\"seq\":77,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",21,26,21,26],[\"robot-5\",20,28,20,28]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-078",
+      "canonical": "{\"issuedAtMs\":78000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",26,22],[\"robot-2\",20,21],[\"robot-3\",25,24],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":78,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-4\",55,2,55,2],[\"robot-5\",61,4,61,4],[\"robot-6\",10,33,10,32]],[[\"robot-3\",25,24,25,24],[\"robot-5\",61,4,61,4],[\"robot-6\",10,32,10,32]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-079",
+      "canonical": "{\"issuedAtMs\":79000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",17,45],[\"robot-2\",16,46],[\"robot-3\",15,46],[\"robot-4\",18,45],[\"robot-5\",14,47],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":79,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",16,46,16,47],[\"robot-2\",16,46,16,46],[\"robot-4\",18,48,18,48],[\"robot-5\",17,46,21,46],[\"robot-6\",11,34,11,34]],[[\"robot-1\",16,47,16,47],[\"robot-5\",21,46,21,46],[\"robot-6\",11,34,11,34]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [[0, "robot-1,robot-2"]],
+        "S4": [[0, "robot-4"]],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-2"],
+          [0, "robot-3"],
+          [0, "robot-4"],
+          [0, "robot-5"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-080",
+      "canonical": "{\"issuedAtMs\":80000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",42,45],[\"robot-2\",52,14],[\"robot-3\",45,45],[\"robot-4\",53,2],[\"robot-5\",44,45],[\"robot-6\",41,47]],\"scenario\":\"night-pick\",\"seq\":80,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",51,14,49,16],[\"robot-3\",43,45,43,43],[\"robot-4\",52,3,50,3],[\"robot-6\",43,47,45,49]],[[\"robot-2\",50,14,49,16],[\"robot-3\",44,46,43,43],[\"robot-4\",51,3,50,3],[\"robot-6\",45,48,45,49]],[[\"robot-1\",46,45,46,46],[\"robot-4\",50,3,50,3],[\"robot-5\",44,46,46,46],[\"robot-6\",45,48,45,49]],[[\"robot-2\",50,15,49,16],[\"robot-3\",43,43,43,43],[\"robot-5\",46,46,46,46],[\"robot-6\",45,49,45,49]],[[\"robot-1\",46,46,46,46],[\"robot-2\",49,16,49,16]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [
+          [2, "robot-3,robot-5"],
+          [4, "robot-1,robot-5"]
+        ],
+        "S4": [
+          [2, "robot-1"],
+          [3, "robot-5"],
+          [3, "robot-6"]
+        ],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-3"],
+          [0, "robot-5"],
+          [1, "robot-6"],
+          [4, "robot-2"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-081",
+      "canonical": "{\"issuedAtMs\":81000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",41,44],[\"robot-2\",42,47],[\"robot-3\",43,45],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":81,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",45,44,45,44],[\"robot-2\",41,47,40,47],[\"robot-5\",62,4,62,4],[\"robot-6\",11,34,11,38]],[[\"robot-2\",40,47,40,47],[\"robot-3\",42,45,42,45],[\"robot-4\",52,2,52,2],[\"robot-6\",11,38,11,38]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [],
+        "S4": [],
+        "S6": [
+          [0, "robot-2"],
+          [0, "robot-3"],
+          [1, "robot-1"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-082",
+      "canonical": "{\"issuedAtMs\":82000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",44,32],[\"robot-3\",52,9],[\"robot-4\",47,33],[\"robot-5\",62,3],[\"robot-6\",42,31]],\"scenario\":\"night-pick\",\"seq\":82,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",45,32,45,30],[\"robot-4\",45,32,45,32],[\"robot-6\",43,30,45,30]],[[\"robot-1\",52,15,52,11],[\"robot-6\",44,30,45,30]],[[\"robot-2\",45,31,45,30]],[[\"robot-1\",52,11,52,11],[\"robot-2\",45,30,45,30],[\"robot-3\",51,9,51,9],[\"robot-6\",45,30,45,30]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [
+          [0, "robot-2,robot-4"],
+          [3, "robot-2,robot-6"]
+        ],
+        "S4": [[3, "robot-1"]],
+        "S6": [
+          [1, "robot-6"],
+          [2, "robot-6"],
+          [3, "robot-1"],
+          [3, "robot-2"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-083",
+      "canonical": "{\"issuedAtMs\":83000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",64,34],[\"robot-3\",66,38],[\"robot-4\",67,39],[\"robot-5\",62,3],[\"robot-6\",66,33]],\"scenario\":\"night-pick\",\"seq\":83,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",51,15,51,15],[\"robot-2\",64,35,64,35],[\"robot-5\",62,3,62,3],[\"robot-6\",67,34,67,34]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [[0, "robot-6"]], "S2": [], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-084",
+      "canonical": "{\"issuedAtMs\":84000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",40,47],[\"robot-2\",38,44],[\"robot-3\",39,45],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",35,47]],\"scenario\":\"night-pick\",\"seq\":84,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-5\",62,4,64,6],[\"robot-6\",36,47,32,46]],[[\"robot-1\",39,47,39,47],[\"robot-3\",38,45,37,47],[\"robot-4\",52,2,49,5],[\"robot-5\",62,4,64,6]],[[\"robot-2\",38,45,39,47],[\"robot-3\",37,46,37,47],[\"robot-4\",51,5,49,5],[\"robot-5\",61,5,64,6],[\"robot-6\",35,47,32,46]],[[\"robot-3\",37,47,37,47],[\"robot-4\",50,5,49,5],[\"robot-5\",64,6,64,6],[\"robot-6\",32,46,32,46]],[[\"robot-2\",39,47,39,47],[\"robot-4\",49,5,49,5]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [[4, "robot-1,robot-2"]],
+        "S4": [
+          [2, "robot-4"],
+          [2, "robot-5"]
+        ],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-2"],
+          [0, "robot-3"],
+          [1, "robot-6"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-085",
+      "canonical": "{\"issuedAtMs\":85000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",5,46],[\"robot-3\",4,46],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",2,47]],\"scenario\":\"night-pick\",\"seq\":85,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",49,14,49,14],[\"robot-2\",4,46,4,46],[\"robot-3\",4,46,4,46],[\"robot-4\",51,2,51,2],[\"robot-5\",61,3,61,3],[\"robot-6\",2,48,2,48]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [[0, "robot-2,robot-3"]],
+        "S4": [],
+        "S6": [
+          [0, "robot-3"],
+          [0, "robot-6"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-086",
+      "canonical": "{\"issuedAtMs\":86000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",54,2],[\"robot-4\",54,1],[\"robot-5\",56,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":86,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",51,13,51,12],[\"robot-2\",51,15,52,16],[\"robot-3\",55,2,55,2],[\"robot-5\",55,2,57,1],[\"robot-6\",11,33,11,33]],[[\"robot-1\",51,12,51,12],[\"robot-2\",53,15,52,16],[\"robot-4\",55,1,56,1],[\"robot-5\",57,1,57,1],[\"robot-6\",11,33,11,33]],[[\"robot-2\",52,16,52,16],[\"robot-4\",56,1,56,1]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [[0, "robot-3,robot-5"]], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-087",
+      "canonical": "{\"issuedAtMs\":87000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",46,27],[\"robot-2\",44,27],[\"robot-3\",44,26],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",49,22]],\"scenario\":\"night-pick\",\"seq\":87,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",45,27,45,26],[\"robot-2\",45,26,45,26],[\"robot-3\",45,26,45,25],[\"robot-4\",52,2,49,2],[\"robot-5\",62,4,60,4],[\"robot-6\",52,22,52,22]],[[\"robot-1\",45,26,45,26],[\"robot-2\",45,26,45,26],[\"robot-5\",60,4,60,4]],[[\"robot-2\",45,26,45,26],[\"robot-4\",50,2,49,2]],[[\"robot-3\",45,25,45,25],[\"robot-4\",49,2,49,2]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [
+          [0, "robot-2,robot-3"],
+          [1, "robot-1,robot-2"],
+          [1, "robot-1,robot-3"]
+        ],
+        "S4": [],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-2"],
+          [0, "robot-3"],
+          [1, "robot-1"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-088",
+      "canonical": "{\"issuedAtMs\":88000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",48,20],[\"robot-4\",53,2],[\"robot-5\",49,14],[\"robot-6\",46,17]],\"scenario\":\"night-pick\",\"seq\":88,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",51,14,50,14],[\"robot-3\",46,19,40,18],[\"robot-5\",50,12,49,14]],[[\"robot-3\",43,19,40,18],[\"robot-4\",51,3,47,0],[\"robot-5\",50,12,49,14],[\"robot-6\",45,18,50,18]],[[\"robot-2\",50,14,50,14],[\"robot-4\",52,0,47,0],[\"robot-5\",49,13,49,14],[\"robot-6\",49,18,50,18]],[[\"robot-3\",40,19,40,18],[\"robot-4\",48,0,47,0],[\"robot-5\",49,13,49,14],[\"robot-6\",50,18,50,18]],[[\"robot-1\",49,14,49,14],[\"robot-3\",40,18,40,18],[\"robot-4\",47,0,47,0],[\"robot-5\",49,14,49,14]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [
+          [2, "robot-1,robot-2"],
+          [4, "robot-1,robot-5"]
+        ],
+        "S4": [
+          [0, "robot-5"],
+          [2, "robot-4"],
+          [3, "robot-3"]
+        ],
+        "S6": [
+          [0, "robot-6"],
+          [1, "robot-3"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-089",
+      "canonical": "{\"issuedAtMs\":89000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",38,46],[\"robot-3\",43,47],[\"robot-4\",45,48],[\"robot-5\",42,47],[\"robot-6\",41,45]],\"scenario\":\"night-pick\",\"seq\":89,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",49,14,48,14],[\"robot-2\",41,47,39,48],[\"robot-3\",43,48,43,46],[\"robot-4\",44,49,43,48],[\"robot-6\",41,45,43,46]],[[\"robot-1\",48,14,48,14],[\"robot-2\",41,48,39,48],[\"robot-3\",42,49,43,46],[\"robot-4\",43,51,43,48],[\"robot-5\",42,48,42,49],[\"robot-6\",43,45,43,46]],[[\"robot-3\",42,49,43,46],[\"robot-5\",42,48,42,49],[\"robot-6\",41,45,43,46]],[[\"robot-2\",42,48,39,48],[\"robot-3\",43,46,43,46],[\"robot-4\",44,48,43,48],[\"robot-5\",42,49,42,49]],[[\"robot-2\",39,48,39,48],[\"robot-4\",43,48,43,48],[\"robot-6\",43,46,43,46]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [[4, "robot-3,robot-6"]],
+        "S4": [
+          [0, "robot-4"],
+          [1, "robot-2"],
+          [1, "robot-3"],
+          [1, "robot-4"],
+          [1, "robot-5"]
+        ],
+        "S6": [
+          [0, "robot-3"],
+          [0, "robot-4"],
+          [0, "robot-5"],
+          [0, "robot-6"],
+          [1, "robot-2"],
+          [3, "robot-4"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-090",
+      "canonical": "{\"issuedAtMs\":90000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",20,15],[\"robot-2\",52,14],[\"robot-3\",19,13],[\"robot-4\",15,14],[\"robot-5\",14,16],[\"robot-6\",15,16]],\"scenario\":\"night-pick\",\"seq\":90,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",52,14,51,11],[\"robot-3\",18,13,18,12],[\"robot-4\",15,14,16,13],[\"robot-5\",15,15,15,13],[\"robot-6\",15,16,15,13]],[[\"robot-1\",20,14,19,15],[\"robot-2\",52,13,51,11],[\"robot-4\",15,13,16,13],[\"robot-5\",15,15,15,13],[\"robot-6\",14,14,15,13]],[[\"robot-2\",51,11,51,11],[\"robot-3\",18,12,18,12],[\"robot-4\",16,13,16,13],[\"robot-5\",15,14,15,13],[\"robot-6\",15,14,15,13]],[[\"robot-1\",19,15,19,15],[\"robot-4\",16,13,16,13],[\"robot-5\",15,13,15,13],[\"robot-6\",15,13,15,13]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [[2, "robot-5,robot-6"]], "S4": [[0, "robot-3"]], "S6": [] }
+    },
+    {
+      "id": "fulfilment-091",
+      "canonical": "{\"issuedAtMs\":91000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",37,1],[\"robot-2\",34,1],[\"robot-3\",30,4],[\"robot-4\",53,2],[\"robot-5\",37,2],[\"robot-6\",31,3]],\"scenario\":\"night-pick\",\"seq\":91,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",36,1,36,1],[\"robot-2\",33,3,33,3],[\"robot-3\",30,3,30,3],[\"robot-4\",54,4,54,4],[\"robot-5\",36,1,36,1]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [[0, "robot-1,robot-5"]], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-092",
+      "canonical": "{\"issuedAtMs\":92000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",68,1],[\"robot-2\",68,4],[\"robot-3\",64,3],[\"robot-4\",64,2],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":92,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-3\",65,2,67,1],[\"robot-6\",11,34,13,33]],[[\"robot-3\",66,2,67,1],[\"robot-4\",64,3,65,3],[\"robot-5\",63,2,60,0],[\"robot-6\",11,33,13,33]],[[\"robot-1\",68,1,67,1],[\"robot-2\",68,3,67,1],[\"robot-3\",67,2,67,1],[\"robot-5\",61,0,60,0]],[[\"robot-1\",67,1,67,1],[\"robot-2\",68,2,67,1],[\"robot-3\",67,1,67,1],[\"robot-6\",13,34,13,33]],[[\"robot-1\",67,1,67,1],[\"robot-2\",67,1,67,1],[\"robot-3\",67,1,67,1],[\"robot-4\",65,3,65,3],[\"robot-5\",60,0,60,0],[\"robot-6\",13,33,13,33]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [
+          [3, "robot-1,robot-3"],
+          [4, "robot-1,robot-2"],
+          [4, "robot-2,robot-3"]
+        ],
+        "S4": [[2, "robot-5"]],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-093",
+      "canonical": "{\"issuedAtMs\":93000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",25,31],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",21,25],[\"robot-5\",18,32],[\"robot-6\",24,28]],\"scenario\":\"night-pick\",\"seq\":93,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",24,31,20,29],[\"robot-3\",51,9,51,7],[\"robot-4\",20,25,20,25],[\"robot-5\",19,31,17,26],[\"robot-6\",25,30,20,29]],[[\"robot-1\",23,30,20,29],[\"robot-2\",49,15,48,14],[\"robot-3\",52,8,51,7],[\"robot-4\",20,25,20,25],[\"robot-5\",19,30,17,26],[\"robot-6\",23,30,20,29]],[[\"robot-1\",22,29,20,29],[\"robot-2\",48,14,48,14],[\"robot-3\",50,8,51,7],[\"robot-5\",18,27,17,26]],[[\"robot-1\",20,29,20,29],[\"robot-3\",50,7,51,7],[\"robot-5\",18,24,17,26],[\"robot-6\",22,29,20,29]],[[\"robot-3\",51,7,51,7],[\"robot-5\",17,26,17,26],[\"robot-6\",20,29,20,29]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [[1, "robot-1,robot-6"]],
+        "S4": [
+          [1, "robot-1"],
+          [1, "robot-6"],
+          [2, "robot-5"]
+        ],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-094",
+      "canonical": "{\"issuedAtMs\":94000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",65,13],[\"robot-3\",67,12],[\"robot-4\",53,2],[\"robot-5\",65,16],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":94,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",65,14,65,15],[\"robot-3\",67,12,68,13],[\"robot-4\",54,3,54,3],[\"robot-5\",65,14,66,15],[\"robot-6\",11,33,10,36]],[[\"robot-2\",65,15,65,15],[\"robot-6\",11,34,10,36]],[[\"robot-1\",52,15,52,15],[\"robot-2\",63,16,65,15],[\"robot-6\",10,36,10,36]],[[\"robot-2\",65,16,65,15],[\"robot-4\",53,3,54,3]],[[\"robot-2\",65,15,65,15],[\"robot-3\",68,13,68,13],[\"robot-4\",54,3,54,3],[\"robot-5\",66,15,66,15],[\"robot-6\",10,36,10,36]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [[0, "robot-2,robot-5"]], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-095",
+      "canonical": "{\"issuedAtMs\":95000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",31,47],[\"robot-2\",52,14],[\"robot-3\",37,46],[\"robot-4\",36,46],[\"robot-5\",4,3],[\"robot-6\",38,46]],\"scenario\":\"night-pick\",\"seq\":95,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",32,48,35,47],[\"robot-2\",52,12,51,14],[\"robot-3\",36,46,39,46],[\"robot-6\",36,46,33,49]],[[\"robot-2\",51,12,51,14],[\"robot-4\",32,46,32,47],[\"robot-5\",3,3,5,4],[\"robot-6\",35,46,33,49]],[[\"robot-1\",34,47,35,47],[\"robot-2\",51,13,51,14],[\"robot-3\",39,46,39,46],[\"robot-4\",32,47,32,47],[\"robot-5\",5,3,5,4],[\"robot-6\",35,47,33,49]],[[\"robot-1\",35,47,35,47],[\"robot-2\",51,13,51,14],[\"robot-5\",5,3,5,4]],[[\"robot-2\",51,14,51,14],[\"robot-5\",5,4,5,4],[\"robot-6\",33,49,33,49]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [
+          [0, "robot-3,robot-4"],
+          [0, "robot-3,robot-6"],
+          [0, "robot-4,robot-6"],
+          [3, "robot-1,robot-6"]
+        ],
+        "S4": [
+          [0, "robot-1"],
+          [4, "robot-6"]
+        ],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-2"],
+          [0, "robot-3"],
+          [0, "robot-4"],
+          [0, "robot-6"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-096",
+      "canonical": "{\"issuedAtMs\":96000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",1,43],[\"robot-2\",3,46],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",1,44]],\"scenario\":\"night-pick\",\"seq\":96,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-3\",53,6,52,5],[\"robot-4\",52,2,52,2],[\"robot-6\",3,45,1,46]],[[\"robot-1\",1,43,2,43],[\"robot-2\",3,46,2,47],[\"robot-3\",53,4,52,5],[\"robot-5\",61,3,64,3],[\"robot-6\",3,46,1,46]],[[\"robot-1\",2,43,2,43]],[[\"robot-2\",2,47,2,47],[\"robot-3\",52,5,52,5],[\"robot-5\",60,3,64,3],[\"robot-6\",1,46,1,46]],[[\"robot-5\",64,3,64,3]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [[1, "robot-2,robot-6"]],
+        "S4": [[0, "robot-3"]],
+        "S6": [
+          [0, "robot-1"],
+          [0, "robot-2"],
+          [0, "robot-3"],
+          [1, "robot-6"]
+        ]
+      }
+    },
+    {
+      "id": "fulfilment-097",
+      "canonical": "{\"issuedAtMs\":97000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",65,27],[\"robot-2\",52,14],[\"robot-3\",66,28],[\"robot-4\",65,28],[\"robot-5\",62,3],[\"robot-6\",66,34]],\"scenario\":\"night-pick\",\"seq\":97,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-4\",66,29,69,30],[\"robot-5\",62,4,62,9]],[[\"robot-3\",67,28,68,28],[\"robot-4\",67,30,69,30],[\"robot-5\",62,5,62,9]],[[\"robot-1\",65,28,66,29],[\"robot-3\",68,28,68,28],[\"robot-5\",62,6,62,9],[\"robot-6\",67,34,67,34]],[[\"robot-1\",66,29,66,29],[\"robot-2\",53,17,53,17],[\"robot-4\",69,30,69,30],[\"robot-5\",63,7,62,9]],[[\"robot-5\",62,9,62,9]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [
+          [1, "robot-3"],
+          [1, "robot-4"]
+        ],
+        "S2": [],
+        "S4": [
+          [1, "robot-5"],
+          [3, "robot-4"]
+        ],
+        "S6": [[3, "robot-5"]]
+      }
+    },
+    {
+      "id": "fulfilment-098",
+      "canonical": "{\"issuedAtMs\":98000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",67,18],[\"robot-4\",66,11],[\"robot-5\",66,14],[\"robot-6\",66,18]],\"scenario\":\"night-pick\",\"seq\":98,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",51,15,51,15],[\"robot-2\",52,15,52,15],[\"robot-3\",67,17,67,17],[\"robot-6\",67,15,67,15]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [
+          [0, "robot-3"],
+          [0, "robot-6"]
+        ],
+        "S2": [],
+        "S4": [],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-099",
+      "canonical": "{\"issuedAtMs\":99000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",63,32],[\"robot-3\",52,9],[\"robot-4\",66,30],[\"robot-5\",62,3],[\"robot-6\",65,34]],\"scenario\":\"night-pick\",\"seq\":99,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",64,32,64,33],[\"robot-3\",52,10,54,13],[\"robot-4\",66,30,71,29],[\"robot-5\",63,4,64,5],[\"robot-6\",65,33,66,33]],[[\"robot-1\",50,11,50,10],[\"robot-3\",52,11,54,13],[\"robot-4\",67,29,71,29],[\"robot-5\",64,4,64,5],[\"robot-6\",64,33,66,33]],[[\"robot-1\",51,11,50,10],[\"robot-4\",67,29,71,29],[\"robot-6\",64,33,66,33]],[[\"robot-1\",47,11,50,10],[\"robot-2\",64,33,64,33],[\"robot-3\",53,12,54,13],[\"robot-4\",67,29,71,29],[\"robot-5\",64,5,64,5],[\"robot-6\",66,33,66,33]],[[\"robot-1\",50,10,50,10],[\"robot-2\",64,33,64,33],[\"robot-3\",54,13,54,13],[\"robot-4\",71,29,71,29]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [[1, "robot-4"]],
+        "S2": [],
+        "S4": [
+          [0, "robot-3"],
+          [1, "robot-1"],
+          [3, "robot-5"],
+          [4, "robot-4"]
+        ],
+        "S6": [[3, "robot-3"]]
+      }
+    },
+    {
+      "id": "fulfilment-100",
+      "canonical": "{\"issuedAtMs\":100000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",65,15],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",66,20],[\"robot-6\",68,18]],\"scenario\":\"night-pick\",\"seq\":100,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",54,14,54,14],[\"robot-2\",66,16,66,16],[\"robot-4\",55,0,55,0],[\"robot-5\",67,20,67,20]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [[0, "robot-5"]], "S2": [], "S4": [[0, "robot-4"]], "S6": [] }
+    },
+    {
+      "id": "fulfilment-101",
+      "canonical": "{\"issuedAtMs\":101000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",67,22],[\"robot-2\",52,14],[\"robot-3\",66,17],[\"robot-4\",65,23],[\"robot-5\",65,19],[\"robot-6\",4,3]],\"scenario\":\"night-pick\",\"seq\":101,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",69,22,68,25],[\"robot-2\",53,15,55,16],[\"robot-3\",63,16,64,17],[\"robot-4\",67,23,67,23]],[[\"robot-1\",68,25,68,25],[\"robot-2\",54,15,55,16],[\"robot-3\",64,17,64,17],[\"robot-6\",4,3,4,3]],[[\"robot-2\",55,16,55,16],[\"robot-5\",66,20,66,20],[\"robot-6\",4,3,4,3]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [
+          [0, "robot-4"],
+          [1, "robot-1"]
+        ],
+        "S2": [],
+        "S4": [[0, "robot-1"]],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-102",
+      "canonical": "{\"issuedAtMs\":102000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",65,31],[\"robot-4\",53,2],[\"robot-5\",66,30],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":102,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",50,15,50,15],[\"robot-3\",67,32,67,32],[\"robot-4\",53,2,53,2],[\"robot-6\",13,35,13,35]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [[0, "robot-3"]], "S2": [], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-103",
+      "canonical": "{\"issuedAtMs\":103000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",64,29],[\"robot-3\",64,27],[\"robot-4\",53,2],[\"robot-5\",66,29],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":103,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",52,14,53,16],[\"robot-3\",64,28,63,30],[\"robot-5\",66,29,67,30],[\"robot-6\",10,34,12,33]],[[\"robot-1\",53,15,53,16],[\"robot-2\",64,28,65,28],[\"robot-3\",64,31,63,30],[\"robot-6\",12,33,12,33]],[[\"robot-1\",53,16,53,16],[\"robot-2\",65,28,65,28],[\"robot-3\",63,30,63,30],[\"robot-5\",67,30,67,30],[\"robot-6\",12,33,12,33]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [[2, "robot-5"]], "S2": [], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-104",
+      "canonical": "{\"issuedAtMs\":104000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",66,32],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",66,35],[\"robot-5\",66,33],[\"robot-6\",67,34]],\"scenario\":\"night-pick\",\"seq\":104,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",66,33,65,33],[\"robot-2\",52,13,52,14],[\"robot-3\",52,9,54,10],[\"robot-5\",65,33,65,31]],[[\"robot-1\",66,32,65,33],[\"robot-2\",52,14,52,14],[\"robot-4\",67,34,66,32]],[[\"robot-1\",65,33,65,33],[\"robot-3\",53,9,54,10],[\"robot-4\",67,33,66,32],[\"robot-5\",65,32,65,31],[\"robot-6\",67,33,65,34]],[[\"robot-1\",65,33,65,33],[\"robot-2\",52,14,52,14],[\"robot-3\",54,10,54,10],[\"robot-4\",66,32,66,32],[\"robot-5\",65,31,65,31],[\"robot-6\",63,33,65,34]],[[\"robot-6\",65,34,65,34]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [
+          [1, "robot-4"],
+          [2, "robot-4"],
+          [2, "robot-6"]
+        ],
+        "S2": [[1, "robot-4,robot-6"]],
+        "S4": [[3, "robot-3"]],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-105",
+      "canonical": "{\"issuedAtMs\":105000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",65,23],[\"robot-2\",66,26],[\"robot-3\",65,21],[\"robot-4\",65,29],[\"robot-5\",68,26],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":105,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",67,24,67,24],[\"robot-5\",68,26,68,26]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [[0, "robot-1"]], "S2": [], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-106",
+      "canonical": "{\"issuedAtMs\":106000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",66,24],[\"robot-4\",65,32],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":106,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",52,15,53,15],[\"robot-3\",67,24,66,23],[\"robot-5\",63,3,63,3],[\"robot-6\",9,34,9,34]],[[\"robot-1\",51,14,51,14],[\"robot-2\",53,15,53,15],[\"robot-3\",66,23,66,23],[\"robot-4\",67,32,67,32],[\"robot-5\",63,3,63,3]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [
+          [0, "robot-3"],
+          [1, "robot-4"]
+        ],
+        "S2": [],
+        "S4": [],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-107",
+      "canonical": "{\"issuedAtMs\":107000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",68,34],[\"robot-2\",52,14],[\"robot-3\",65,35],[\"robot-4\",53,2],[\"robot-5\",65,31],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":107,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",69,34,69,34],[\"robot-2\",52,14,53,14],[\"robot-6\",10,30,11,28]],[[\"robot-3\",66,35,67,34],[\"robot-4\",54,3,56,3]],[[\"robot-2\",53,14,53,14],[\"robot-4\",56,3,56,3],[\"robot-5\",65,31,66,32],[\"robot-6\",13,30,11,28]],[[\"robot-1\",69,34,69,34],[\"robot-3\",67,34,67,34],[\"robot-5\",66,32,66,32],[\"robot-6\",11,28,11,28]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [[3, "robot-3"]],
+        "S2": [],
+        "S4": [
+          [0, "robot-1"],
+          [2, "robot-6"]
+        ],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-108",
+      "canonical": "{\"issuedAtMs\":108000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",67,39],[\"robot-2\",52,14],[\"robot-3\",65,35],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",66,37]],\"scenario\":\"night-pick\",\"seq\":108,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",53,14,53,15],[\"robot-3\",67,35,67,35],[\"robot-4\",55,2,57,3],[\"robot-6\",64,37,66,35]],[[\"robot-1\",68,39,68,39],[\"robot-2\",53,14,53,15],[\"robot-4\",57,3,57,3],[\"robot-5\",64,2,66,2],[\"robot-6\",65,36,66,35]],[[\"robot-2\",53,15,53,15],[\"robot-5\",66,2,66,2],[\"robot-6\",66,35,66,35]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [[0, "robot-3"]], "S2": [], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-109",
+      "canonical": "{\"issuedAtMs\":109000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",66,21],[\"robot-2\",66,22],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",65,20],[\"robot-6\",66,25]],\"scenario\":\"night-pick\",\"seq\":109,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",65,21,65,25],[\"robot-4\",53,2,53,2],[\"robot-5\",65,21,68,21],[\"robot-6\",66,24,65,24]],[[\"robot-1\",65,21,65,25],[\"robot-3\",52,9,55,11],[\"robot-5\",66,21,68,21]],[[\"robot-1\",65,25,65,25],[\"robot-3\",53,10,55,11],[\"robot-5\",67,21,68,21],[\"robot-6\",65,24,65,24]],[[\"robot-2\",68,22,68,22],[\"robot-3\",55,11,55,11],[\"robot-5\",68,21,68,21]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [[2, "robot-5"]],
+        "S2": [[0, "robot-1,robot-5"]],
+        "S4": [[2, "robot-3"]],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-110",
+      "canonical": "{\"issuedAtMs\":110000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",66,32],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",4,3]],\"scenario\":\"night-pick\",\"seq\":110,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",54,14,54,15],[\"robot-3\",67,33,65,34],[\"robot-5\",63,4,61,6],[\"robot-6\",5,0,5,0]],[[\"robot-1\",50,15,50,16],[\"robot-6\",5,0,5,0]],[[\"robot-2\",54,15,54,15],[\"robot-3\",67,34,65,34]],[[\"robot-1\",50,16,50,16],[\"robot-3\",65,34,65,34],[\"robot-4\",57,2,57,2],[\"robot-5\",61,6,61,6]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [[0, "robot-3"]],
+        "S2": [],
+        "S4": [
+          [0, "robot-6"],
+          [3, "robot-5"]
+        ],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-111",
+      "canonical": "{\"issuedAtMs\":111000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",66,18],[\"robot-2\",66,23],[\"robot-3\",52,9],[\"robot-4\",65,19],[\"robot-5\",65,23],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":111,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",66,22,67,21],[\"robot-4\",67,19,68,20],[\"robot-5\",65,22,65,22],[\"robot-6\",11,34,11,34]],[[\"robot-1\",66,19,66,19],[\"robot-2\",67,21,67,21],[\"robot-3\",52,10,52,10],[\"robot-4\",68,20,68,20]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [
+          [0, "robot-4"],
+          [1, "robot-2"]
+        ],
+        "S2": [],
+        "S4": [[1, "robot-3"]],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-112",
+      "canonical": "{\"issuedAtMs\":112000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",68,18],[\"robot-2\",65,18],[\"robot-3\",66,15],[\"robot-4\",65,22],[\"robot-5\",66,23],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":112,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",66,18,68,18],[\"robot-5\",68,23,66,24]],[[\"robot-1\",68,19,68,19],[\"robot-3\",67,16,67,16],[\"robot-4\",66,21,66,21],[\"robot-6\",11,34,11,34]],[[\"robot-2\",68,18,68,18],[\"robot-5\",66,24,66,24],[\"robot-6\",11,34,11,34]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [
+          [0, "robot-5"],
+          [1, "robot-1"],
+          [1, "robot-3"]
+        ],
+        "S2": [],
+        "S4": [],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-113",
+      "canonical": "{\"issuedAtMs\":113000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",65,30],[\"robot-3\",66,31],[\"robot-4\",66,35],[\"robot-5\",63,29],[\"robot-6\",65,33]],\"scenario\":\"night-pick\",\"seq\":113,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",52,16,52,16],[\"robot-2\",66,30,66,30],[\"robot-3\",66,31,66,31],[\"robot-4\",67,35,67,35],[\"robot-5\",62,29,62,29],[\"robot-6\",66,32,66,32]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [[0, "robot-4"]], "S2": [], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-114",
+      "canonical": "{\"issuedAtMs\":114000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",64,24],[\"robot-2\",66,24],[\"robot-3\",68,22],[\"robot-4\",66,22],[\"robot-5\",63,24],[\"robot-6\",64,26]],\"scenario\":\"night-pick\",\"seq\":114,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",62,23,62,23],[\"robot-2\",66,24,67,22],[\"robot-3\",66,22,67,22],[\"robot-5\",63,23,62,25]],[[\"robot-2\",67,22,67,22],[\"robot-3\",67,22,67,22],[\"robot-4\",67,23,67,23],[\"robot-5\",64,23,62,25]],[[\"robot-4\",67,23,67,23],[\"robot-5\",62,25,62,25],[\"robot-6\",65,26,65,26]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [
+          [1, "robot-2"],
+          [1, "robot-4"]
+        ],
+        "S2": [
+          [0, "robot-3,robot-4"],
+          [1, "robot-2,robot-3"]
+        ],
+        "S4": [],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-115",
+      "canonical": "{\"issuedAtMs\":115000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",66,26],[\"robot-6\",66,25]],\"scenario\":\"night-pick\",\"seq\":115,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",48,14,48,15],[\"robot-4\",53,3,49,3],[\"robot-5\",66,27,67,28],[\"robot-6\",68,25,69,27]],[[\"robot-1\",51,15,54,14],[\"robot-4\",49,3,49,3],[\"robot-5\",66,29,67,28],[\"robot-6\",68,25,69,27]],[[\"robot-1\",52,14,54,14],[\"robot-4\",49,3,49,3],[\"robot-6\",68,25,69,27]],[[\"robot-1\",54,14,54,14],[\"robot-2\",48,15,48,15],[\"robot-5\",67,28,67,28],[\"robot-6\",69,27,69,27]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [
+          [0, "robot-6"],
+          [3, "robot-5"],
+          [3, "robot-6"]
+        ],
+        "S2": [],
+        "S4": [[3, "robot-6"]],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-116",
+      "canonical": "{\"issuedAtMs\":116000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",65,19],[\"robot-2\",66,19],[\"robot-3\",66,16],[\"robot-4\",56,11],[\"robot-5\",66,14],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":116,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",66,16,69,15],[\"robot-3\",64,16,65,16],[\"robot-5\",67,15,69,16]],[[\"robot-2\",67,15,69,15],[\"robot-3\",65,15,65,16],[\"robot-4\",57,12,55,12]],[[\"robot-2\",70,15,69,15],[\"robot-3\",66,15,65,16],[\"robot-4\",54,12,55,12]],[[\"robot-1\",66,19,66,19],[\"robot-3\",66,15,65,16],[\"robot-4\",55,12,55,12],[\"robot-5\",69,15,69,16],[\"robot-6\",9,33,9,33]],[[\"robot-2\",69,15,69,15],[\"robot-3\",65,16,65,16],[\"robot-5\",69,16,69,16]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [
+          [0, "robot-5"],
+          [1, "robot-2"]
+        ],
+        "S2": [[1, "robot-2,robot-5"]],
+        "S4": [
+          [1, "robot-4"],
+          [2, "robot-2"]
+        ],
+        "S6": [[1, "robot-4"]]
+      }
+    },
+    {
+      "id": "fulfilment-117",
+      "canonical": "{\"issuedAtMs\":117000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",68,22],[\"robot-4\",66,20],[\"robot-5\",64,21],[\"robot-6\",63,23]],\"scenario\":\"night-pick\",\"seq\":117,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",50,15,50,16],[\"robot-4\",70,20,72,22],[\"robot-5\",64,24,64,24],[\"robot-6\",64,25,64,27]],[[\"robot-2\",52,15,53,16],[\"robot-3\",66,22,68,22],[\"robot-5\",64,24,64,24],[\"robot-6\",63,28,64,27]],[[\"robot-1\",50,16,50,16],[\"robot-2\",53,16,53,16],[\"robot-3\",68,22,68,22],[\"robot-4\",72,22,72,22],[\"robot-6\",64,27,64,27]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [[0, "robot-4"]], "S2": [], "S4": [[0, "robot-4"]], "S6": [] }
+    },
+    {
+      "id": "fulfilment-118",
+      "canonical": "{\"issuedAtMs\":118000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",64,25],[\"robot-2\",63,22],[\"robot-3\",63,21],[\"robot-4\",64,19],[\"robot-5\",65,23],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":118,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",64,24,66,26],[\"robot-3\",62,23,60,23],[\"robot-6\",10,34,12,33]],[[\"robot-1\",66,26,66,26],[\"robot-3\",62,23,60,23],[\"robot-4\",65,20,65,20],[\"robot-5\",69,23,68,23]],[[\"robot-2\",65,20,67,18],[\"robot-3\",63,23,60,23]],[[\"robot-2\",67,18,67,18],[\"robot-3\",60,23,60,23],[\"robot-5\",68,23,68,23],[\"robot-6\",12,33,12,33]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [
+          [1, "robot-5"],
+          [3, "robot-2"]
+        ],
+        "S2": [[2, "robot-2,robot-4"]],
+        "S4": [],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-119",
+      "canonical": "{\"issuedAtMs\":119000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",66,37],[\"robot-2\",52,14],[\"robot-3\",64,41],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",65,39]],\"scenario\":\"night-pick\",\"seq\":119,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-5\",60,2,60,2],[\"robot-6\",64,39,62,41]],[[\"robot-4\",54,1,54,2]],[[\"robot-1\",67,38,67,38],[\"robot-4\",54,2,54,2],[\"robot-6\",62,41,62,41]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [[2, "robot-1"]], "S2": [], "S4": [], "S6": [[2, "robot-6"]] }
+    },
+    {
+      "id": "fulfilment-120",
+      "canonical": "{\"issuedAtMs\":120000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",66,33],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":120,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",67,34,67,34],[\"robot-2\",52,12,51,13],[\"robot-4\",54,2,54,2],[\"robot-5\",62,4,63,5],[\"robot-6\",11,36,12,35]],[[\"robot-2\",51,12,51,13],[\"robot-6\",11,35,12,35]],[[\"robot-2\",51,13,51,13],[\"robot-5\",63,5,63,5],[\"robot-6\",12,35,12,35]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [[0, "robot-1"]], "S2": [], "S4": [[2, "robot-5"]], "S6": [[0, "robot-2"]] }
+    },
+    {
+      "id": "fulfilment-121",
+      "canonical": "{\"issuedAtMs\":121000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",66,20],[\"robot-2\",66,24],[\"robot-3\",52,9],[\"robot-4\",65,22],[\"robot-5\",65,20],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":121,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-3\",54,11,54,12],[\"robot-5\",65,20,66,22],[\"robot-6\",9,34,11,34]],[[\"robot-1\",67,21,67,22],[\"robot-3\",53,11,54,12],[\"robot-4\",67,23,67,22],[\"robot-5\",65,21,66,22],[\"robot-6\",11,34,11,34]],[[\"robot-1\",67,21,67,22],[\"robot-2\",67,21,67,21],[\"robot-3\",53,12,54,12],[\"robot-4\",67,21,67,22],[\"robot-5\",66,22,66,22]],[[\"robot-1\",67,22,67,22],[\"robot-3\",54,12,54,12],[\"robot-4\",67,22,67,22]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [
+          [1, "robot-1"],
+          [1, "robot-4"],
+          [2, "robot-2"],
+          [2, "robot-2"],
+          [2, "robot-4"]
+        ],
+        "S2": [
+          [2, "robot-1,robot-2"],
+          [2, "robot-1,robot-4"],
+          [2, "robot-2,robot-4"]
+        ],
+        "S4": [[0, "robot-3"]],
+        "S6": [[2, "robot-3"]]
+      }
+    },
+    {
+      "id": "fulfilment-122",
+      "canonical": "{\"issuedAtMs\":122000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",67,34],[\"robot-2\",68,34],[\"robot-3\",52,9],[\"robot-4\",65,33],[\"robot-5\",66,39],[\"robot-6\",66,37]],\"scenario\":\"night-pick\",\"seq\":122,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-2\",68,35,70,36],[\"robot-6\",67,36,66,36]],[[\"robot-3\",53,10,56,12],[\"robot-5\",66,38,66,36]],[[\"robot-1\",68,34,68,33],[\"robot-2\",70,35,70,36],[\"robot-3\",54,11,56,12],[\"robot-6\",64,36,66,36]],[[\"robot-1\",69,34,68,33],[\"robot-2\",70,35,70,36],[\"robot-3\",55,12,56,12],[\"robot-4\",65,33,65,33],[\"robot-5\",65,35,66,36],[\"robot-6\",66,36,66,36]],[[\"robot-1\",68,33,68,33],[\"robot-2\",70,36,70,36],[\"robot-3\",56,12,56,12],[\"robot-5\",66,36,66,36]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [
+          [0, "robot-2"],
+          [0, "robot-6"],
+          [4, "robot-1"]
+        ],
+        "S2": [[4, "robot-5,robot-6"]],
+        "S4": [
+          [1, "robot-3"],
+          [2, "robot-2"],
+          [3, "robot-1"]
+        ],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-123",
+      "canonical": "{\"issuedAtMs\":123000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":123,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",51,14,57,13],[\"robot-2\",52,13,51,13],[\"robot-3\",51,9,57,2],[\"robot-4\",52,2,52,3],[\"robot-5\",61,3,59,2],[\"robot-6\",9,34,10,28]],[[\"robot-1\",51,13,57,13],[\"robot-2\",51,13,51,13],[\"robot-3\",51,8,57,2],[\"robot-4\",52,3,52,3],[\"robot-5\",61,2,59,2],[\"robot-6\",10,34,10,28]],[[\"robot-1\",51,14,57,13],[\"robot-2\",51,14,51,13],[\"robot-3\",51,9,57,2],[\"robot-4\",52,4,52,3],[\"robot-5\",61,1,59,2],[\"robot-6\",10,35,10,28]],[[\"robot-1\",51,13,57,13],[\"robot-2\",51,15,51,13],[\"robot-3\",52,9,57,2],[\"robot-4\",53,4,52,3],[\"robot-5\",62,1,59,2],[\"robot-6\",10,34,10,28]],[[\"robot-1\",52,13,57,13],[\"robot-2\",51,16,51,13],[\"robot-3\",52,8,57,2],[\"robot-4\",54,4,52,3],[\"robot-5\",63,1,59,2],[\"robot-6\",10,33,10,28]],[[\"robot-1\",52,14,57,13],[\"robot-2\",51,15,51,13],[\"robot-3\",51,8,57,2],[\"robot-4\",54,3,52,3],[\"robot-5\",64,1,59,2],[\"robot-6\",10,34,10,28]],[[\"robot-1\",52,15,57,13],[\"robot-2\",51,16,51,13],[\"robot-3\",51,7,57,2],[\"robot-4\",53,3,52,3],[\"robot-5\",63,1,59,2],[\"robot-6\",9,34,10,28]],[[\"robot-1\",52,14,57,13],[\"robot-2\",50,16,51,13],[\"robot-3\",51,6,57,2],[\"robot-4\",53,4,52,3],[\"robot-5\",63,2,59,2],[\"robot-6\",9,35,10,28]],[[\"robot-1\",52,15,57,13],[\"robot-2\",50,15,51,13],[\"robot-3\",51,7,57,2],[\"robot-4\",52,4,52,3],[\"robot-5\",63,3,59,2],[\"robot-6\",10,35,10,28]],[[\"robot-1\",51,15,57,13],[\"robot-2\",50,14,51,13],[\"robot-3\",50,7,57,2],[\"robot-4\",51,4,52,3],[\"robot-5\",63,2,59,2],[\"robot-6\",10,36,10,28]],[[\"robot-1\",52,15,57,13],[\"robot-2\",51,14,51,13],[\"robot-3\",50,6,57,2],[\"robot-4\",51,3,52,3],[\"robot-5\",63,3,59,2],[\"robot-6\",10,35,10,28]],[[\"robot-1\",51,15,57,13],[\"robot-2\",51,13,51,13],[\"robot-3\",49,6,57,2],[\"robot-4\",50,3,52,3],[\"robot-5\",63,4,59,2],[\"robot-6\",11,35,10,28]],[[\"robot-1\",51,16,57,13],[\"robot-2\",51,14,51,13],[\"robot-3\",49,7,57,2],[\"robot-4\",51,3,52,3],[\"robot-5\",62,4,59,2],[\"robot-6\",11,36,10,28]],[[\"robot-1\",51,15,57,13],[\"robot-2\",50,14,51,13],[\"robot-3\",49,8,57,2],[\"robot-4\",51,4,52,3],[\"robot-5\",62,3,59,2],[\"robot-6\",12,36,10,28]],[[\"robot-1\",51,14,57,13],[\"robot-2\",49,14,51,13],[\"robot-3\",48,8,57,2],[\"robot-4\",50,4,52,3],[\"robot-5\",62,4,59,2],[\"robot-6\",12,35,10,28]],[[\"robot-1\",51,13,57,13],[\"robot-2\",48,14,51,13],[\"robot-3\",49,8,57,2],[\"robot-4\",51,4,52,3],[\"robot-5\",63,4,59,2],[\"robot-6\",13,35,10,28]],[[\"robot-1\",51,12,57,13],[\"robot-2\",48,13,51,13],[\"robot-3\",50,8,57,2],[\"robot-4\",51,3,52,3],[\"robot-5\",62,4,59,2],[\"robot-6\",14,35,10,28]],[[\"robot-1\",51,11,57,13],[\"robot-2\",48,14,51,13],[\"robot-3\",50,9,57,2],[\"robot-4\",51,2,52,3],[\"robot-5\",61,4,59,2],[\"robot-6\",15,35,10,28]],[[\"robot-1\",50,11,57,13],[\"robot-2\",47,14,51,13],[\"robot-3\",50,8,57,2],[\"robot-4\",51,1,52,3],[\"robot-5\",60,4,59,2],[\"robot-6\",15,34,10,28]],[[\"robot-1\",51,11,57,13],[\"robot-2\",46,14,51,13],[\"robot-3\",50,7,57,2],[\"robot-4\",52,1,52,3],[\"robot-5\",60,3,59,2],[\"robot-6\",15,33,10,28]],[[\"robot-1\",51,12,57,13],[\"robot-2\",47,14,51,13],[\"robot-3\",50,8,57,2],[\"robot-4\",53,1,52,3],[\"robot-5\",61,3,59,2],[\"robot-6\",15,32,10,28]],[[\"robot-1\",51,11,57,13],[\"robot-2\",46,14,51,13],[\"robot-3\",50,9,57,2],[\"robot-4\",53,2,52,3],[\"robot-5\",62,3,59,2],[\"robot-6\",14,32,10,28]],[[\"robot-1\",51,12,57,13],[\"robot-2\",47,14,51,13],[\"robot-3\",50,8,57,2],[\"robot-4\",54,2,52,3],[\"robot-5\",63,3,59,2],[\"robot-6\",14,33,10,28]],[[\"robot-1\",51,13,57,13],[\"robot-2\",46,14,51,13],[\"robot-3\",49,8,57,2],[\"robot-4\",54,3,52,3],[\"robot-5\",63,4,59,2],[\"robot-6\",14,32,10,28]],[[\"robot-1\",51,14,57,13],[\"robot-2\",47,14,51,13],[\"robot-3\",50,8,57,2],[\"robot-4\",53,3,52,3],[\"robot-5\",62,4,59,2],[\"robot-6\",13,32,10,28]],[[\"robot-1\",52,14,57,13],[\"robot-2\",47,15,51,13],[\"robot-3\",50,9,57,2],[\"robot-4\",53,4,52,3],[\"robot-5\",62,3,59,2],[\"robot-6\",14,32,10,28]],[[\"robot-1\",52,13,57,13],[\"robot-2\",47,14,51,13],[\"robot-3\",49,9,57,2],[\"robot-4\",52,4,52,3],[\"robot-5\",61,3,59,2],[\"robot-6\",14,33,10,28]],[[\"robot-1\",52,14,57,13],[\"robot-2\",46,14,51,13],[\"robot-3\",49,10,57,2],[\"robot-4\",51,4,52,3],[\"robot-5\",61,4,59,2],[\"robot-6\",15,33,10,28]],[[\"robot-1\",51,14,57,13],[\"robot-2\",46,13,51,13],[\"robot-3\",49,9,57,2],[\"robot-4\",50,4,52,3],[\"robot-5\",60,4,59,2],[\"robot-6\",15,34,10,28]],[[\"robot-1\",52,14,57,13],[\"robot-2\",47,13,51,13],[\"robot-3\",49,8,57,2],[\"robot-4\",51,4,52,3],[\"robot-5\",61,4,59,2],[\"robot-6\",15,35,10,28]],[[\"robot-1\",52,13,57,13],[\"robot-2\",48,13,51,13],[\"robot-3\",49,7,57,2],[\"robot-4\",51,3,52,3],[\"robot-5\",62,4,59,2],[\"robot-6\",14,35,10,28]],[[\"robot-1\",51,13,57,13],[\"robot-2\",47,13,51,13],[\"robot-3\",48,7,57,2],[\"robot-4\",51,4,52,3],[\"robot-5\",63,4,59,2],[\"robot-6\",15,35,10,28]],[[\"robot-1\",52,13,57,13],[\"robot-2\",47,14,51,13],[\"robot-3\",48,6,57,2],[\"robot-4\",51,3,52,3],[\"robot-5\",64,4,59,2],[\"robot-6\",14,35,10,28]],[[\"robot-1\",52,14,57,13],[\"robot-2\",47,13,51,13],[\"robot-3\",48,5,57,2],[\"robot-4\",52,3,52,3],[\"robot-5\",63,4,59,2],[\"robot-6\",14,34,10,28]],[[\"robot-1\",52,13,57,13],[\"robot-2\",47,14,51,13],[\"robot-3\",48,4,57,2],[\"robot-4\",52,4,52,3],[\"robot-5\",63,3,59,2],[\"robot-6\",14,33,10,28]],[[\"robot-1\",52,14,57,13],[\"robot-2\",47,13,51,13],[\"robot-3\",47,4,57,2],[\"robot-4\",53,4,52,3],[\"robot-5\",62,3,59,2],[\"robot-6\",13,33,10,28]],[[\"robot-1\",53,14,57,13],[\"robot-2\",47,14,51,13],[\"robot-3\",46,4,57,2],[\"robot-4\",53,3,52,3],[\"robot-5\",62,4,59,2],[\"robot-6\",12,33,10,28]],[[\"robot-1\",53,15,57,13],[\"robot-2\",48,14,51,13],[\"robot-3\",47,4,57,2],[\"robot-4\",52,3,52,3],[\"robot-5\",61,4,59,2],[\"robot-6\",12,32,10,28]],[[\"robot-1\",54,15,57,13],[\"robot-2\",49,14,51,13],[\"robot-3\",46,4,57,2],[\"robot-4\",52,4,52,3],[\"robot-5\",60,4,59,2],[\"robot-6\",12,33,10,28]],[[\"robot-1\",53,15,57,13],[\"robot-2\",49,15,51,13],[\"robot-3\",46,5,57,2],[\"robot-4\",52,3,52,3],[\"robot-5\",61,4,59,2],[\"robot-6\",12,32,10,28]],[[\"robot-1\",54,15,57,13],[\"robot-2\",50,15,51,13],[\"robot-3\",46,4,57,2],[\"robot-4\",51,3,52,3],[\"robot-5\",62,4,59,2],[\"robot-6\",11,32,10,28]],[[\"robot-1\",54,16,57,13],[\"robot-2\",50,14,51,13],[\"robot-3\",46,5,57,2],[\"robot-4\",51,4,52,3],[\"robot-5\",61,4,59,2],[\"robot-6\",11,33,10,28]],[[\"robot-1\",53,16,57,13],[\"robot-2\",51,14,51,13],[\"robot-3\",47,5,57,2],[\"robot-4\",50,4,52,3],[\"robot-5\",61,3,59,2],[\"robot-6\",12,33,10,28]],[[\"robot-1\",53,15,57,13],[\"robot-2\",51,15,51,13],[\"robot-3\",47,6,57,2],[\"robot-4\",51,4,52,3],[\"robot-5\",61,4,59,2],[\"robot-6\",11,33,10,28]],[[\"robot-1\",53,16,57,13],[\"robot-2\",50,15,51,13],[\"robot-3\",46,6,57,2],[\"robot-4\",52,4,52,3],[\"robot-5\",61,3,59,2],[\"robot-6\",11,34,10,28]],[[\"robot-1\",53,15,57,13],[\"robot-2\",51,15,51,13],[\"robot-3\",47,6,57,2],[\"robot-4\",51,4,52,3],[\"robot-5\",61,4,59,2],[\"robot-6\",10,34,10,28]],[[\"robot-1\",52,15,57,13],[\"robot-2\",50,15,51,13],[\"robot-3\",48,6,57,2],[\"robot-4\",50,4,52,3],[\"robot-5\",61,3,59,2],[\"robot-6\",9,34,10,28]],[[\"robot-1\",51,15,57,13],[\"robot-2\",50,16,51,13],[\"robot-3\",48,7,57,2],[\"robot-4\",50,3,52,3],[\"robot-5\",62,3,59,2],[\"robot-6\",9,35,10,28]],[[\"robot-1\",50,15,57,13],[\"robot-2\",50,17,51,13],[\"robot-3\",48,8,57,2],[\"robot-4\",49,3,52,3],[\"robot-5\",61,3,59,2],[\"robot-6\",9,34,10,28]],[[\"robot-1\",50,16,57,13],[\"robot-2\",50,16,51,13],[\"robot-3\",47,8,57,2],[\"robot-4\",49,2,52,3],[\"robot-5\",61,4,59,2],[\"robot-6\",9,33,10,28]],[[\"robot-1\",50,15,57,13],[\"robot-2\",50,15,51,13],[\"robot-3\",48,8,57,2],[\"robot-4\",48,2,52,3],[\"robot-5\",61,3,59,2],[\"robot-6\",9,32,10,28]],[[\"robot-1\",51,15,57,13],[\"robot-2\",49,15,51,13],[\"robot-3\",49,8,57,2],[\"robot-4\",47,2,52,3],[\"robot-5\",62,3,59,2],[\"robot-6\",10,32,10,28]],[[\"robot-1\",50,15,57,13],[\"robot-2\",50,15,51,13],[\"robot-3\",49,9,57,2],[\"robot-4\",47,1,52,3],[\"robot-5\",62,4,59,2],[\"robot-6\",11,32,10,28]],[[\"robot-1\",50,14,57,13],[\"robot-2\",50,14,51,13],[\"robot-3\",49,8,57,2],[\"robot-4\",46,1,52,3],[\"robot-5\",62,3,59,2],[\"robot-6\",11,33,10,28]],[[\"robot-1\",50,15,57,13],[\"robot-2\",50,15,51,13],[\"robot-3\",48,8,57,2],[\"robot-4\",47,1,52,3],[\"robot-5\",62,4,59,2],[\"robot-6\",11,32,10,28]],[[\"robot-1\",49,15,57,13],[\"robot-2\",50,14,51,13],[\"robot-3\",48,7,57,2],[\"robot-4\",47,2,52,3],[\"robot-5\",61,4,59,2],[\"robot-6\",11,31,10,28]],[[\"robot-1\",50,15,57,13],[\"robot-2\",49,14,51,13],[\"robot-3\",49,7,57,2],[\"robot-4\",48,2,52,3],[\"robot-5\",62,4,59,2],[\"robot-6\",11,30,10,28]],[[\"robot-1\",51,15,57,13],[\"robot-2\",48,14,51,13],[\"robot-3\",48,7,57,2],[\"robot-4\",49,2,52,3],[\"robot-5\",61,4,59,2],[\"robot-6\",11,29,10,28]],[[\"robot-1\",51,14,57,13],[\"robot-2\",47,14,51,13],[\"robot-3\",49,7,57,2],[\"robot-4\",48,2,52,3],[\"robot-5\",61,3,59,2],[\"robot-6\",10,29,10,28]],[[\"robot-1\",51,13,57,13],[\"robot-2\",47,15,51,13],[\"robot-3\",50,7,57,2],[\"robot-4\",48,3,52,3],[\"robot-5\",61,2,59,2],[\"robot-6\",11,29,10,28]],[[\"robot-1\",51,12,57,13],[\"robot-2\",47,14,51,13],[\"robot-3\",49,7,57,2],[\"robot-4\",47,3,52,3],[\"robot-5\",62,2,59,2],[\"robot-6\",11,30,10,28]],[[\"robot-1\",50,12,57,13],[\"robot-2\",47,15,51,13],[\"robot-3\",50,7,57,2],[\"robot-4\",46,3,52,3],[\"robot-5\",63,2,59,2],[\"robot-6\",11,29,10,28]],[[\"robot-1\",51,12,57,13],[\"robot-2\",48,15,51,13],[\"robot-3\",51,7,57,2],[\"robot-4\",46,4,52,3],[\"robot-5\",63,3,59,2],[\"robot-6\",11,30,10,28]],[[\"robot-1\",50,12,57,13],[\"robot-2\",48,14,51,13],[\"robot-3\",50,7,57,2],[\"robot-4\",46,5,52,3],[\"robot-5\",62,3,59,2],[\"robot-6\",11,29,10,28]],[[\"robot-1\",50,11,57,13],[\"robot-2\",48,15,51,13],[\"robot-3\",50,8,57,2],[\"robot-4\",47,5,52,3],[\"robot-5\",61,3,59,2],[\"robot-6\",11,28,10,28]],[[\"robot-1\",50,12,57,13],[\"robot-2\",47,15,51,13],[\"robot-3\",50,7,57,2],[\"robot-4\",48,5,52,3],[\"robot-5\",60,3,59,2],[\"robot-6\",11,27,10,28]],[[\"robot-1\",51,12,57,13],[\"robot-2\",47,14,51,13],[\"robot-3\",49,7,57,2],[\"robot-4\",48,4,52,3],[\"robot-5\",60,4,59,2],[\"robot-6\",10,27,10,28]],[[\"robot-1\",51,11,57,13],[\"robot-2\",46,14,51,13],[\"robot-3\",49,8,57,2],[\"robot-4\",48,3,52,3],[\"robot-5\",60,3,59,2],[\"robot-6\",11,27,10,28]],[[\"robot-1\",50,11,57,13],[\"robot-2\",46,13,51,13],[\"robot-3\",48,8,57,2],[\"robot-4\",48,2,52,3],[\"robot-5\",60,2,59,2],[\"robot-6\",11,28,10,28]],[[\"robot-1\",49,11,57,13],[\"robot-2\",47,13,51,13],[\"robot-3\",48,9,57,2],[\"robot-4\",47,2,52,3],[\"robot-5\",59,2,59,2],[\"robot-6\",11,27,10,28]],[[\"robot-1\",50,11,57,13],[\"robot-2\",47,12,51,13],[\"robot-3\",48,8,57,2],[\"robot-4\",47,1,52,3],[\"robot-5\",59,3,59,2],[\"robot-6\",10,27,10,28]],[[\"robot-1\",51,11,57,13],[\"robot-2\",48,12,51,13],[\"robot-3\",48,7,57,2],[\"robot-4\",46,1,52,3],[\"robot-5\",60,3,59,2],[\"robot-6\",11,27,10,28]],[[\"robot-1\",51,12,57,13],[\"robot-2\",49,12,51,13],[\"robot-3\",48,8,57,2],[\"robot-4\",46,2,52,3],[\"robot-5\",60,2,59,2],[\"robot-6\",11,28,10,28]],[[\"robot-1\",51,13,57,13],[\"robot-2\",50,12,51,13],[\"robot-3\",47,8,57,2],[\"robot-4\",46,1,52,3],[\"robot-5\",60,1,59,2],[\"robot-6\",11,27,10,28]],[[\"robot-1\",52,13,57,13],[\"robot-2\",51,12,51,13],[\"robot-3\",47,7,57,2],[\"robot-4\",46,2,52,3],[\"robot-5\",59,1,59,2],[\"robot-6\",10,27,10,28]],[[\"robot-1\",53,13,57,13],[\"robot-2\",50,12,51,13],[\"robot-3\",46,7,57,2],[\"robot-4\",46,1,52,3],[\"robot-5\",59,2,59,2],[\"robot-6\",11,27,10,28]],[[\"robot-1\",53,14,57,13],[\"robot-2\",51,12,51,13],[\"robot-3\",46,8,57,2],[\"robot-4\",46,2,52,3],[\"robot-5\",59,3,59,2],[\"robot-6\",11,26,10,28]],[[\"robot-1\",54,14,57,13],[\"robot-2\",51,13,51,13],[\"robot-3\",46,7,57,2],[\"robot-4\",46,1,52,3],[\"robot-5\",59,2,59,2],[\"robot-6\",10,26,10,28]],[[\"robot-1\",53,14,57,13],[\"robot-2\",52,13,51,13],[\"robot-3\",46,6,57,2],[\"robot-4\",47,1,52,3],[\"robot-5\",58,2,59,2],[\"robot-6\",10,25,10,28]],[[\"robot-1\",53,15,57,13],[\"robot-2\",52,14,51,13],[\"robot-3\",46,5,57,2],[\"robot-4\",47,2,52,3],[\"robot-5\",57,2,59,2],[\"robot-6\",10,26,10,28]],[[\"robot-1\",52,15,57,13],[\"robot-2\",52,15,51,13],[\"robot-3\",47,5,57,2],[\"robot-4\",47,3,52,3],[\"robot-5\",58,2,59,2],[\"robot-6\",9,26,10,28]],[[\"robot-1\",53,15,57,13],[\"robot-2\",51,15,51,13],[\"robot-3\",47,4,57,2],[\"robot-4\",46,3,52,3],[\"robot-5\",58,1,59,2],[\"robot-6\",9,25,10,28]],[[\"robot-1\",54,15,57,13],[\"robot-2\",52,15,51,13],[\"robot-3\",48,4,57,2],[\"robot-4\",47,3,52,3],[\"robot-5\",58,2,59,2],[\"robot-6\",9,24,10,28]],[[\"robot-1\",55,15,57,13],[\"robot-2\",52,14,51,13],[\"robot-3\",48,3,57,2],[\"robot-4\",47,2,52,3],[\"robot-5\",58,1,59,2],[\"robot-6\",10,24,10,28]],[[\"robot-1\",55,14,57,13],[\"robot-2\",51,14,51,13],[\"robot-3\",49,3,57,2],[\"robot-4\",48,2,52,3],[\"robot-5\",57,1,59,2],[\"robot-6\",10,25,10,28]],[[\"robot-1\",56,14,57,13],[\"robot-2\",51,15,51,13],[\"robot-3\",48,3,57,2],[\"robot-4\",48,1,52,3],[\"robot-5\",58,1,59,2],[\"robot-6\",10,26,10,28]],[[\"robot-1\",56,13,57,13],[\"robot-2\",51,14,51,13],[\"robot-3\",49,3,57,2],[\"robot-4\",47,1,52,3],[\"robot-5\",57,1,59,2],[\"robot-6\",10,27,10,28]],[[\"robot-1\",56,14,57,13],[\"robot-2\",51,15,51,13],[\"robot-3\",49,4,57,2],[\"robot-4\",46,1,52,3],[\"robot-5\",56,1,59,2],[\"robot-6\",9,27,10,28]],[[\"robot-1\",56,13,57,13],[\"robot-2\",51,14,51,13],[\"robot-3\",50,4,57,2],[\"robot-4\",46,2,52,3],[\"robot-5\",57,1,59,2],[\"robot-6\",10,27,10,28]],[[\"robot-1\",55,13,57,13],[\"robot-2\",50,14,51,13],[\"robot-3\",50,3,57,2],[\"robot-4\",47,2,52,3],[\"robot-5\",56,1,59,2],[\"robot-6\",10,26,10,28]],[[\"robot-1\",55,12,57,13],[\"robot-2\",49,14,51,13],[\"robot-3\",51,3,57,2],[\"robot-4\",46,2,52,3],[\"robot-5\",57,1,59,2],[\"robot-6\",9,26,10,28]],[[\"robot-1\",55,13,57,13],[\"robot-2\",49,13,51,13],[\"robot-3\",50,3,57,2],[\"robot-4\",46,3,52,3],[\"robot-5\",57,2,59,2],[\"robot-6\",9,25,10,28]],[[\"robot-1\",55,12,57,13],[\"robot-2\",49,12,51,13],[\"robot-3\",50,4,57,2],[\"robot-4\",47,3,52,3],[\"robot-5\",57,3,59,2],[\"robot-6\",10,25,10,28]],[[\"robot-1\",55,11,57,13],[\"robot-2\",48,12,51,13],[\"robot-3\",49,4,57,2],[\"robot-4\",47,2,52,3],[\"robot-5\",57,2,59,2],[\"robot-6\",9,25,10,28]],[[\"robot-1\",54,11,57,13],[\"robot-2\",47,12,51,13],[\"robot-3\",50,4,57,2],[\"robot-4\",46,2,52,3],[\"robot-5\",57,1,59,2],[\"robot-6\",9,26,10,28]],[[\"robot-1\",55,11,57,13],[\"robot-2\",47,11,51,13],[\"robot-3\",51,4,57,2],[\"robot-4\",47,2,52,3],[\"robot-5\",56,1,59,2],[\"robot-6\",10,26,10,28]],[[\"robot-1\",54,11,57,13],[\"robot-2\",47,10,51,13],[\"robot-3\",52,4,57,2],[\"robot-4\",46,2,52,3],[\"robot-5\",57,1,59,2],[\"robot-6\",10,25,10,28]],[[\"robot-1\",55,11,57,13],[\"robot-2\",48,10,51,13],[\"robot-3\",52,3,57,2],[\"robot-4\",47,2,52,3],[\"robot-5\",58,1,59,2],[\"robot-6\",10,26,10,28]],[[\"robot-1\",55,12,57,13],[\"robot-2\",48,9,51,13],[\"robot-3\",53,3,57,2],[\"robot-4\",48,2,52,3],[\"robot-5\",58,2,59,2],[\"robot-6\",11,26,10,28]],[[\"robot-1\",56,12,57,13],[\"robot-2\",48,10,51,13],[\"robot-3\",53,2,57,2],[\"robot-4\",49,2,52,3],[\"robot-5\",58,3,59,2],[\"robot-6\",10,26,10,28]],[[\"robot-1\",56,13,57,13],[\"robot-2\",48,11,51,13],[\"robot-3\",53,1,57,2],[\"robot-4\",49,3,52,3],[\"robot-5\",57,3,59,2],[\"robot-6\",11,26,10,28]],[[\"robot-1\",56,12,57,13],[\"robot-2\",49,11,51,13],[\"robot-3\",54,1,57,2],[\"robot-4\",49,2,52,3],[\"robot-5\",57,2,59,2],[\"robot-6\",11,25,10,28]],[[\"robot-1\",56,11,57,13],[\"robot-2\",48,11,51,13],[\"robot-3\",54,2,57,2],[\"robot-4\",49,3,52,3],[\"robot-5\",57,3,59,2],[\"robot-6\",11,26,10,28]],[[\"robot-1\",55,11,57,13],[\"robot-2\",49,11,51,13],[\"robot-3\",54,3,57,2],[\"robot-4\",49,4,52,3],[\"robot-5\",57,4,59,2],[\"robot-6\",11,27,10,28]],[[\"robot-1\",56,11,57,13],[\"robot-2\",49,12,51,13],[\"robot-3\",55,3,57,2],[\"robot-4\",50,4,52,3],[\"robot-5\",56,4,59,2],[\"robot-6\",10,27,10,28]],[[\"robot-1\",56,12,57,13],[\"robot-2\",50,12,51,13],[\"robot-3\",54,3,57,2],[\"robot-4\",51,4,52,3],[\"robot-5\",57,4,59,2],[\"robot-6\",10,26,10,28]],[[\"robot-1\",56,11,57,13],[\"robot-2\",49,12,51,13],[\"robot-3\",55,3,57,2],[\"robot-4\",51,3,52,3],[\"robot-5\",56,4,59,2],[\"robot-6\",10,25,10,28]],[[\"robot-1\",56,12,57,13],[\"robot-2\",48,12,51,13],[\"robot-3\",55,4,57,2],[\"robot-4\",51,2,52,3],[\"robot-5\",56,3,59,2],[\"robot-6\",11,25,10,28]],[[\"robot-1\",56,11,57,13],[\"robot-2\",49,12,51,13],[\"robot-3\",56,4,57,2],[\"robot-4\",51,1,52,3],[\"robot-5\",55,3,59,2],[\"robot-6\",11,26,10,28]],[[\"robot-1\",55,11,57,13],[\"robot-2\",49,13,51,13],[\"robot-3\",57,4,57,2],[\"robot-4\",50,1,52,3],[\"robot-5\",55,4,59,2],[\"robot-6\",11,27,10,28]],[[\"robot-1\",54,11,57,13],[\"robot-2\",49,14,51,13],[\"robot-3\",58,4,57,2],[\"robot-4\",51,1,52,3],[\"robot-5\",55,3,59,2],[\"robot-6\",11,28,10,28]],[[\"robot-1\",54,12,57,13],[\"robot-2\",49,15,51,13],[\"robot-3\",57,4,57,2],[\"robot-4\",52,1,52,3],[\"robot-5\",56,3,59,2],[\"robot-6\",11,27,10,28]],[[\"robot-1\",55,12,57,13],[\"robot-2\",50,15,51,13],[\"robot-3\",57,3,57,2],[\"robot-4\",52,2,52,3],[\"robot-5\",55,3,59,2],[\"robot-6\",10,27,10,28]],[[\"robot-1\",56,12,57,13],[\"robot-2\",51,15,51,13],[\"robot-3\",57,2,57,2],[\"robot-4\",52,3,52,3],[\"robot-5\",55,2,59,2],[\"robot-6\",10,28,10,28]],[[\"robot-1\",56,13,57,13],[\"robot-2\",51,14,51,13],[\"robot-3\",58,2,57,2],[\"robot-4\",52,4,52,3],[\"robot-5\",56,2,59,2],[\"robot-6\",10,29,10,28]],[[\"robot-1\",55,13,57,13],[\"robot-2\",51,15,51,13],[\"robot-3\",57,2,57,2],[\"robot-4\",52,3,52,3],[\"robot-5\",57,2,59,2],[\"robot-6\",9,29,10,28]],[[\"robot-1\",56,13,57,13],[\"robot-2\",50,15,51,13],[\"robot-3\",57,1,57,2],[\"robot-4\",52,2,52,3],[\"robot-5\",57,3,59,2],[\"robot-6\",9,28,10,28]],[[\"robot-1\",56,14,57,13],[\"robot-2\",50,14,51,13],[\"robot-3\",58,1,57,2],[\"robot-4\",51,2,52,3],[\"robot-5\",57,2,59,2],[\"robot-6\",9,29,10,28]],[[\"robot-1\",57,14,57,13],[\"robot-2\",51,14,51,13],[\"robot-3\",58,2,57,2],[\"robot-4\",52,2,52,3],[\"robot-5\",58,2,59,2],[\"robot-6\",9,28,10,28]],[[\"robot-1\",57,13,57,13],[\"robot-2\",51,13,51,13],[\"robot-3\",57,2,57,2],[\"robot-4\",52,3,52,3],[\"robot-5\",59,2,59,2],[\"robot-6\",10,28,10,28]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": {
+        "S1": [],
+        "S2": [
+          [1, "robot-1,robot-2"],
+          [115, "robot-3,robot-5"]
+        ],
+        "S4": [],
+        "S6": []
+      }
+    },
+    {
+      "id": "fulfilment-124",
+      "canonical": "{\"issuedAtMs\":124000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":124,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",51,14,62,18],[\"robot-2\",52,15,56,12],[\"robot-3\",52,8,55,12],[\"robot-4\",53,1,50,9],[\"robot-5\",62,4,68,9],[\"robot-6\",10,33,15,17]],[[\"robot-1\",52,14,62,18],[\"robot-2\",52,16,56,12],[\"robot-3\",53,8,55,12],[\"robot-4\",53,2,50,9],[\"robot-5\",63,4,68,9],[\"robot-6\",9,33,15,17]],[[\"robot-1\",52,13,62,18],[\"robot-2\",51,16,56,12],[\"robot-3\",52,8,55,12],[\"robot-4\",53,3,50,9],[\"robot-5\",62,4,68,9],[\"robot-6\",9,34,15,17]],[[\"robot-1\",53,13,62,18],[\"robot-2\",52,16,56,12],[\"robot-3\",52,9,55,12],[\"robot-4\",53,4,50,9],[\"robot-5\",63,4,68,9],[\"robot-6\",10,34,15,17]],[[\"robot-1\",54,13,62,18],[\"robot-2\",52,15,56,12],[\"robot-3\",51,9,55,12],[\"robot-4\",52,4,50,9],[\"robot-5\",63,3,68,9],[\"robot-6\",11,34,15,17]],[[\"robot-1\",55,13,62,18],[\"robot-2\",51,15,56,12],[\"robot-3\",50,9,55,12],[\"robot-4\",52,3,50,9],[\"robot-5\",63,2,68,9],[\"robot-6\",11,33,15,17]],[[\"robot-1\",55,12,62,18],[\"robot-2\",51,14,56,12],[\"robot-3\",51,9,55,12],[\"robot-4\",51,3,50,9],[\"robot-5\",64,2,68,9],[\"robot-6\",12,33,15,17]],[[\"robot-1\",55,13,62,18],[\"robot-2\",50,14,56,12],[\"robot-3\",51,8,55,12],[\"robot-4\",51,4,50,9],[\"robot-5\",63,2,68,9],[\"robot-6\",13,33,15,17]],[[\"robot-1\",55,14,62,18],[\"robot-2\",49,14,56,12],[\"robot-3\",51,7,55,12],[\"robot-4\",51,3,50,9],[\"robot-5\",64,2,68,9],[\"robot-6\",12,33,15,17]],[[\"robot-1\",56,14,62,18],[\"robot-2\",49,15,56,12],[\"robot-3\",50,7,55,12],[\"robot-4\",50,3,50,9],[\"robot-5\",65,2,68,9],[\"robot-6\",13,33,15,17]],[[\"robot-1\",57,14,62,18],[\"robot-2\",48,15,56,12],[\"robot-3\",50,6,55,12],[\"robot-4\",50,4,50,9],[\"robot-5\",65,3,68,9],[\"robot-6\",13,32,15,17]],[[\"robot-1\",58,14,62,18],[\"robot-2\",48,14,56,12],[\"robot-3\",50,7,55,12],[\"robot-4\",51,4,50,9],[\"robot-5\",65,2,68,9],[\"robot-6\",12,32,15,17]],[[\"robot-1\",58,13,62,18],[\"robot-2\",48,13,56,12],[\"robot-3\",50,8,55,12],[\"robot-4\",52,4,50,9],[\"robot-5\",65,1,68,9],[\"robot-6\",12,33,15,17]],[[\"robot-1\",59,13,62,18],[\"robot-2\",47,13,56,12],[\"robot-3\",51,8,55,12],[\"robot-4\",53,4,50,9],[\"robot-5\",66,1,68,9],[\"robot-6\",12,32,15,17]],[[\"robot-1\",58,13,62,18],[\"robot-2\",47,12,56,12],[\"robot-3\",51,9,55,12],[\"robot-4\",52,4,50,9],[\"robot-5\",66,2,68,9],[\"robot-6\",12,33,15,17]],[[\"robot-1\",59,13,62,18],[\"robot-2\",48,12,56,12],[\"robot-3\",50,9,55,12],[\"robot-4\",52,3,50,9],[\"robot-5\",67,2,68,9],[\"robot-6\",13,33,15,17]],[[\"robot-1\",59,12,62,18],[\"robot-2\",48,11,56,12],[\"robot-3\",51,9,55,12],[\"robot-4\",52,2,50,9],[\"robot-5\",67,1,68,9],[\"robot-6\",14,33,15,17]],[[\"robot-1\",60,12,62,18],[\"robot-2\",49,11,56,12],[\"robot-3\",50,9,55,12],[\"robot-4\",52,3,50,9],[\"robot-5\",66,1,68,9],[\"robot-6\",14,34,15,17]],[[\"robot-1\",59,12,62,18],[\"robot-2\",48,11,56,12],[\"robot-3\",49,9,55,12],[\"robot-4\",52,4,50,9],[\"robot-5\",65,1,68,9],[\"robot-6\",13,34,15,17]],[[\"robot-1\",60,12,62,18],[\"robot-2\",47,11,56,12],[\"robot-3\",49,10,55,12],[\"robot-4\",51,4,50,9],[\"robot-5\",64,1,68,9],[\"robot-6\",14,34,15,17]],[[\"robot-1\",60,11,62,18],[\"robot-2\",48,11,56,12],[\"robot-3\",48,10,55,12],[\"robot-4\",50,4,50,9],[\"robot-5\",65,1,68,9],[\"robot-6\",15,34,15,17]],[[\"robot-1\",61,11,62,18],[\"robot-2\",49,11,56,12],[\"robot-3\",48,11,55,12],[\"robot-4\",49,4,50,9],[\"robot-5\",65,2,68,9],[\"robot-6\",15,35,15,17]],[[\"robot-1\",60,11,62,18],[\"robot-2\",49,10,56,12],[\"robot-3\",49,11,55,12],[\"robot-4\",49,3,50,9],[\"robot-5\",65,3,68,9],[\"robot-6\",15,34,15,17]],[[\"robot-1\",61,11,62,18],[\"robot-2\",49,9,56,12],[\"robot-3\",50,11,55,12],[\"robot-4\",49,4,50,9],[\"robot-5\",66,3,68,9],[\"robot-6\",15,33,15,17]],[[\"robot-1\",61,12,62,18],[\"robot-2\",49,10,56,12],[\"robot-3\",49,11,55,12],[\"robot-4\",50,4,50,9],[\"robot-5\",67,3,68,9],[\"robot-6\",15,34,15,17]],[[\"robot-1\",61,11,62,18],[\"robot-2\",49,11,56,12],[\"robot-3\",48,11,55,12],[\"robot-4\",51,4,50,9],[\"robot-5\",67,2,68,9],[\"robot-6\",15,33,15,17]],[[\"robot-1\",60,11,62,18],[\"robot-2\",49,12,56,12],[\"robot-3\",48,12,55,12],[\"robot-4\",51,3,50,9],[\"robot-5\",67,1,68,9],[\"robot-6\",14,33,15,17]],[[\"robot-1\",61,11,62,18],[\"robot-2\",49,11,56,12],[\"robot-3\",49,12,55,12],[\"robot-4\",50,3,50,9],[\"robot-5\",67,2,68,9],[\"robot-6\",15,33,15,17]],[[\"robot-1\",61,12,62,18],[\"robot-2\",48,11,56,12],[\"robot-3\",49,13,55,12],[\"robot-4\",49,3,50,9],[\"robot-5\",67,3,68,9],[\"robot-6\",16,33,15,17]],[[\"robot-1\",61,11,62,18],[\"robot-2\",47,11,56,12],[\"robot-3\",49,12,55,12],[\"robot-4\",50,3,50,9],[\"robot-5\",67,2,68,9],[\"robot-6\",16,32,15,17]],[[\"robot-1\",60,11,62,18],[\"robot-2\",46,11,56,12],[\"robot-3\",49,13,55,12],[\"robot-4\",49,3,50,9],[\"robot-5\",66,2,68,9],[\"robot-6\",16,31,15,17]],[[\"robot-1\",61,11,62,18],[\"robot-2\",47,11,56,12],[\"robot-3\",48,13,55,12],[\"robot-4\",48,3,50,9],[\"robot-5\",65,2,68,9],[\"robot-6\",16,30,15,17]],[[\"robot-1\",61,12,62,18],[\"robot-2\",48,11,56,12],[\"robot-3\",48,12,55,12],[\"robot-4\",49,3,50,9],[\"robot-5\",65,1,68,9],[\"robot-6\",16,29,15,17]],[[\"robot-1\",60,12,62,18],[\"robot-2\",48,10,56,12],[\"robot-3\",47,12,55,12],[\"robot-4\",49,2,50,9],[\"robot-5\",66,1,68,9],[\"robot-6\",15,29,15,17]],[[\"robot-1\",59,12,62,18],[\"robot-2\",48,11,56,12],[\"robot-3\",48,12,55,12],[\"robot-4\",49,3,50,9],[\"robot-5\",67,1,68,9],[\"robot-6\",15,28,15,17]],[[\"robot-1\",59,13,62,18],[\"robot-2\",48,12,56,12],[\"robot-3\",47,12,55,12],[\"robot-4\",48,3,50,9],[\"robot-5\",68,1,68,9],[\"robot-6\",15,27,15,17]],[[\"robot-1\",59,14,62,18],[\"robot-2\",49,12,56,12],[\"robot-3\",47,13,55,12],[\"robot-4\",47,3,50,9],[\"robot-5\",68,2,68,9],[\"robot-6\",15,28,15,17]],[[\"robot-1\",59,13,62,18],[\"robot-2\",49,13,56,12],[\"robot-3\",47,12,55,12],[\"robot-4\",46,3,50,9],[\"robot-5\",67,2,68,9],[\"robot-6\",15,27,15,17]],[[\"robot-1\",58,13,62,18],[\"robot-2\",49,12,56,12],[\"robot-3\",46,12,55,12],[\"robot-4\",46,4,50,9],[\"robot-5\",68,2,68,9],[\"robot-6\",15,26,15,17]],[[\"robot-1\",59,13,62,18],[\"robot-2\",48,12,56,12],[\"robot-3\",46,11,55,12],[\"robot-4\",46,3,50,9],[\"robot-5\",68,1,68,9],[\"robot-6\",14,26,15,17]],[[\"robot-1\",58,13,62,18],[\"robot-2\",49,12,56,12],[\"robot-3\",46,12,55,12],[\"robot-4\",46,4,50,9],[\"robot-5\",68,2,68,9],[\"robot-6\",14,27,15,17]],[[\"robot-1\",57,13,62,18],[\"robot-2\",49,13,56,12],[\"robot-3\",46,13,55,12],[\"robot-4\",47,4,50,9],[\"robot-5\",68,1,68,9],[\"robot-6\",15,27,15,17]],[[\"robot-1\",58,13,62,18],[\"robot-2\",49,12,56,12],[\"robot-3\",46,14,55,12],[\"robot-4\",47,3,50,9],[\"robot-5\",67,1,68,9],[\"robot-6\",14,27,15,17]],[[\"robot-1\",58,14,62,18],[\"robot-2\",48,12,56,12],[\"robot-3\",46,15,55,12],[\"robot-4\",47,4,50,9],[\"robot-5\",68,1,68,9],[\"robot-6\",14,26,15,17]],[[\"robot-1\",59,14,62,18],[\"robot-2\",48,13,56,12],[\"robot-3\",46,14,55,12],[\"robot-4\",47,5,50,9],[\"robot-5\",68,2,68,9],[\"robot-6\",15,26,15,17]],[[\"robot-1\",58,14,62,18],[\"robot-2\",47,13,56,12],[\"robot-3\",46,15,55,12],[\"robot-4\",48,5,50,9],[\"robot-5\",68,3,68,9],[\"robot-6\",16,26,15,17]],[[\"robot-1\",58,15,62,18],[\"robot-2\",47,12,56,12],[\"robot-3\",46,14,55,12],[\"robot-4\",49,5,50,9],[\"robot-5\",68,2,68,9],[\"robot-6\",15,26,15,17]],[[\"robot-1\",57,15,62,18],[\"robot-2\",47,13,56,12],[\"robot-3\",47,14,55,12],[\"robot-4\",49,4,50,9],[\"robot-5\",68,3,68,9],[\"robot-6\",15,27,15,17]],[[\"robot-1\",57,14,62,18],[\"robot-2\",46,13,56,12],[\"robot-3\",48,14,55,12],[\"robot-4\",48,4,50,9],[\"robot-5\",67,3,68,9],[\"robot-6\",16,27,15,17]],[[\"robot-1\",57,13,62,18],[\"robot-2\",46,14,56,12],[\"robot-3\",48,13,55,12],[\"robot-4\",49,4,50,9],[\"robot-5\",67,4,68,9],[\"robot-6\",16,28,15,17]],[[\"robot-1\",57,14,62,18],[\"robot-2\",46,15,56,12],[\"robot-3\",47,13,55,12],[\"robot-4\",50,4,50,9],[\"robot-5\",66,4,68,9],[\"robot-6\",15,28,15,17]],[[\"robot-1\",57,13,62,18],[\"robot-2\",46,14,56,12],[\"robot-3\",48,13,55,12],[\"robot-4\",49,4,50,9],[\"robot-5\",65,4,68,9],[\"robot-6\",15,27,15,17]],[[\"robot-1\",58,13,62,18],[\"robot-2\",46,13,56,12],[\"robot-3\",48,14,55,12],[\"robot-4\",49,3,50,9],[\"robot-5\",65,3,68,9],[\"robot-6\",15,28,15,17]],[[\"robot-1\",57,13,62,18],[\"robot-2\",46,14,56,12],[\"robot-3\",48,15,55,12],[\"robot-4\",49,4,50,9],[\"robot-5\",65,2,68,9],[\"robot-6\",15,29,15,17]],[[\"robot-1\",57,14,62,18],[\"robot-2\",46,15,56,12],[\"robot-3\",47,15,55,12],[\"robot-4\",49,3,50,9],[\"robot-5\",65,3,68,9],[\"robot-6\",15,28,15,17]],[[\"robot-1\",58,14,62,18],[\"robot-2\",47,15,56,12],[\"robot-3\",47,14,55,12],[\"robot-4\",50,3,50,9],[\"robot-5\",66,3,68,9],[\"robot-6\",15,27,15,17]],[[\"robot-1\",58,13,62,18],[\"robot-2\",47,14,56,12],[\"robot-3\",46,14,55,12],[\"robot-4\",49,3,50,9],[\"robot-5\",66,4,68,9],[\"robot-6\",15,26,15,17]],[[\"robot-1\",59,13,62,18],[\"robot-2\",47,13,56,12],[\"robot-3\",46,15,55,12],[\"robot-4\",48,3,50,9],[\"robot-5\",66,5,68,9],[\"robot-6\",14,26,15,17]],[[\"robot-1\",59,14,62,18],[\"robot-2\",46,13,56,12],[\"robot-3\",46,14,55,12],[\"robot-4\",48,4,50,9],[\"robot-5\",67,5,68,9],[\"robot-6\",14,25,15,17]],[[\"robot-1\",59,15,62,18],[\"robot-2\",46,12,56,12],[\"robot-3\",47,14,55,12],[\"robot-4\",48,3,50,9],[\"robot-5\",68,5,68,9],[\"robot-6\",15,25,15,17]],[[\"robot-1\",59,16,62,18],[\"robot-2\",47,12,56,12],[\"robot-3\",47,13,55,12],[\"robot-4\",49,3,50,9],[\"robot-5\",68,6,68,9],[\"robot-6\",16,25,15,17]],[[\"robot-1\",59,17,62,18],[\"robot-2\",48,12,56,12],[\"robot-3\",46,13,55,12],[\"robot-4\",48,3,50,9],[\"robot-5\",67,6,68,9],[\"robot-6\",16,24,15,17]],[[\"robot-1\",59,18,62,18],[\"robot-2\",47,12,56,12],[\"robot-3\",47,13,55,12],[\"robot-4\",48,4,50,9],[\"robot-5\",68,6,68,9],[\"robot-6\",15,24,15,17]],[[\"robot-1\",58,18,62,18],[\"robot-2\",48,12,56,12],[\"robot-3\",47,14,55,12],[\"robot-4\",47,4,50,9],[\"robot-5\",68,5,68,9],[\"robot-6\",16,24,15,17]],[[\"robot-1\",57,18,62,18],[\"robot-2\",49,12,56,12],[\"robot-3\",48,14,55,12],[\"robot-4\",48,4,50,9],[\"robot-5\",68,6,68,9],[\"robot-6\",16,23,15,17]],[[\"robot-1\",57,19,62,18],[\"robot-2\",49,11,56,12],[\"robot-3\",47,14,55,12],[\"robot-4\",48,5,50,9],[\"robot-5\",68,5,68,9],[\"robot-6\",15,23,15,17]],[[\"robot-1\",57,18,62,18],[\"robot-2\",50,11,56,12],[\"robot-3\",47,15,55,12],[\"robot-4\",48,6,50,9],[\"robot-5\",67,5,68,9],[\"robot-6\",14,23,15,17]],[[\"robot-1\",58,18,62,18],[\"robot-2\",51,11,56,12],[\"robot-3\",46,15,55,12],[\"robot-4\",49,6,50,9],[\"robot-5\",68,5,68,9],[\"robot-6\",15,23,15,17]],[[\"robot-1\",59,18,62,18],[\"robot-2\",50,11,56,12],[\"robot-3\",46,14,55,12],[\"robot-4\",49,5,50,9],[\"robot-5\",67,5,68,9],[\"robot-6\",15,22,15,17]],[[\"robot-1\",59,17,62,18],[\"robot-2\",50,12,56,12],[\"robot-3\",46,13,55,12],[\"robot-4\",49,6,50,9],[\"robot-5\",68,5,68,9],[\"robot-6\",16,22,15,17]],[[\"robot-1\",60,17,62,18],[\"robot-2\",51,12,56,12],[\"robot-3\",46,14,55,12],[\"robot-4\",49,5,50,9],[\"robot-5\",68,6,68,9],[\"robot-6\",16,21,15,17]],[[\"robot-1\",60,18,62,18],[\"robot-2\",51,11,56,12],[\"robot-3\",46,15,55,12],[\"robot-4\",48,5,50,9],[\"robot-5\",68,7,68,9],[\"robot-6\",16,22,15,17]],[[\"robot-1\",60,17,62,18],[\"robot-2\",50,11,56,12],[\"robot-3\",47,15,55,12],[\"robot-4\",47,5,50,9],[\"robot-5\",68,8,68,9],[\"robot-6\",16,23,15,17]],[[\"robot-1\",59,17,62,18],[\"robot-2\",50,12,56,12],[\"robot-3\",48,15,55,12],[\"robot-4\",47,4,50,9],[\"robot-5\",68,7,68,9],[\"robot-6\",16,24,15,17]],[[\"robot-1\",60,17,62,18],[\"robot-2\",49,12,56,12],[\"robot-3\",48,14,55,12],[\"robot-4\",48,4,50,9],[\"robot-5\",68,6,68,9],[\"robot-6\",16,23,15,17]],[[\"robot-1\",60,18,62,18],[\"robot-2\",49,13,56,12],[\"robot-3\",48,15,55,12],[\"robot-4\",48,3,50,9],[\"robot-5\",68,7,68,9],[\"robot-6\",15,23,15,17]],[[\"robot-1\",60,19,62,18],[\"robot-2\",48,13,56,12],[\"robot-3\",47,15,55,12],[\"robot-4\",48,2,50,9],[\"robot-5\",67,7,68,9],[\"robot-6\",15,24,15,17]],[[\"robot-1\",60,18,62,18],[\"robot-2\",48,12,56,12],[\"robot-3\",48,15,55,12],[\"robot-4\",47,2,50,9],[\"robot-5\",66,7,68,9],[\"robot-6\",15,23,15,17]],[[\"robot-1\",60,19,62,18],[\"robot-2\",47,12,56,12],[\"robot-3\",49,15,55,12],[\"robot-4\",48,2,50,9],[\"robot-5\",67,7,68,9],[\"robot-6\",14,23,15,17]],[[\"robot-1\",60,18,62,18],[\"robot-2\",48,12,56,12],[\"robot-3\",50,15,55,12],[\"robot-4\",47,2,50,9],[\"robot-5\",68,7,68,9],[\"robot-6\",14,24,15,17]],[[\"robot-1\",61,18,62,18],[\"robot-2\",49,12,56,12],[\"robot-3\",51,15,55,12],[\"robot-4\",46,2,50,9],[\"robot-5\",67,7,68,9],[\"robot-6\",14,23,15,17]],[[\"robot-1\",61,19,62,18],[\"robot-2\",49,13,56,12],[\"robot-3\",51,14,55,12],[\"robot-4\",46,3,50,9],[\"robot-5\",67,8,68,9],[\"robot-6\",14,24,15,17]],[[\"robot-1\",61,18,62,18],[\"robot-2\",49,14,56,12],[\"robot-3\",52,14,55,12],[\"robot-4\",47,3,50,9],[\"robot-5\",66,8,68,9],[\"robot-6\",14,25,15,17]],[[\"robot-1\",62,18,62,18],[\"robot-2\",49,15,56,12],[\"robot-3\",52,15,55,12],[\"robot-4\",47,4,50,9],[\"robot-5\",66,9,68,9],[\"robot-6\",14,24,15,17]],[[\"robot-1\",62,17,62,18],[\"robot-2\",49,14,56,12],[\"robot-3\",53,15,55,12],[\"robot-4\",47,3,50,9],[\"robot-5\",66,8,68,9],[\"robot-6\",15,24,15,17]],[[\"robot-1\",62,16,62,18],[\"robot-2\",50,14,56,12],[\"robot-3\",53,14,55,12],[\"robot-4\",47,4,50,9],[\"robot-5\",67,8,68,9],[\"robot-6\",14,24,15,17]],[[\"robot-1\",62,17,62,18],[\"robot-2\",51,14,56,12],[\"robot-3\",53,13,55,12],[\"robot-4\",47,3,50,9],[\"robot-5\",66,8,68,9],[\"robot-6\",14,23,15,17]],[[\"robot-1\",62,16,62,18],[\"robot-2\",51,15,56,12],[\"robot-3\",54,13,55,12],[\"robot-4\",48,3,50,9],[\"robot-5\",66,7,68,9],[\"robot-6\",14,22,15,17]],[[\"robot-1\",63,16,62,18],[\"robot-2\",50,15,56,12],[\"robot-3\",54,14,55,12],[\"robot-4\",47,3,50,9],[\"robot-5\",65,7,68,9],[\"robot-6\",14,21,15,17]],[[\"robot-1\",63,17,62,18],[\"robot-2\",51,15,56,12],[\"robot-3\",55,14,55,12],[\"robot-4\",48,3,50,9],[\"robot-5\",64,7,68,9],[\"robot-6\",14,20,15,17]],[[\"robot-1\",62,17,62,18],[\"robot-2\",50,15,56,12],[\"robot-3\",54,14,55,12],[\"robot-4\",48,4,50,9],[\"robot-5\",65,7,68,9],[\"robot-6\",15,20,15,17]],[[\"robot-1\",61,17,62,18],[\"robot-2\",50,16,56,12],[\"robot-3\",54,13,55,12],[\"robot-4\",47,4,50,9],[\"robot-5\",65,8,68,9],[\"robot-6\",15,19,15,17]],[[\"robot-1\",61,18,62,18],[\"robot-2\",51,16,56,12],[\"robot-3\",55,13,55,12],[\"robot-4\",47,3,50,9],[\"robot-5\",65,7,68,9],[\"robot-6\",14,19,15,17]],[[\"robot-1\",61,17,62,18],[\"robot-2\",52,16,56,12],[\"robot-3\",56,13,55,12],[\"robot-4\",46,3,50,9],[\"robot-5\",64,7,68,9],[\"robot-6\",15,19,15,17]],[[\"robot-1\",61,16,62,18],[\"robot-2\",52,15,56,12],[\"robot-3\",55,13,55,12],[\"robot-4\",46,4,50,9],[\"robot-5\",64,6,68,9],[\"robot-6\",15,18,15,17]],[[\"robot-1\",61,15,62,18],[\"robot-2\",53,15,56,12],[\"robot-3\",55,12,55,12],[\"robot-4\",47,4,50,9],[\"robot-5\",65,6,68,9],[\"robot-6\",16,18,15,17]],[[\"robot-1\",60,15,62,18],[\"robot-2\",52,15,56,12],[\"robot-3\",56,12,55,12],[\"robot-4\",47,5,50,9],[\"robot-5\",65,7,68,9],[\"robot-6\",16,17,15,17]],[[\"robot-1\",60,14,62,18],[\"robot-2\",51,15,56,12],[\"robot-3\",55,12,55,12],[\"robot-4\",46,5,50,9],[\"robot-5\",65,8,68,9],[\"robot-6\",16,18,15,17]],[[\"robot-1\",60,15,62,18],[\"robot-2\",50,15,56,12],[\"robot-3\",54,12,55,12],[\"robot-4\",46,6,50,9],[\"robot-5\",66,8,68,9],[\"robot-6\",16,19,15,17]],[[\"robot-1\",60,14,62,18],[\"robot-2\",51,15,56,12],[\"robot-3\",55,12,55,12],[\"robot-4\",46,5,50,9],[\"robot-5\",65,8,68,9],[\"robot-6\",16,20,15,17]],[[\"robot-1\",61,14,62,18],[\"robot-2\",52,15,56,12],[\"robot-3\",55,13,55,12],[\"robot-4\",46,6,50,9],[\"robot-5\",64,8,68,9],[\"robot-6\",16,19,15,17]],[[\"robot-1\",61,13,62,18],[\"robot-2\",52,16,56,12],[\"robot-3\",56,13,55,12],[\"robot-4\",46,7,50,9],[\"robot-5\",64,9,68,9],[\"robot-6\",15,19,15,17]],[[\"robot-1\",61,14,62,18],[\"robot-2\",51,16,56,12],[\"robot-3\",56,12,55,12],[\"robot-4\",46,8,50,9],[\"robot-5\",63,9,68,9],[\"robot-6\",15,18,15,17]],[[\"robot-1\",61,15,62,18],[\"robot-2\",51,15,56,12],[\"robot-3\",56,11,55,12],[\"robot-4\",47,8,50,9],[\"robot-5\",64,9,68,9],[\"robot-6\",14,18,15,17]],[[\"robot-1\",62,15,62,18],[\"robot-2\",52,15,56,12],[\"robot-3\",55,11,55,12],[\"robot-4\",47,9,50,9],[\"robot-5\",65,9,68,9],[\"robot-6\",15,18,15,17]],[[\"robot-1\",62,14,62,18],[\"robot-2\",53,15,56,12],[\"robot-3\",54,11,55,12],[\"robot-4\",46,9,50,9],[\"robot-5\",66,9,68,9],[\"robot-6\",14,18,15,17]],[[\"robot-1\",62,13,62,18],[\"robot-2\",54,15,56,12],[\"robot-3\",54,12,55,12],[\"robot-4\",47,9,50,9],[\"robot-5\",67,9,68,9],[\"robot-6\",15,18,15,17]],[[\"robot-1\",63,13,62,18],[\"robot-2\",55,15,56,12],[\"robot-3\",55,12,55,12],[\"robot-4\",48,9,50,9],[\"robot-5\",68,9,68,9],[\"robot-6\",16,18,15,17]],[[\"robot-1\",64,13,62,18],[\"robot-2\",54,15,56,12],[\"robot-3\",54,12,55,12],[\"robot-4\",48,10,50,9],[\"robot-5\",68,8,68,9],[\"robot-6\",16,17,15,17]],[[\"robot-1\",63,13,62,18],[\"robot-2\",53,15,56,12],[\"robot-3\",55,12,55,12],[\"robot-4\",48,9,50,9],[\"robot-5\",68,9,68,9],[\"robot-6\",15,17,15,17]],[[\"robot-1\",62,13,62,18],[\"robot-2\",53,14,56,12],[\"robot-3\",54,12,55,12],[\"robot-4\",49,9,50,9],[\"robot-5\",68,8,68,9],[\"robot-6\",16,17,15,17]],[[\"robot-1\",61,13,62,18],[\"robot-2\",52,14,56,12],[\"robot-3\",55,12,55,12],[\"robot-4\",50,9,50,9],[\"robot-5\",67,8,68,9],[\"robot-6\",16,18,15,17]],[[\"robot-1\",61,14,62,18],[\"robot-2\",52,13,56,12],[\"robot-3\",54,12,55,12],[\"robot-4\",50,8,50,9],[\"robot-5\",67,7,68,9],[\"robot-6\",16,17,15,17]],[[\"robot-1\",61,15,62,18],[\"robot-2\",53,13,56,12],[\"robot-3\",54,11,55,12],[\"robot-4\",50,7,50,9],[\"robot-5\",67,6,68,9],[\"robot-6\",15,17,15,17]],[[\"robot-1\",61,14,62,18],[\"robot-2\",54,13,56,12],[\"robot-3\",55,11,55,12],[\"robot-4\",50,6,50,9],[\"robot-5\",68,6,68,9],[\"robot-6\",14,17,15,17]],[[\"robot-1\",61,15,62,18],[\"robot-2\",54,14,56,12],[\"robot-3\",55,12,55,12],[\"robot-4\",49,6,50,9],[\"robot-5\",68,7,68,9],[\"robot-6\",14,16,15,17]],[[\"robot-1\",61,16,62,18],[\"robot-2\",55,14,56,12],[\"robot-3\",54,12,55,12],[\"robot-4\",49,7,50,9],[\"robot-5\",67,7,68,9],[\"robot-6\",15,16,15,17]],[[\"robot-1\",61,17,62,18],[\"robot-2\",56,14,56,12],[\"robot-3\",55,12,55,12],[\"robot-4\",49,8,50,9],[\"robot-5\",68,7,68,9],[\"robot-6\",14,16,15,17]],[[\"robot-1\",61,18,62,18],[\"robot-2\",56,13,56,12],[\"robot-3\",56,12,55,12],[\"robot-4\",50,8,50,9],[\"robot-5\",68,8,68,9],[\"robot-6\",14,17,15,17]],[[\"robot-1\",62,18,62,18],[\"robot-2\",56,12,56,12],[\"robot-3\",55,12,55,12],[\"robot-4\",50,9,50,9],[\"robot-5\",68,9,68,9],[\"robot-6\",15,17,15,17]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [], "S4": [], "S6": [] }
+    },
+    {
+      "id": "fulfilment-125",
+      "canonical": "{\"issuedAtMs\":125000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",53,2],[\"robot-5\",62,3],[\"robot-6\",10,34]],\"scenario\":\"night-pick\",\"seq\":125,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",49,14,62,18],[\"robot-2\",53,14,50,18],[\"robot-3\",52,8,57,22],[\"robot-4\",53,1,48,13],[\"robot-5\",61,3,67,4],[\"robot-6\",10,33,6,32]],[[\"robot-1\",49,15,62,18],[\"robot-2\",52,14,50,18],[\"robot-3\",51,8,57,22],[\"robot-4\",53,2,48,13],[\"robot-5\",62,3,67,4],[\"robot-6\",11,33,6,32]],[[\"robot-1\",48,15,62,18],[\"robot-2\",52,13,50,18],[\"robot-3\",51,7,57,22],[\"robot-4\",53,3,48,13],[\"robot-5\",63,3,67,4],[\"robot-6\",12,33,6,32]],[[\"robot-1\",47,15,62,18],[\"robot-2\",51,13,50,18],[\"robot-3\",51,8,57,22],[\"robot-4\",54,3,48,13],[\"robot-5\",63,2,67,4],[\"robot-6\",11,33,6,32]],[[\"robot-1\",47,14,62,18],[\"robot-2\",51,12,50,18],[\"robot-3\",51,9,57,22],[\"robot-4\",53,3,48,13],[\"robot-5\",63,3,67,4],[\"robot-6\",11,34,6,32]],[[\"robot-1\",48,14,62,18],[\"robot-2\",51,13,50,18],[\"robot-3\",50,9,57,22],[\"robot-4\",52,3,48,13],[\"robot-5\",63,2,67,4],[\"robot-6\",10,34,6,32]],[[\"robot-1\",49,14,62,18],[\"robot-2\",51,14,50,18],[\"robot-3\",51,9,57,22],[\"robot-4\",52,2,48,13],[\"robot-5\",62,2,67,4],[\"robot-6\",10,33,6,32]],[[\"robot-1\",50,14,62,18],[\"robot-2\",50,14,50,18],[\"robot-3\",50,9,57,22],[\"robot-4\",51,2,48,13],[\"robot-5\",62,3,67,4],[\"robot-6\",10,32,6,32]],[[\"robot-1\",49,14,62,18],[\"robot-2\",50,15,50,18],[\"robot-3\",51,9,57,22],[\"robot-4\",51,1,48,13],[\"robot-5\",63,3,67,4],[\"robot-6\",10,33,6,32]],[[\"robot-1\",50,14,62,18],[\"robot-2\",49,15,50,18],[\"robot-3\",50,9,57,22],[\"robot-4\",50,1,48,13],[\"robot-5\",63,4,67,4],[\"robot-6\",9,33,6,32]],[[\"robot-1\",50,15,62,18],[\"robot-2\",49,14,50,18],[\"robot-3\",50,8,57,22],[\"robot-4\",50,2,48,13],[\"robot-5\",62,4,67,4],[\"robot-6\",8,33,6,32]],[[\"robot-1\",51,15,62,18],[\"robot-2\",49,15,50,18],[\"robot-3\",50,7,57,22],[\"robot-4\",50,3,48,13],[\"robot-5\",62,3,67,4],[\"robot-6\",8,34,6,32]],[[\"robot-1\",51,16,62,18],[\"robot-2\",49,14,50,18],[\"robot-3\",50,6,57,22],[\"robot-4\",50,2,48,13],[\"robot-5\",62,4,67,4],[\"robot-6\",8,33,6,32]],[[\"robot-1\",51,15,62,18],[\"robot-2\",48,14,50,18],[\"robot-3\",51,6,57,22],[\"robot-4\",50,3,48,13],[\"robot-5\",63,4,67,4],[\"robot-6\",7,33,6,32]],[[\"robot-1\",52,15,62,18],[\"robot-2\",48,13,50,18],[\"robot-3\",51,7,57,22],[\"robot-4\",49,3,48,13],[\"robot-5\",63,3,67,4],[\"robot-6\",7,34,6,32]],[[\"robot-1\",53,15,62,18],[\"robot-2\",47,13,50,18],[\"robot-3\",51,6,57,22],[\"robot-4\",50,3,48,13],[\"robot-5\",63,4,67,4],[\"robot-6\",7,35,6,32]],[[\"robot-1\",53,14,62,18],[\"robot-2\",46,13,50,18],[\"robot-3\",50,6,57,22],[\"robot-4\",51,3,48,13],[\"robot-5\",62,4,67,4],[\"robot-6\",7,34,6,32]],[[\"robot-1\",53,15,62,18],[\"robot-2\",47,13,50,18],[\"robot-3\",51,6,57,22],[\"robot-4\",51,4,48,13],[\"robot-5\",63,4,67,4],[\"robot-6\",7,33,6,32]],[[\"robot-1\",54,15,62,18],[\"robot-2\",47,12,50,18],[\"robot-3\",50,6,57,22],[\"robot-4\",50,4,48,13],[\"robot-5\",62,4,67,4],[\"robot-6\",7,34,6,32]],[[\"robot-1\",54,14,62,18],[\"robot-2\",47,11,50,18],[\"robot-3\",50,7,57,22],[\"robot-4\",50,3,48,13],[\"robot-5\",61,4,67,4],[\"robot-6\",7,33,6,32]],[[\"robot-1\",54,15,62,18],[\"robot-2\",47,10,50,18],[\"robot-3\",50,8,57,22],[\"robot-4\",50,2,48,13],[\"robot-5\",62,4,67,4],[\"robot-6\",7,32,6,32]],[[\"robot-1\",55,15,62,18],[\"robot-2\",48,10,50,18],[\"robot-3\",49,8,57,22],[\"robot-4\",50,1,48,13],[\"robot-5\",62,3,67,4],[\"robot-6\",6,32,6,32]],[[\"robot-1\",55,14,62,18],[\"robot-2\",49,10,50,18],[\"robot-3\",50,8,57,22],[\"robot-4\",49,1,48,13],[\"robot-5\",63,3,67,4],[\"robot-6\",6,33,6,32]],[[\"robot-1\",54,14,62,18],[\"robot-2\",49,11,50,18],[\"robot-3\",49,8,57,22],[\"robot-4\",49,2,48,13],[\"robot-5\",62,3,67,4],[\"robot-6\",5,33,6,32]],[[\"robot-1\",55,14,62,18],[\"robot-2\",49,10,50,18],[\"robot-3\",49,9,57,22],[\"robot-4\",48,2,48,13],[\"robot-5\",62,4,67,4],[\"robot-6\",5,32,6,32]],[[\"robot-1\",56,14,62,18],[\"robot-2\",49,11,50,18],[\"robot-3\",48,9,57,22],[\"robot-4\",47,2,48,13],[\"robot-5\",62,3,67,4],[\"robot-6\",5,33,6,32]],[[\"robot-1\",55,14,62,18],[\"robot-2\",49,10,50,18],[\"robot-3\",49,9,57,22],[\"robot-4\",47,3,48,13],[\"robot-5\",63,3,67,4],[\"robot-6\",5,34,6,32]],[[\"robot-1\",55,15,62,18],[\"robot-2\",49,11,50,18],[\"robot-3\",49,10,57,22],[\"robot-4\",47,4,48,13],[\"robot-5\",62,3,67,4],[\"robot-6\",5,35,6,32]],[[\"robot-1\",56,15,62,18],[\"robot-2\",49,12,50,18],[\"robot-3\",49,11,57,22],[\"robot-4\",47,5,48,13],[\"robot-5\",61,3,67,4],[\"robot-6\",5,36,6,32]],[[\"robot-1\",55,15,62,18],[\"robot-2\",48,12,50,18],[\"robot-3\",50,11,57,22],[\"robot-4\",47,6,48,13],[\"robot-5\",61,4,67,4],[\"robot-6\",5,37,6,32]],[[\"robot-1\",55,16,62,18],[\"robot-2\",48,13,50,18],[\"robot-3\",51,11,57,22],[\"robot-4\",46,6,48,13],[\"robot-5\",62,4,67,4],[\"robot-6\",6,37,6,32]],[[\"robot-1\",56,16,62,18],[\"robot-2\",48,12,50,18],[\"robot-3\",51,12,57,22],[\"robot-4\",47,6,48,13],[\"robot-5\",61,4,67,4],[\"robot-6\",6,36,6,32]],[[\"robot-1\",56,17,62,18],[\"robot-2\",48,13,50,18],[\"robot-3\",50,12,57,22],[\"robot-4\",46,6,48,13],[\"robot-5\",62,4,67,4],[\"robot-6\",6,35,6,32]],[[\"robot-1\",55,17,62,18],[\"robot-2\",49,13,50,18],[\"robot-3\",49,12,57,22],[\"robot-4\",46,7,48,13],[\"robot-5\",61,4,67,4],[\"robot-6\",6,34,6,32]],[[\"robot-1\",56,17,62,18],[\"robot-2\",48,13,50,18],[\"robot-3\",49,11,57,22],[\"robot-4\",46,8,48,13],[\"robot-5\",61,3,67,4],[\"robot-6\",5,34,6,32]],[[\"robot-1\",56,16,62,18],[\"robot-2\",48,14,50,18],[\"robot-3\",50,11,57,22],[\"robot-4\",46,9,48,13],[\"robot-5\",61,2,67,4],[\"robot-6\",5,35,6,32]],[[\"robot-1\",55,16,62,18],[\"robot-2\",48,13,50,18],[\"robot-3\",51,11,57,22],[\"robot-4\",47,9,48,13],[\"robot-5\",61,3,67,4],[\"robot-6\",5,34,6,32]],[[\"robot-1\",56,16,62,18],[\"robot-2\",49,13,50,18],[\"robot-3\",51,12,57,22],[\"robot-4\",47,10,48,13],[\"robot-5\",61,4,67,4],[\"robot-6\",5,33,6,32]],[[\"robot-1\",56,15,62,18],[\"robot-2\",49,12,50,18],[\"robot-3\",50,12,57,22],[\"robot-4\",46,10,48,13],[\"robot-5\",60,4,67,4],[\"robot-6\",4,33,6,32]],[[\"robot-1\",56,14,62,18],[\"robot-2\",49,13,50,18],[\"robot-3\",51,12,57,22],[\"robot-4\",47,10,48,13],[\"robot-5\",59,4,67,4],[\"robot-6\",4,32,6,32]],[[\"robot-1\",57,14,62,18],[\"robot-2\",49,12,50,18],[\"robot-3\",51,11,57,22],[\"robot-4\",47,11,48,13],[\"robot-5\",59,3,67,4],[\"robot-6\",5,32,6,32]],[[\"robot-1\",58,14,62,18],[\"robot-2\",49,11,50,18],[\"robot-3\",50,11,57,22],[\"robot-4\",47,12,48,13],[\"robot-5\",58,3,67,4],[\"robot-6\",5,31,6,32]],[[\"robot-1\",58,13,62,18],[\"robot-2\",48,11,50,18],[\"robot-3\",49,11,57,22],[\"robot-4\",48,12,48,13],[\"robot-5\",58,4,67,4],[\"robot-6\",5,32,6,32]],[[\"robot-1\",57,13,62,18],[\"robot-2\",48,10,50,18],[\"robot-3\",49,12,57,22],[\"robot-4\",48,13,48,13],[\"robot-5\",57,4,67,4],[\"robot-6\",4,32,6,32]],[[\"robot-1\",57,14,62,18],[\"robot-2\",48,9,50,18],[\"robot-3\",49,13,57,22],[\"robot-4\",48,12,48,13],[\"robot-5\",58,4,67,4],[\"robot-6\",4,31,6,32]],[[\"robot-1\",56,14,62,18],[\"robot-2\",48,8,50,18],[\"robot-3\",49,14,57,22],[\"robot-4\",48,11,48,13],[\"robot-5\",59,4,67,4],[\"robot-6\",4,30,6,32]],[[\"robot-1\",56,13,62,18],[\"robot-2\",48,7,50,18],[\"robot-3\",49,15,57,22],[\"robot-4\",47,11,48,13],[\"robot-5\",59,3,67,4],[\"robot-6\",5,30,6,32]],[[\"robot-1\",57,13,62,18],[\"robot-2\",49,7,50,18],[\"robot-3\",50,15,57,22],[\"robot-4\",46,11,48,13],[\"robot-5\",58,3,67,4],[\"robot-6\",6,30,6,32]],[[\"robot-1\",56,13,62,18],[\"robot-2\",49,6,50,18],[\"robot-3\",50,14,57,22],[\"robot-4\",47,11,48,13],[\"robot-5\",59,3,67,4],[\"robot-6\",5,30,6,32]],[[\"robot-1\",55,13,62,18],[\"robot-2\",50,6,50,18],[\"robot-3\",51,14,57,22],[\"robot-4\",48,11,48,13],[\"robot-5\",58,3,67,4],[\"robot-6\",6,30,6,32]],[[\"robot-1\",55,12,62,18],[\"robot-2\",50,7,50,18],[\"robot-3\",52,14,57,22],[\"robot-4\",47,11,48,13],[\"robot-5\",57,3,67,4],[\"robot-6\",5,30,6,32]],[[\"robot-1\",54,12,62,18],[\"robot-2\",50,6,50,18],[\"robot-3\",53,14,57,22],[\"robot-4\",47,12,48,13],[\"robot-5\",58,3,67,4],[\"robot-6\",5,29,6,32]],[[\"robot-1\",54,13,62,18],[\"robot-2\",51,6,50,18],[\"robot-3\",53,15,57,22],[\"robot-4\",46,12,48,13],[\"robot-5\",57,3,67,4],[\"robot-6\",5,28,6,32]],[[\"robot-1\",53,13,62,18],[\"robot-2\",50,6,50,18],[\"robot-3\",53,16,57,22],[\"robot-4\",46,13,48,13],[\"robot-5\",58,3,67,4],[\"robot-6\",6,28,6,32]],[[\"robot-1\",52,13,62,18],[\"robot-2\",50,7,50,18],[\"robot-3\",53,17,57,22],[\"robot-4\",46,12,48,13],[\"robot-5\",57,3,67,4],[\"robot-6\",6,29,6,32]],[[\"robot-1\",53,13,62,18],[\"robot-2\",51,7,50,18],[\"robot-3\",53,16,57,22],[\"robot-4\",46,13,48,13],[\"robot-5\",56,3,67,4],[\"robot-6\",5,29,6,32]],[[\"robot-1\",53,14,62,18],[\"robot-2\",51,6,50,18],[\"robot-3\",53,17,57,22],[\"robot-4\",46,14,48,13],[\"robot-5\",56,4,67,4],[\"robot-6\",5,30,6,32]],[[\"robot-1\",53,13,62,18],[\"robot-2\",51,7,50,18],[\"robot-3\",53,16,57,22],[\"robot-4\",46,15,48,13],[\"robot-5\",56,3,67,4],[\"robot-6\",5,29,6,32]],[[\"robot-1\",54,13,62,18],[\"robot-2\",51,8,50,18],[\"robot-3\",53,15,57,22],[\"robot-4\",46,14,48,13],[\"robot-5\",57,3,67,4],[\"robot-6\",5,30,6,32]],[[\"robot-1\",53,13,62,18],[\"robot-2\",52,8,50,18],[\"robot-3\",54,15,57,22],[\"robot-4\",46,13,48,13],[\"robot-5\",56,3,67,4],[\"robot-6\",5,31,6,32]],[[\"robot-1\",52,13,62,18],[\"robot-2\",53,8,50,18],[\"robot-3\",55,15,57,22],[\"robot-4\",46,12,48,13],[\"robot-5\",56,2,67,4],[\"robot-6\",6,31,6,32]],[[\"robot-1\",52,14,62,18],[\"robot-2\",52,8,50,18],[\"robot-3\",56,15,57,22],[\"robot-4\",46,11,48,13],[\"robot-5\",55,2,67,4],[\"robot-6\",6,32,6,32]],[[\"robot-1\",52,15,62,18],[\"robot-2\",53,8,50,18],[\"robot-3\",57,15,57,22],[\"robot-4\",46,12,48,13],[\"robot-5\",55,3,67,4],[\"robot-6\",6,33,6,32]],[[\"robot-1\",52,14,62,18],[\"robot-2\",53,9,50,18],[\"robot-3\",56,15,57,22],[\"robot-4\",47,12,48,13],[\"robot-5\",55,2,67,4],[\"robot-6\",7,33,6,32]],[[\"robot-1\",52,13,62,18],[\"robot-2\",53,8,50,18],[\"robot-3\",56,14,57,22],[\"robot-4\",47,13,48,13],[\"robot-5\",56,2,67,4],[\"robot-6\",8,33,6,32]],[[\"robot-1\",51,13,62,18],[\"robot-2\",53,9,50,18],[\"robot-3\",56,15,57,22],[\"robot-4\",46,13,48,13],[\"robot-5\",57,2,67,4],[\"robot-6\",9,33,6,32]],[[\"robot-1\",52,13,62,18],[\"robot-2\",53,8,50,18],[\"robot-3\",56,14,57,22],[\"robot-4\",46,12,48,13],[\"robot-5\",58,2,67,4],[\"robot-6\",8,33,6,32]],[[\"robot-1\",52,14,62,18],[\"robot-2\",53,9,50,18],[\"robot-3\",56,15,57,22],[\"robot-4\",47,12,48,13],[\"robot-5\",58,1,67,4],[\"robot-6\",9,33,6,32]],[[\"robot-1\",52,13,62,18],[\"robot-2\",53,8,50,18],[\"robot-3\",57,15,57,22],[\"robot-4\",47,13,48,13],[\"robot-5\",58,2,67,4],[\"robot-6\",8,33,6,32]],[[\"robot-1\",51,13,62,18],[\"robot-2\",52,8,50,18],[\"robot-3\",57,14,57,22],[\"robot-4\",46,13,48,13],[\"robot-5\",58,1,67,4],[\"robot-6\",7,33,6,32]],[[\"robot-1\",51,14,62,18],[\"robot-2\",51,8,50,18],[\"robot-3\",57,13,57,22],[\"robot-4\",46,12,48,13],[\"robot-5\",58,2,67,4],[\"robot-6\",8,33,6,32]],[[\"robot-1\",51,15,62,18],[\"robot-2\",50,8,50,18],[\"robot-3\",58,13,57,22],[\"robot-4\",46,11,48,13],[\"robot-5\",59,2,67,4],[\"robot-6\",9,33,6,32]],[[\"robot-1\",51,14,62,18],[\"robot-2\",51,8,50,18],[\"robot-3\",58,14,57,22],[\"robot-4\",46,10,48,13],[\"robot-5\",58,2,67,4],[\"robot-6\",9,32,6,32]],[[\"robot-1\",51,13,62,18],[\"robot-2\",51,7,50,18],[\"robot-3\",59,14,57,22],[\"robot-4\",46,11,48,13],[\"robot-5\",59,2,67,4],[\"robot-6\",9,31,6,32]],[[\"robot-1\",51,14,62,18],[\"robot-2\",51,8,50,18],[\"robot-3\",58,14,57,22],[\"robot-4\",46,12,48,13],[\"robot-5\",59,1,67,4],[\"robot-6\",8,31,6,32]],[[\"robot-1\",52,14,62,18],[\"robot-2\",51,7,50,18],[\"robot-3\",59,14,57,22],[\"robot-4\",47,12,48,13],[\"robot-5\",58,1,67,4],[\"robot-6\",9,31,6,32]],[[\"robot-1\",53,14,62,18],[\"robot-2\",51,6,50,18],[\"robot-3\",58,14,57,22],[\"robot-4\",48,12,48,13],[\"robot-5\",59,1,67,4],[\"robot-6\",9,30,6,32]],[[\"robot-1\",54,14,62,18],[\"robot-2\",50,6,50,18],[\"robot-3\",57,14,57,22],[\"robot-4\",48,13,48,13],[\"robot-5\",60,1,67,4],[\"robot-6\",9,29,6,32]],[[\"robot-1\",55,14,62,18],[\"robot-2\",50,7,50,18],[\"robot-3\",57,13,57,22],[\"robot-4\",48,12,48,13],[\"robot-5\",60,2,67,4],[\"robot-6\",9,28,6,32]],[[\"robot-1\",55,13,62,18],[\"robot-2\",50,8,50,18],[\"robot-3\",58,13,57,22],[\"robot-4\",48,11,48,13],[\"robot-5\",61,2,67,4],[\"robot-6\",9,29,6,32]],[[\"robot-1\",56,13,62,18],[\"robot-2\",50,9,50,18],[\"robot-3\",57,13,57,22],[\"robot-4\",49,11,48,13],[\"robot-5\",60,2,67,4],[\"robot-6\",9,30,6,32]],[[\"robot-1\",56,14,62,18],[\"robot-2\",50,8,50,18],[\"robot-3\",58,13,57,22],[\"robot-4\",50,11,48,13],[\"robot-5\",60,1,67,4],[\"robot-6\",9,31,6,32]],[[\"robot-1\",56,13,62,18],[\"robot-2\",50,7,50,18],[\"robot-3\",59,13,57,22],[\"robot-4\",49,11,48,13],[\"robot-5\",61,1,67,4],[\"robot-6\",8,31,6,32]],[[\"robot-1\",56,12,62,18],[\"robot-2\",51,7,50,18],[\"robot-3\",59,12,57,22],[\"robot-4\",50,11,48,13],[\"robot-5\",61,2,67,4],[\"robot-6\",7,31,6,32]],[[\"robot-1\",56,13,62,18],[\"robot-2\",51,8,50,18],[\"robot-3\",59,13,57,22],[\"robot-4\",51,11,48,13],[\"robot-5\",61,3,67,4],[\"robot-6\",7,32,6,32]],[[\"robot-1\",55,13,62,18],[\"robot-2\",50,8,50,18],[\"robot-3\",58,13,57,22],[\"robot-4\",51,12,48,13],[\"robot-5\",60,3,67,4],[\"robot-6\",7,33,6,32]],[[\"robot-1\",54,13,62,18],[\"robot-2\",50,7,50,18],[\"robot-3\",57,13,57,22],[\"robot-4\",51,11,48,13],[\"robot-5\",60,4,67,4],[\"robot-6\",7,34,6,32]],[[\"robot-1\",53,13,62,18],[\"robot-2\",49,7,50,18],[\"robot-3\",57,14,57,22],[\"robot-4\",50,11,48,13],[\"robot-5\",60,3,67,4],[\"robot-6\",7,33,6,32]],[[\"robot-1\",54,13,62,18],[\"robot-2\",48,7,50,18],[\"robot-3\",57,13,57,22],[\"robot-4\",51,11,48,13],[\"robot-5\",61,3,67,4],[\"robot-6\",8,33,6,32]],[[\"robot-1\",55,13,62,18],[\"robot-2\",48,8,50,18],[\"robot-3\",57,14,57,22],[\"robot-4\",51,12,48,13],[\"robot-5\",62,3,67,4],[\"robot-6\",7,33,6,32]],[[\"robot-1\",54,13,62,18],[\"robot-2\",48,9,50,18],[\"robot-3\",57,15,57,22],[\"robot-4\",51,11,48,13],[\"robot-5\",61,3,67,4],[\"robot-6\",8,33,6,32]],[[\"robot-1\",55,13,62,18],[\"robot-2\",48,10,50,18],[\"robot-3\",57,16,57,22],[\"robot-4\",50,11,48,13],[\"robot-5\",62,3,67,4],[\"robot-6\",7,33,6,32]],[[\"robot-1\",56,13,62,18],[\"robot-2\",47,10,50,18],[\"robot-3\",57,15,57,22],[\"robot-4\",50,12,48,13],[\"robot-5\",62,4,67,4],[\"robot-6\",7,34,6,32]],[[\"robot-1\",57,13,62,18],[\"robot-2\",47,9,50,18],[\"robot-3\",57,16,57,22],[\"robot-4\",50,11,48,13],[\"robot-5\",61,4,67,4],[\"robot-6\",8,34,6,32]],[[\"robot-1\",57,14,62,18],[\"robot-2\",48,9,50,18],[\"robot-3\",58,16,57,22],[\"robot-4\",49,11,48,13],[\"robot-5\",61,3,67,4],[\"robot-6\",7,34,6,32]],[[\"robot-1\",58,14,62,18],[\"robot-2\",47,9,50,18],[\"robot-3\",58,15,57,22],[\"robot-4\",48,11,48,13],[\"robot-5\",62,3,67,4],[\"robot-6\",7,33,6,32]],[[\"robot-1\",58,13,62,18],[\"robot-2\",47,10,50,18],[\"robot-3\",59,15,57,22],[\"robot-4\",47,11,48,13],[\"robot-5\",61,3,67,4],[\"robot-6\",6,33,6,32]],[[\"robot-1\",57,13,62,18],[\"robot-2\",47,11,50,18],[\"robot-3\",59,14,57,22],[\"robot-4\",48,11,48,13],[\"robot-5\",62,3,67,4],[\"robot-6\",5,33,6,32]],[[\"robot-1\",57,14,62,18],[\"robot-2\",47,12,50,18],[\"robot-3\",59,15,57,22],[\"robot-4\",48,12,48,13],[\"robot-5\",62,4,67,4],[\"robot-6\",5,34,6,32]],[[\"robot-1\",57,13,62,18],[\"robot-2\",46,12,50,18],[\"robot-3\",58,15,57,22],[\"robot-4\",49,12,48,13],[\"robot-5\",63,4,67,4],[\"robot-6\",6,34,6,32]],[[\"robot-1\",57,14,62,18],[\"robot-2\",47,12,50,18],[\"robot-3\",58,16,57,22],[\"robot-4\",49,13,48,13],[\"robot-5\",64,4,67,4],[\"robot-6\",7,34,6,32]],[[\"robot-1\",58,14,62,18],[\"robot-2\",48,12,50,18],[\"robot-3\",58,17,57,22],[\"robot-4\",48,13,48,13],[\"robot-5\",64,3,67,4],[\"robot-6\",8,34,6,32]],[[\"robot-1\",58,15,62,18],[\"robot-2\",48,11,50,18],[\"robot-3\",58,18,57,22],[\"robot-4\",47,13,48,13],[\"robot-5\",65,3,67,4],[\"robot-6\",7,34,6,32]],[[\"robot-1\",58,16,62,18],[\"robot-2\",48,12,50,18],[\"robot-3\",58,19,57,22],[\"robot-4\",47,14,48,13],[\"robot-5\",64,3,67,4],[\"robot-6\",7,33,6,32]],[[\"robot-1\",59,16,62,18],[\"robot-2\",48,13,50,18],[\"robot-3\",58,18,57,22],[\"robot-4\",47,13,48,13],[\"robot-5\",65,3,67,4],[\"robot-6\",6,33,6,32]],[[\"robot-1\",59,17,62,18],[\"robot-2\",47,13,50,18],[\"robot-3\",58,19,57,22],[\"robot-4\",47,14,48,13],[\"robot-5\",65,4,67,4],[\"robot-6\",6,32,6,32]],[[\"robot-1\",59,18,62,18],[\"robot-2\",46,13,50,18],[\"robot-3\",57,19,57,22],[\"robot-4\",46,14,48,13],[\"robot-5\",66,4,67,4],[\"robot-6\",6,33,6,32]],[[\"robot-1\",59,19,62,18],[\"robot-2\",46,14,50,18],[\"robot-3\",57,20,57,22],[\"robot-4\",46,15,48,13],[\"robot-5\",67,4,67,4],[\"robot-6\",7,33,6,32]],[[\"robot-1\",59,20,62,18],[\"robot-2\",46,13,50,18],[\"robot-3\",56,20,57,22],[\"robot-4\",47,15,48,13],[\"robot-5\",67,5,67,4],[\"robot-6\",6,33,6,32]],[[\"robot-1\",60,20,62,18],[\"robot-2\",47,13,50,18],[\"robot-3\",56,21,57,22],[\"robot-4\",46,15,48,13],[\"robot-5\",68,5,67,4],[\"robot-6\",6,32,6,32]],[[\"robot-1\",60,19,62,18],[\"robot-2\",47,14,50,18],[\"robot-3\",55,21,57,22],[\"robot-4\",46,14,48,13],[\"robot-5\",68,4,67,4],[\"robot-6\",7,32,6,32]],[[\"robot-1\",61,19,62,18],[\"robot-2\",48,14,50,18],[\"robot-3\",55,20,57,22],[\"robot-4\",47,14,48,13],[\"robot-5\",68,5,67,4],[\"robot-6\",8,32,6,32]],[[\"robot-1\",61,20,62,18],[\"robot-2\",49,14,50,18],[\"robot-3\",55,19,57,22],[\"robot-4\",48,14,48,13],[\"robot-5\",67,5,67,4],[\"robot-6\",8,33,6,32]],[[\"robot-1\",60,20,62,18],[\"robot-2\",50,14,50,18],[\"robot-3\",56,19,57,22],[\"robot-4\",47,14,48,13],[\"robot-5\",68,5,67,4],[\"robot-6\",8,32,6,32]],[[\"robot-1\",60,21,62,18],[\"robot-2\",49,14,50,18],[\"robot-3\",57,19,57,22],[\"robot-4\",46,14,48,13],[\"robot-5\",67,5,67,4],[\"robot-6\",7,32,6,32]],[[\"robot-1\",61,21,62,18],[\"robot-2\",50,14,50,18],[\"robot-3\",57,20,57,22],[\"robot-4\",47,14,48,13],[\"robot-5\",67,4,67,4],[\"robot-6\",7,31,6,32]],[[\"robot-1\",61,20,62,18],[\"robot-2\",50,15,50,18],[\"robot-3\",56,20,57,22],[\"robot-4\",48,14,48,13],[\"robot-5\",68,4,67,4],[\"robot-6\",8,31,6,32]],[[\"robot-1\",61,19,62,18],[\"robot-2\",50,16,50,18],[\"robot-3\",57,20,57,22],[\"robot-4\",48,15,48,13],[\"robot-5\",67,4,67,4],[\"robot-6\",7,31,6,32]],[[\"robot-1\",62,19,62,18],[\"robot-2\",50,17,50,18],[\"robot-3\",57,21,57,22],[\"robot-4\",48,14,48,13],[\"robot-5\",67,3,67,4],[\"robot-6\",6,31,6,32]],[[\"robot-1\",62,18,62,18],[\"robot-2\",50,18,50,18],[\"robot-3\",57,22,57,22],[\"robot-4\",48,13,48,13],[\"robot-5\",67,4,67,4],[\"robot-6\",6,32,6,32]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+      "leash": { "S1": [], "S2": [[7, "robot-1,robot-2"]], "S4": [], "S6": [] }
+    }
+  ],
+  "segments": [
+    [60, 7, 62, 8],
+    [53, 11, 51, 12],
+    [65, 29, 67, 30],
+    [56, 7, 57, 5],
+    [57, 9, 56, 7],
+    [66, 31, 68, 30],
+    [59, 40, 61, 39],
+    [49, 40, 47, 39],
+    [66, 27, 68, 26],
+    [65, 7, 63, 8],
+    [52, 13, 54, 12],
+    [65, 17, 67, 18],
+    [56, 12, 58, 11],
+    [52, 9, 51, 7],
+    [66, 24, 67, 22],
+    [45, 31, 46, 29],
+    [55, 12, 53, 13],
+    [53, 10, 54, 12],
+    [46, 30, 44, 31],
+    [66, 37, 68, 38],
+    [59, 12, 57, 13],
+    [67, 22, 65, 21],
+    [66, 20, 67, 18],
+    [49, 14, 50, 16],
+    [68, 18, 66, 17],
+    [64, 40, 63, 42],
+    [64, 41, 62, 42],
+    [66, 15, 68, 14],
+    [68, 26, 66, 25],
+    [60, 40, 61, 42],
+    [66, 20, 67, 22],
+    [58, 11, 60, 12],
+    [51, 17, 49, 18],
+    [61, 12, 63, 13],
+    [48, 38, 49, 40],
+    [67, 18, 66, 16],
+    [62, 5, 61, 7],
+    [45, 31, 47, 30],
+    [61, 7, 63, 8],
+    [57, 13, 55, 12],
+    [63, 14, 64, 12],
+    [49, 15, 51, 16],
+    [49, 19, 50, 17],
+    [62, 42, 60, 41],
+    [53, 9, 54, 7],
+    [64, 41, 63, 43],
+    [53, 6, 55, 7],
+    [60, 7, 58, 8],
+    [0, 4, 2, 3],
+    [61, 7, 62, 9],
+    [2, 3, 4, 4],
+    [68, 30, 66, 29],
+    [54, 7, 53, 5],
+    [52, 8, 54, 7],
+    [60, 41, 61, 43],
+    [53, 11, 55, 12],
+    [62, 39, 60, 40],
+    [64, 41, 63, 39],
+    [48, 18, 50, 17],
+    [52, 6, 50, 7],
+    [66, 21, 68, 22],
+    [67, 30, 66, 28],
+    [66, 19, 68, 18],
+    [64, 7, 62, 8],
+    [49, 18, 50, 16],
+    [67, 26, 66, 24],
+    [1, 3, 0, 5],
+    [48, 42, 50, 41],
+    [49, 15, 50, 17],
+    [65, 35, 67, 34],
+    [65, 23, 67, 22],
+    [56, 7, 58, 6],
+    [59, 7, 58, 9],
+    [3, 4, 2, 2],
+    [57, 6, 59, 7],
+    [55, 7, 57, 8],
+    [0, 4, 1, 2],
+    [67, 30, 66, 32],
+    [68, 34, 66, 33],
+    [60, 40, 61, 38],
+    [64, 21, 67, 22],
+    [48, 45, 49, 41],
+    [61, 38, 59, 41],
+    [65, 40, 63, 43],
+    [67, 26, 64, 27],
+    [57, 10, 61, 7],
+    [48, 12, 52, 11],
+    [56, 12, 53, 14],
+    [59, 7, 62, 11],
+    [55, 13, 52, 9],
+    [48, 43, 50, 40],
+    [3, 4, 2, 1],
+    [49, 18, 53, 17],
+    [66, 41, 63, 42],
+    [59, 7, 62, 3],
+    [59, 12, 62, 10],
+    [50, 8, 52, 5],
+    [46, 33, 42, 30],
+    [63, 38, 65, 41],
+    [49, 21, 50, 17],
+    [58, 8, 61, 12],
+    [54, 12, 57, 9],
+    [49, 11, 53, 14],
+    [61, 11, 57, 14],
+    [3, 4, 2, 0],
+    [64, 37, 67, 38],
+    [51, 17, 47, 20],
+    [54, 7, 58, 10],
+    [65, 13, 63, 10],
+    [66, 14, 63, 10],
+    [49, 18, 52, 17],
+    [59, 7, 63, 11],
+    [63, 42, 67, 41],
+    [44, 33, 47, 29],
+    [50, 11, 52, 14],
+    [49, 10, 52, 14],
+    [56, 12, 53, 11],
+    [55, 8, 53, 5],
+    [48, 12, 52, 8],
+    [53, 8, 56, 7],
+    [58, 13, 61, 12],
+    [55, 13, 57, 10],
+    [56, 7, 52, 5],
+    [51, 7, 52, 10],
+    [57, 9, 61, 12],
+    [63, 8, 64, 12],
+    [54, 11, 58, 14],
+    [62, 10, 60, 13],
+    [53, 3, 56, 7],
+    [49, 19, 51, 16],
+    [44, 31, 41, 30],
+    [67, 18, 64, 17],
+    [64, 16, 68, 13],
+    [49, 14, 51, 17],
+    [58, 3, 54, 7],
+    [67, 34, 63, 35],
+    [50, 17, 49, 21],
+    [67, 39, 65, 36],
+    [61, 7, 57, 3],
+    [60, 11, 63, 15],
+    [63, 37, 67, 38],
+    [61, 36, 60, 40],
+    [65, 37, 69, 40],
+    [54, 12, 53, 9],
+    [57, 5, 55, 8],
+    [58, 11, 55, 7],
+    [49, 7, 53, 11],
+    [67, 14, 64, 15],
+    [48, 12, 52, 13],
+    [48, 44, 49, 41],
+    [49, 8, 53, 5],
+    [59, 7, 58, 4],
+    [52, 9, 56, 12],
+    [59, 11, 63, 14],
+    [67, 26, 63, 25],
+    [58, 9, 55, 7],
+    [56, 12, 53, 16],
+    [56, 10, 60, 7],
+    [47, 13, 51, 16],
+    [57, 8, 60, 12],
+    [47, 37, 50, 41],
+    [52, 8, 51, 12],
+    [63, 43, 66, 39],
+    [53, 9, 56, 5],
+    [57, 9, 54, 12],
+    [63, 10, 67, 14],
+    [50, 17, 49, 20],
+    [53, 10, 55, 13],
+    [51, 16, 47, 13],
+    [48, 13, 51, 17],
+    [56, 12, 57, 16],
+    [66, 12, 63, 13],
+    [66, 11, 62, 14],
+    [56, 12, 57, 8],
+    [61, 10, 58, 14],
+    [63, 11, 65, 7],
+    [52, 8, 49, 12],
+    [49, 40, 48, 36],
+    [63, 14, 59, 11],
+    [61, 43, 59, 40],
+    [44, 49, 43, 51],
+    [0, 38, 0, 40],
+    [44, 22, 45, 23],
+    [4, 47, 6, 46],
+    [34, 43, 35, 42],
+    [52, 12, 50, 11],
+    [30, 49, 28, 50],
+    [4, 44, 6, 43],
+    [23, 42, 23, 40],
+    [29, 49, 30, 50],
+    [46, 47, 46, 49],
+    [0, 15, -2, 16],
+    [43, 48, 41, 47],
+    [2, 48, 2, 48],
+    [28, 40, 27, 39],
+    [58, 7, 60, 8],
+    [46, 17, 46, 19],
+    [1, 16, 2, 15],
+    [8, 40, 8, 42],
+    [18, 48, 20, 49],
+    [49, 13, 49, 14],
+    [9, 43, 7, 44],
+    [54, 7, 53, 6],
+    [7, 45, 5, 46],
+    [53, 12, 53, 14],
+    [48, 8, 47, 8],
+    [14, 47, 13, 48],
+    [3, 44, 1, 45],
+    [15, 45, 15, 43],
+    [48, 0, 47, 0],
+    [12, 42, 10, 43],
+    [46, 28, 45, 27],
+    [8, 47, 7, 46],
+    [8, 49, 9, 48],
+    [35, 44, 34, 43],
+    [15, 49, 13, 50],
+    [12, 44, 14, 43],
+    [28, 47, 30, 48],
+    [18, 47, 16, 45],
+    [41, 42, 42, 43],
+    [13, 47, 13, 49],
+    [35, 48, 34, 49],
+    [3, 45, 4, 46],
+    [3, 41, 3, 43],
+    [0, 37, 1, 38],
+    [15, 48, 15, 50],
+    [24, 42, 22, 41],
+    [3, 45, 2, 44],
+    [11, 44, 10, 45],
+    [14, 46, 14, 48],
+    [2, 29, 6, 29],
+    [29, 42, 27, 43],
+    [9, 45, 7, 46],
+    [0, 30, 1, 31],
+    [66, 32, 67, 33],
+    [35, 43, 35, 45],
+    [0, 43, 0, 41],
+    [1, 13, -1, 12],
+    [2, 11, 1, 10],
+    [66, 21, 64, 22],
+    [9, 44, 11, 45],
+    [12, 46, 11, 45],
+    [53, 7, 53, 5],
+    [2, 47, 0, 46],
+    [43, 45, 43, 43],
+    [24, 43, 24, 41],
+    [7, 44, 5, 43],
+    [33, 47, 35, 48],
+    [8, 42, 8, 44],
+    [10, 45, 9, 46],
+    [2, 22, 4, 21],
+    [43, 21, 44, 22],
+    [45, 12, 44, 11],
+    [50, 14, 51, 14],
+    [0, 31, 0, 33],
+    [0, 31, 1, 30],
+    [0, 7, 0, 9],
+    [14, 45, 15, 44],
+    [43, 25, 41, 26],
+    [53, 7, 53, 9],
+    [29, 48, 27, 49],
+    [10, 44, 12, 43],
+    [43, 6, 44, 5],
+    [62, 5, 62, 6],
+    [37, 46, 37, 48],
+    [2, 48, 0, 47],
+    [1, 21, 2, 22],
+    [38, 44, 37, 45],
+    [0, 45, 0, 47],
+    [41, 43, 42, 44],
+    [21, 44, 23, 45],
+    [45, 29, 47, 28],
+    [12, 45, 14, 46],
+    [1, 42, -1, 41],
+    [5, 47, 6, 48],
+    [22, 46, 22, 48],
+    [34, 41, 34, 39],
+    [0, 31, 0, 31],
+    [28, 46, 30, 47],
+    [14, 40, 15, 41],
+    [17, 40, 16, 39],
+    [9, 46, 11, 45],
+    [65, 21, 65, 21],
+    [46, 43, 48, 44],
+    [39, 49, 37, 48],
+    [50, 7, 49, 7],
+    [35, 41, 34, 40],
+    [6, 44, 5, 43],
+    [43, 3, 43, 1],
+    [22, 46, 24, 47],
+    [45, 46, 44, 47],
+    [13, 42, 13, 44],
+    [43, 23, 43, 25],
+    [41, 42, 40, 43],
+    [43, 17, 43, 15],
+    [50, 9, 50, 10],
+    [30, 47, 28, 46],
+    [3, 19, 5, 18],
+    [0, 12, 1, 11],
+    [21, 46, 21, 48],
+    [38, 48, 38, 50],
+    [3, 25, 2, 26],
+    [15, 48, 13, 47],
+    [2, 37, 2, 35],
+    [15, 46, 15, 48],
+    [45, 15, 47, 14],
+    [2, 42, 4, 41],
+    [67, 23, 67, 21],
+    [26, 40, 27, 39],
+    [21, 42, 21, 44],
+    [16, 46, 14, 45],
+    [13, 46, 14, 45],
+    [3, 34, 3, 32],
+    [9, 49, 11, 48],
+    [8, 41, 7, 40],
+    [44, 42, 45, 41],
+    [3, 4, 3, 6],
+    [42, 45, 41, 44],
+    [44, 42, 43, 43],
+    [13, 43, 14, 44],
+    [68, 22, 66, 22],
+    [0, 37, 1, 36],
+    [2, 35, 1, 34],
+    [1, 13, 1, 11],
+    [30, 47, 30, 49],
+    [16, 42, 15, 41],
+    [0, 26, 1, 27],
+    [15, 43, 14, 44],
+    [3, 38, 5, 37],
+    [24, 42, 24, 40],
+    [10, 42, 9, 43],
+    [12, 40, 11, 41],
+    [16, 46, 16, 47],
+    [5, 49, 5, 47],
+    [45, 4, 47, 3],
+    [2, 43, 3, 44],
+    [21, 47, 22, 46],
+    [0, 35, -2, 34],
+    [34, 40, 33, 39],
+    [19, 46, 19, 44],
+    [7, 34, 7, 35],
+    [53, 15, 52, 16],
+    [49, 4, 50, 4],
+    [5, 35, 5, 36],
+    [7, 31, 8, 31],
+    [67, 9, 68, 9],
+    [6, 33, 5, 33],
+    [54, 15, 53, 15],
+    [65, 4, 66, 4],
+    [20, 14, 21, 14],
+    [49, 5, 49, 4],
+    [55, 16, 56, 16],
+    [34, 25, 36, 24],
+    [52, 2, 52, 3],
+    [60, 2, 59, 2],
+    [66, 5, 67, 5],
+    [31, 22, 28, 21],
+    [48, 3, 48, 4],
+    [59, 15, 59, 16],
+    [52, 15, 53, 16],
+    [66, 12, 66, 11],
+    [62, 3, 61, 0],
+    [67, 7, 66, 7],
+    [57, 18, 58, 18],
+    [55, 21, 55, 20],
+    [19, 13, 18, 13],
+    [11, 35, 11, 36],
+    [50, 4, 49, 4],
+    [6, 34, 5, 34],
+    [9, 30, 9, 31],
+    [59, 3, 59, 2],
+    [15, 32, 14, 32],
+    [13, 32, 14, 32],
+    [61, 20, 61, 19],
+    [13, 34, 14, 34],
+    [58, 1, 58, 2],
+    [10, 33, 10, 32],
+    [68, 1, 68, 2],
+    [54, 3, 53, 3],
+    [61, 3, 60, 4],
+    [40, 19, 40, 18],
+    [68, 2, 67, 2],
+    [10, 34, 11, 36],
+    [59, 3, 60, 3],
+    [5, 30, 5, 29],
+    [11, 27, 10, 27],
+    [62, 4, 62, 4],
+    [40, 23, 40, 24],
+    [62, 4, 63, 4],
+    [51, 4, 50, 4],
+    [48, 11, 48, 12],
+    [58, 1, 59, 1],
+    [8, 34, 8, 33],
+    [11, 35, 10, 35],
+    [14, 24, 15, 24],
+    [36, 31, 37, 33],
+    [62, 19, 62, 18],
+    [55, 4, 56, 4],
+    [66, 1, 66, 2],
+    [53, 15, 53, 16]
+  ]
+}

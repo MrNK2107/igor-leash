@@ -10,7 +10,12 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/PlanStep.msg"
   "msg/Plan.msg"
   "msg/Violation.msg"
+  "msg/ProofSummary.msg"
   "msg/Verdict.msg"
+  "msg/EStop.msg"
+  "msg/Heartbeat.msg"
+  "msg/ResetRequest.msg"
+  "msg/LightState.msg"
   "msg/RobotState.msg"
   "srv/SubmitPlan.srv"
   DEPENDENCIES builtin_interfaces

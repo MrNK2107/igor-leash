@@ -1,0 +1,24 @@
+{
+  "generatedBy": "npm run ros:fixtures (scripts/ros-fixtures.mjs). Do not edit.",
+  "key": "igor-test-key-not-secret-0123456789",
+  "plan": {
+    "canonical": "{\"issuedAtMs\":1000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",65,3],[\"robot-5\",64,4],[\"robot-6\",65,2]],\"scenario\":\"night-pick\",\"seq\":1,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",51,14,49,15],[\"robot-2\",54,14,55,12],[\"robot-3\",54,8,54,8],[\"robot-5\",63,4,64,5],[\"robot-6\",64,0,64,0]],[[\"robot-1\",49,15,49,15],[\"robot-2\",55,13,55,12],[\"robot-5\",64,5,64,5]],[[\"robot-2\",55,12,55,12],[\"robot-4\",63,3,63,3]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
+    "planId": "0e393124fd9b0058",
+    "signature": "c6343da77fa84b175518417af3d1fcde5b0e7e419a26993ab9c25f4d52ea0bcd"
+  },
+  "heartbeat": {
+    "fields": { "seq": 7, "session": "9f2c4a1b7e3d5c60", "stampMs": 123456 },
+    "text": "igor-heartbeat-v1|{\"seq\":7,\"session\":\"9f2c4a1b7e3d5c60\",\"stampMs\":123456}",
+    "mac": "1331d9842d618be6b6f8b797d019b4052e2e3ed44f6a333db4711a523d3f0363"
+  },
+  "reset": {
+    "fields": {
+      "reason": "aisle cleared by the shift lead",
+      "seq": 3,
+      "session": "9f2c4a1b7e3d5c60",
+      "target": "fleet"
+    },
+    "text": "igor-reset-v1|{\"reason\":\"aisle cleared by the shift lead\",\"seq\":3,\"session\":\"9f2c4a1b7e3d5c60\",\"target\":\"fleet\"}",
+    "mac": "67c66f2d4b33baa4a44502174dd923ac7ec479e6bf9df54041c55f5400c9c989"
+  }
+}

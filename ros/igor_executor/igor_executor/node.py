@@ -1,0 +1,225 @@
+"""igor_executor: follows gated plans tick by tick (igor-ros2 requirement 5).
+
+Subscribes only to /igor/plan_gated (published by the gate alone). At 20 Hz it drives each robot
+that moves in the current tick towards the tick's cell centre on /igor/robot_<n>/cmd_vel_nav
+(the monitor decides what reaches the wheels) and advances when every moving robot is within
+0.15 m (tick barrier). Any monitor violation or an engaged e-stop holds the whole plan; it is
+dropped and a new gated plan is needed. While idle it publishes nothing on cmd_vel_nav, so a
+leashed teleop on the same topic is never overridden.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+
+import rclpy
+from ament_index_python.packages import get_package_share_directory
+from geometry_msgs.msg import Twist
+from nav_msgs.msg import Odometry
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
+from std_msgs.msg import String
+
+from igor_interfaces.msg import EStop, Plan, RobotState, Violation
+
+from .controller import Gains, GatedTick, Pose, barrier_ready, command, tick_targets
+
+RATE_HZ = 20.0
+STATE_HZ = 10.0
+START_TOLERANCE_M = 0.25
+# Rules that do not concern motion (a refused reset changes nothing).
+IGNORED_RULES = frozenset({'estop.reset'})
+
+LATCHED = QoSProfile(
+    depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL
+)
+RELIABLE_10 = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE)
+
+
+def topic_name(robot_id: str) -> str:
+    """'robot-3' -> 'robot_3' (ROS names cannot contain '-')."""
+    return robot_id.replace('-', '_')
+
+
+def yaw_of(q) -> float:  # noqa: ANN001 - geometry_msgs/Quaternion
+    return math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
+
+
+def load_robot_ids(path: Path) -> list[str]:
+    doc = json.loads(path.read_text(encoding='utf-8'))
+    return [r['id'] for r in doc['robots']]
+
+
+class Executor(Node):
+    def __init__(self) -> None:
+        super().__init__('igor_executor')
+        map_id = self.declare_parameter('map', 'fulfilment').value
+        world_file = self.declare_parameter('world_file', '').value
+        if not world_file:
+            share = Path(get_package_share_directory('igor_gazebo'))
+            world_file = str(share / 'worlds' / f'{map_id}.world.json')
+        self.robots = load_robot_ids(Path(world_file))
+        self.gains = Gains()
+
+        self.poses: dict[str, Pose] = {}
+        self.plan_id = ''
+        self.status = 'idle'
+        self.ticks: list[GatedTick] = []
+        self.tick = 0
+        self.cells: dict[str, tuple[int, int]] = {}
+
+        self.cmd_pubs = {
+            r: self.create_publisher(Twist, f'/igor/{topic_name(r)}/cmd_vel_nav', 10)
+            for r in self.robots
+        }
+        self.state_pubs = {
+            r: self.create_publisher(RobotState, f'/igor/{topic_name(r)}/state', 10)
+            for r in self.robots
+        }
+        self.status_pub = self.create_publisher(String, '/igor/executor_status', LATCHED)
+        for r in self.robots:
+            self.create_subscription(
+                Odometry,
+                f'/igor/{topic_name(r)}/odom',
+                lambda msg, robot=r: self.on_odom(robot, msg),
+                qos_profile_sensor_data,
+            )
+        self.create_subscription(Plan, '/igor/plan_gated', self.on_plan, LATCHED)
+        self.create_subscription(Violation, '/igor/violations', self.on_violation, RELIABLE_10)
+        self.create_subscription(EStop, '/igor/estop', self.on_estop, LATCHED)
+        self.create_timer(1.0 / RATE_HZ, self.step)
+        self.create_timer(1.0 / STATE_HZ, self.publish_states)
+        self.create_timer(1.0, self.publish_status)
+        self.publish_status()
+        self.get_logger().info(f'igor_executor ready for {len(self.robots)} robots')
+
+    # -- inputs -------------------------------------------------------------------------------
+
+    def on_odom(self, robot: str, msg: Odometry) -> None:
+        p = msg.pose.pose
+        self.poses[robot] = Pose(p.position.x, p.position.y, yaw_of(p.orientation))
+
+    def on_plan(self, msg: Plan) -> None:
+        if msg.plan_id == self.plan_id:
+            return
+        if self.status == 'running':
+            self.get_logger().warning(f'ignoring gated plan {msg.plan_id}: still running')
+            return
+        starts = dict(zip(msg.robots, zip(msg.start_x, msg.start_y, strict=True), strict=True))
+        # A latched plan from before a restart (or any plan the robots are not at the start of)
+        # is never executed.
+        for robot in self.robots:
+            pose = self.poses.get(robot)
+            start = starts.get(robot)
+            if pose is None or start is None:
+                self.get_logger().warning(f'ignoring gated plan {msg.plan_id}: no pose for {robot}')
+                return
+            cx, cy = start[0] + 0.5, -(start[1] + 0.5)
+            if math.hypot(pose.x - cx, pose.y - cy) > START_TOLERANCE_M:
+                self.get_logger().warning(
+                    f'ignoring gated plan {msg.plan_id}: {robot} is not at its start cell'
+                )
+                return
+        self.plan_id = msg.plan_id
+        self.cells = {r: (int(x), int(y)) for r, (x, y) in starts.items()}
+        self.ticks = [
+            GatedTick({m.robot: (int(m.to_x), int(m.to_y)) for m in step.moves})
+            for step in msg.steps
+        ]
+        self.tick = 0
+        self.set_status('running' if self.ticks else 'done')
+        self.get_logger().info(f'running plan {msg.plan_id}: {len(self.ticks)} ticks')
+
+    def on_violation(self, msg: Violation) -> None:
+        if msg.rule in IGNORED_RULES:
+            return
+        self.hold(f'{msg.rule}: {msg.message}')
+
+    def on_estop(self, msg: EStop) -> None:
+        if msg.engaged:
+            self.hold(f'e-stop: {msg.reason}')
+
+    # -- control ------------------------------------------------------------------------------
+
+    def hold(self, why: str) -> None:
+        if self.status != 'running':
+            return
+        self.publish_zero()
+        self.ticks = []
+        self.set_status('holding')
+        self.get_logger().warning(f'holding plan {self.plan_id} at tick {self.tick}: {why}')
+
+    def publish_zero(self) -> None:
+        for pub in self.cmd_pubs.values():
+            pub.publish(Twist())
+
+    def step(self) -> None:
+        if self.status != 'running':
+            return
+        tick = self.ticks[self.tick]
+        targets = tick_targets(tick, self.cells)
+        for robot in self.robots:
+            twist = Twist()
+            pose = self.poses.get(robot)
+            if robot in targets and pose is not None:
+                v, w = command(pose, targets[robot], self.gains)
+                twist.linear.x = v
+                twist.angular.z = w
+            self.cmd_pubs[robot].publish(twist)
+        if barrier_ready(targets, self.poses, self.gains.barrier_tolerance):
+            self.cells.update(tick.moves)
+            self.tick += 1
+            if self.tick >= len(self.ticks):
+                self.finish()
+            else:
+                self.publish_status()
+
+    def finish(self) -> None:
+        # Settle on the last waypoints before reporting done (zero is sent by the monitor's
+        # command timeout as well).
+        self.publish_zero()
+        self.set_status('done')
+        self.get_logger().info(f'plan {self.plan_id} done')
+
+    # -- outputs ------------------------------------------------------------------------------
+
+    def set_status(self, status: str) -> None:
+        self.status = status
+        self.publish_status()
+
+    def publish_status(self) -> None:
+        msg = String()
+        msg.data = json.dumps(
+            {'status': self.status, 'plan_id': self.plan_id, 'tick': self.tick}, sort_keys=True
+        )
+        self.status_pub.publish(msg)
+
+    def publish_states(self) -> None:
+        state_of = {'running': 'following', 'holding': 'holding'}.get(self.status, 'idle')
+        for robot in self.robots:
+            pose = self.poses.get(robot)
+            if pose is None:
+                continue
+            msg = RobotState()
+            msg.robot = robot
+            msg.x, msg.y, msg.yaw = pose.x, pose.y, pose.yaw
+            msg.cell_x, msg.cell_y = math.floor(pose.x), math.floor(-pose.y)
+            msg.tick = self.tick
+            msg.status = state_of
+            msg.plan_id = self.plan_id
+            self.state_pubs[robot].publish(msg)
+
+
+def main() -> None:
+    rclpy.init()
+    node = Executor()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()

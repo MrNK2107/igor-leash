@@ -14,10 +14,10 @@ setup(
     zip_safe=True,
     maintainer='IGOR',
     maintainer_email='igor@example.invalid',
-    description='Runtime monitor: the only writer of cmd_vel; stops unsafe robots.',
+    description='Runtime monitor: the only writer of cmd_vel_safe; stops unsafe robots.',
     license='MIT',
     tests_require=['pytest'],
     entry_points={
-        'console_scripts': [],
+        'console_scripts': ['igor_monitor = igor_monitor.node:main'],
     },
 )
