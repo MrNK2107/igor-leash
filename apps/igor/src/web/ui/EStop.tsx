@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useIgor, useIgorStore } from '../context';
+import { RosPill } from './RosPill';
 
 /**
  * ROS status pill and the browser E-STOP (igor-amr task 18, browser part). Only in ROS live
@@ -15,21 +16,7 @@ export function RosControls() {
   const inputId = useId();
   const errorId = useId();
 
-  if (ros.status === 'off') return null;
-  if (ros.status === 'connecting') {
-    return (
-      <span className="badge badge-ros" data-testid="ros-pill">
-        ROS · connecting
-      </span>
-    );
-  }
-  if (ros.status === 'offline') {
-    return (
-      <span className="badge badge-ros badge-ros-off" data-testid="ros-pill" title={ros.reason}>
-        ROS · bridge offline
-      </span>
-    );
-  }
+  if (ros.status !== 'live') return <RosPill />;
 
   const engaged = ros.estop.engaged;
   const onReset = async (e: FormEvent) => {

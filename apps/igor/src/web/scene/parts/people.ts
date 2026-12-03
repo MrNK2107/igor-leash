@@ -78,9 +78,9 @@ export function buildPeople(ctx: PartContext): THREE.Group {
     g,
     legs.build('people-legs', legGeo, mats.cloth, { castShadow: true }),
     torsos.build('people-vests', torsoGeo, mats.vest, { castShadow: true }),
-    arms.build('people-arms', armGeo, mats.cloth, { castShadow: true }),
-    heads.build('people-heads', headGeo, mats.skin, { castShadow: true }),
-    hats.build('people-hats', hatGeo, mats.hat, { castShadow: true }),
+    arms.build('people-arms', armGeo, mats.cloth),
+    heads.build('people-heads', headGeo, mats.skin),
+    hats.build('people-hats', hatGeo, mats.hat),
   );
 
   if (world.forklifts.length > 0) {

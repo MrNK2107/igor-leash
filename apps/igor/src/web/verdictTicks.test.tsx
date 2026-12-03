@@ -225,10 +225,10 @@ describe('bridge client', () => {
 });
 
 describe('browser E-STOP', () => {
-  it('is absent outside ROS live mode', () => {
+  it('is absent outside ROS live mode, where the pill says local only', () => {
     render(<App store={newStore()} speech={null} />);
     expect(screen.queryByRole('button', { name: 'E-STOP' })).toBeNull();
-    expect(screen.queryByTestId('ros-pill')).toBeNull();
+    expect(screen.getByTestId('ros-pill').textContent).toBe('ROS · local only');
   });
 
   it('in ROS live mode: E-STOP posts /estop at once, release needs a reason and posts /reset', async () => {

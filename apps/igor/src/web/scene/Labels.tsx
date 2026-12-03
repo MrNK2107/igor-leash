@@ -2,11 +2,21 @@ import { useFrame } from '@react-three/fiber';
 import { useMemo, type RefObject } from 'react';
 import * as THREE from 'three';
 import { FIELD, type Fleet } from './fleet';
-import { declutter, hideOverBodies, labelSize, priorityOrder, type LabelSpec } from './labelLayout';
+import {
+  declutter,
+  hideOverBodies,
+  hideOverRects,
+  labelSize,
+  priorityOrder,
+  type LabelSpec,
+} from './labelLayout';
 
 export interface LabelRefs {
   /** One element per label: static labels, then one per robot, then the rejection tag. */
   els: (HTMLDivElement | null)[];
+  /** Screen boxes (x, y, w, h, relative to the label layer) of the stage's overlay controls. */
+  keepOut: Float32Array;
+  keepOutCount: number;
 }
 
 const ROBOT_PRIORITY = 90;
@@ -124,6 +134,10 @@ export function LabelDriver(props: {
     // robots and the rejection tag are pinned: they are never hidden by the declutter
     declutter(buf.boxes, buf.onScreen, buf.order, buf.shown, fleet.n + 1);
     hideOverBodies(buf.boxes, buf.shown, specs.length, buf.bodies, fleet.n);
+    const keep = refs.current;
+    if (keep.keepOutCount > 0) {
+      hideOverRects(buf.boxes, buf.shown, specs.length, keep.keepOut, keep.keepOutCount);
+    }
     for (let i = 0; i < n; i++) {
       const el = els[i];
       if (el === null || el === undefined) continue;

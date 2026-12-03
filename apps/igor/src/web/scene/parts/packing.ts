@@ -116,7 +116,7 @@ export function buildPacking(ctx: PartContext): THREE.Group {
       receiveShadow: true,
     }),
     screens.build('workstation-screens', geo.box, mats.screen),
-    cartons.build('packing-cartons', geo.box, mats.carton, { castShadow: true }),
+    cartons.build('packing-cartons', geo.box, mats.carton),
   );
   return g;
 }

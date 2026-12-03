@@ -156,6 +156,12 @@ const docs = { mutationMd: MUT, redTeamMd: RED, auditMd: AUDIT, simulatorCount: 
 describe('evidence strip', () => {
   it('parses the doc totals', () => {
     expect(parseMutationTotals(MUT)).toEqual({ total: 18, killed: 18, survived: 0 });
+    // the report written by npm run mutate since igor-world task 7 names both suites
+    expect(
+      parseMutationTotals(
+        '**Totals:** 18 mutants across 8 rules: 18 killed by both suites, 0 not killed. Rule files restored: yes.',
+      ),
+    ).toEqual({ total: 18, killed: 18, survived: 0 });
     expect(parseRedTeamTotals(RED)).toEqual({
       attempts: 54,
       approved: 16,

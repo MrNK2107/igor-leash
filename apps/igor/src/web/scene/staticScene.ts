@@ -73,7 +73,7 @@ export function buildStaticScene(world: World): StaticScene {
       castShadow: true,
       receiveShadow: true,
     }),
-    ctx.loads.cartons.build('cartons', geo.box, mats.carton, { castShadow: true }),
+    ctx.loads.cartons.build('cartons', geo.box, mats.carton),
   );
   root.add(loose);
   root.traverse((o) => {

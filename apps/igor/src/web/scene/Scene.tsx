@@ -11,6 +11,7 @@ import { pickAt, rayToFloor } from '../pick';
 import type { IgorStore } from '../store';
 import { framePerspective, sceneBounds, topDownZoom, VIEW, workBounds, type Box3 } from './camera';
 import { cellToMetric } from './coords';
+import { DebugStats } from './DebugStats';
 import { Fleet } from './fleet';
 import { LabelDriver, type LabelRefs } from './Labels';
 import { worldLabels } from './labelLayout';
@@ -256,12 +257,61 @@ function Warehouse(props: {
   );
 }
 
+const KEEP_OUT_SELECTOR = '.stage-tools, .notice, .legend, .debug-overlay';
+
+/**
+ * Measures the stage's overlay controls (3D/2D toggle, notice, legend) in the label layer's
+ * coordinates, so static labels can keep clear of them. Re-measured when the stage resizes or an
+ * overlay appears or goes.
+ */
+function useKeepOut(root: RefObject<HTMLDivElement | null>, refs: RefObject<LabelRefs>): void {
+  useEffect(() => {
+    const el = root.current;
+    const stage = el?.closest('.viewport') ?? null;
+    if (el === null || stage === null) return;
+    const measure = () => {
+      const origin = el.getBoundingClientRect();
+      const out = refs.current.keepOut;
+      let n = 0;
+      for (const o of stage.querySelectorAll(KEEP_OUT_SELECTOR)) {
+        if (n >= out.length / 4) break;
+        const r = o.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        out[n * 4] = r.left - origin.left;
+        out[n * 4 + 1] = r.top - origin.top;
+        out[n * 4 + 2] = r.width;
+        out[n * 4 + 3] = r.height;
+        n++;
+      }
+      refs.current.keepOutCount = n;
+    };
+    measure();
+    const resize = new ResizeObserver(measure);
+    resize.observe(stage);
+    for (const o of stage.querySelectorAll(KEEP_OUT_SELECTOR)) resize.observe(o);
+    const mutate = new MutationObserver(() => {
+      for (const o of stage.querySelectorAll(KEEP_OUT_SELECTOR)) resize.observe(o);
+      measure();
+    });
+    mutate.observe(stage, { childList: true });
+    return () => {
+      resize.disconnect();
+      mutate.disconnect();
+    };
+  }, [root, refs]);
+}
 /**
  * The 3D warehouse: the generated World drawn with instanced parts, URDF robots, safety fields
  * and decluttered labels. Lazily loaded (three.js is its own chunk).
  */
-export default function Scene(props: { store: IgorStore; reducedMotion: boolean }) {
+export default function Scene(props: {
+  store: IgorStore;
+  reducedMotion: boolean;
+  debug?: boolean;
+}) {
   const { store, reducedMotion } = props;
+  const debug = props.debug === true;
+  const debugRef = useRef<HTMLPreElement>(null);
   const world = useStore(store, (s) => s.generated);
   const view = useStore(store, (s) => s.view);
   const layers = useStore(store, (s) => s.layers);
@@ -270,14 +320,16 @@ export default function Scene(props: { store: IgorStore; reducedMotion: boolean 
   const box = useMemo(() => sceneBounds(world), [world]);
   const work = useMemo(() => workBounds(world), [world]);
   const labels = useMemo(() => worldLabels(world), [world]);
-  const labelRefs = useRef<LabelRefs>({ els: [] });
+  const labelRefs = useRef<LabelRefs>({ els: [], keepOut: new Float32Array(16), keepOutCount: 0 });
+  const rootRef = useRef<HTMLDivElement>(null);
+  useKeepOut(rootRef, labelRefs);
   const focus = verdict !== null && verdict.kind === 'rejected' ? verdict.focus : null;
   const setEl = (i: number) => (el: HTMLDivElement | null) => {
     labelRefs.current.els[i] = el;
   };
 
   return (
-    <div className="scene-root">
+    <div className="scene-root" ref={rootRef}>
       <Canvas
         shadows="percentage"
         dpr={[1, 1.75]}
@@ -286,6 +338,7 @@ export default function Scene(props: { store: IgorStore; reducedMotion: boolean 
         aria-label={`${world.name}: racking aisles, dock doors with trailers, packing area and ${fleet.n} robots. The telemetry panel lists every robot's cell.`}
       >
         <Lighting box={box} />
+        {debug ? <DebugStats target={debugRef} /> : null}
         <Cameras box={box} work={work} top={view === 'top'} />
         <Warehouse
           store={store}
@@ -297,6 +350,16 @@ export default function Scene(props: { store: IgorStore; reducedMotion: boolean 
           labelRefs={labelRefs}
         />
       </Canvas>
+      {debug ? (
+        <pre
+          className="debug-overlay"
+          ref={debugRef}
+          data-testid="debug-overlay"
+          aria-hidden="true"
+        >
+          measuring...
+        </pre>
+      ) : null}
       <div className="label-layer" aria-hidden="true">
         {labels.map((l, i) => (
           <div key={l.id} ref={setEl(i)} className={`scene-label scene-label-${l.kind}`}>

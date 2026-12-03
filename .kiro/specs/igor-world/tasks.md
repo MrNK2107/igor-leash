@@ -55,14 +55,14 @@ Time plan (IST): tasks 1-9 by Dec 3 06:00, tasks 10-15 by Dec 3 18:00, task 16-1
 - [ ] 17. **[M]** Docs and numbers: README (maps, scenarios, screenshots, how the world feeds Leash and Gazebo), ABOUT.md (Frankenstein story), DESIGN.md (world model section), test counts.
   Done when: `npm test -- --reporter=json --outputFile=tmp-vitest.json && npm run docs:numbers:check -- tmp-vitest.json` passes (temp file deleted) and every relative link in README.md and ABOUT.md resolves (`Test-Path` loop, logged).
 
-- [ ] 18. **[M]** Task board: `tasks.ts` (legs from move goals, status by playback tick, open pallets per aisle) and `TaskBoard.tsx`.
-  Done when: `tasks.test.ts` passes (clear_aisle with 2 robots yields 2 × pick/deliver/return tasks whose status flips at the right ticks) and the panel is visible in the 1600 × 900 screenshot.
+- [x] 18. **[M]** Task board: `tasks.ts` (legs from move goals, status by playback tick, open pallets per aisle) and `TaskBoard.tsx`.
+  Done when: `tasks.test.ts` passes (clear_aisle with 2 robots yields 2 × pick/deliver/return tasks whose status flips at the right ticks) and the panel is visible in the 1600 × 900 screenshot. Shown as the TASKS tab next to HISTORY; `deriveTasks` reads the approved plan's ticks, which the playback now carries.
 
-- [ ] 19. **[M]** People and vehicles: `parts/People.tsx` (pickers with hi-vis vests and hard hats, a supervisor, a forklift with mast and forks), poses from the World.
-  Done when: the `fulfilment` and `cross-dock` screenshots show at least two people and one forklift inside human zones, and the people layer toggle hides them (component test).
+- [x] 19. **[M]** People and vehicles: `parts/People.tsx` (pickers with hi-vis vests and hard hats, a supervisor, a forklift with mast and forks), poses from the World.
+  Done when: the `fulfilment` screenshots show at least two people and one forklift inside human zones (`cross-dock` was cut, so `fulfilment` is the only map checked), and the people layer toggle hides them (component test).
 
-- [ ] 20. **[C1]** Signage and detail: `parts/Signage.tsx` (aisle headers, dock numbers, "Pedestrians only"), skylights, column guards, roller-door states, dev overlay with `renderer.info` under `?debug=1`.
-  Done when: the screenshots show aisle header signs readable at the default camera and `?debug=1` shows draw calls ≤ 200 on `fulfilment`.
+- [x] 20. **[C1]** Signage and detail: `parts/Signage.tsx` (aisle headers, dock numbers, "Pedestrians only"), skylights, column guards, roller-door states, dev overlay with `renderer.info` under `?debug=1`.
+  Done when: the screenshots show aisle header signs readable at the default camera and `?debug=1` shows draw calls ≤ 200 on `fulfilment` (195 idle, 197 with two robots carrying; the count includes the shadow pass).
 
 - [ ] 21. **[C1]** Seed variety polish: per-seed truck livery, pallet fill and box colours; `?seed=` selector in the SCOPE panel.
   Done when: screenshots of seeds 1 and 2 differ in decor while `world.test.ts` still proves equal hashes.

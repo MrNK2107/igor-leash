@@ -21,7 +21,7 @@ const PAGES = [
   {
     path: '/igor/',
     label: 'IGOR',
-    chip: 'through the loading dock',
+    chip: 'Send robot 1 to dock door 3',
     verdict: 'REJECTED',
   },
 ];

@@ -44,7 +44,7 @@ export function buildChargers(ctx: PartContext): THREE.Group {
   addTo(
     g,
     pads.build('charger-pads', geo.quad, mats.chargerPad, { receiveShadow: true }),
-    cabinets.build('charger-cabinets', geo.box, mats.chargerBody, { castShadow: true }),
+    cabinets.build('charger-cabinets', geo.box, mats.chargerBody),
     contacts.build('charger-contacts', geo.box, mats.copper),
     strips.build('charger-lights', geo.box, mats.chargerLight),
   );

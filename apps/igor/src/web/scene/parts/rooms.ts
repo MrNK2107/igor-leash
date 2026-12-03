@@ -126,10 +126,7 @@ export function buildRooms(ctx: PartContext): THREE.Group {
     floors.build('room-floors', geo.quad, mats.floorPaint, { receiveShadow: true }),
     panels.build('room-walls', geo.box, mats.roomPanel, { castShadow: true, receiveShadow: true }),
     glass.build('room-glass', geo.box, mats.roomGlass, { renderOrder: 2 }),
-    furniture.build('furniture', geo.box, mats.furniture, {
-      castShadow: true,
-      receiveShadow: true,
-    }),
+    furniture.build('furniture', geo.box, mats.furniture, { receiveShadow: true }),
     screens.build('desk-screens', geo.box, mats.screen),
   );
   return g;

@@ -14,7 +14,11 @@ export function InspectorPanel() {
   const rows = useFleetRows();
   const facts = sel === null ? null : inspect(world, state, sel, rows, fields);
   return (
-    <section className="panel inspector" aria-label="Inspector" aria-live="polite">
+    <section
+      className={facts === null ? 'panel inspector inspector-empty' : 'panel inspector'}
+      aria-label="Inspector"
+      aria-live="polite"
+    >
       <h2 className="panel-title">
         Inspector
         {facts === null ? null : (
@@ -29,10 +33,7 @@ export function InspectorPanel() {
         )}
       </h2>
       {facts === null ? (
-        <p className="muted">
-          Click a robot, rack, dock door, charger or zone in the scene, or choose a robot in the
-          fleet list.
-        </p>
+        <p className="muted">Click a robot, rack, dock door, charger or zone in the scene.</p>
       ) : (
         <div
           className="inspector-body"

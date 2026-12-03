@@ -3,7 +3,7 @@ import type { FetchLike, LlmAdapter, Timer } from 'leash/llm';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { igorRules } from '../domain/rules/index';
 import { describeStep } from './describeStep';
-import type { Cell, WarehouseState } from '../domain/types';
+import type { Cell, Tick, WarehouseState } from '../domain/types';
 import { scenarioById, scenariosFor, type MapId, type ScenarioWorld } from '../world';
 import type { LayerId, Layers } from './layers';
 import {
@@ -85,6 +85,8 @@ export interface HistoryEntry {
 export interface Playback {
   /** frames[0] is the world before the plan, frames[i] the world after tick i. */
   frames: readonly WarehouseState[];
+  /** The approved plan's ticks (ticks[i - 1] produced frames[i]); the TASK board reads the legs. */
+  ticks?: readonly Tick[];
   /** In ticks, 0..frames.length-1; fractional while a tick is being animated. */
   position: number;
   playing: boolean;
@@ -459,6 +461,7 @@ export function createIgorStore(deps: StoreDeps = {}): IgorStore {
             fields: {},
             playback: {
               frames: outcome.frames,
+              ticks: outcome.verified.actions,
               position: 0,
               playing: outcome.frames.length > 1,
             },

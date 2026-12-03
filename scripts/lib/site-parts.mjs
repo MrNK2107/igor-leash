@@ -108,11 +108,12 @@ function fail(msg) {
   );
 }
 
-/** "18 mutants across 8 rules: 18 killed, 0 not killed." in docs/mutation-report.md. */
+/** "18 mutants across 8 rules: 18 killed (by both suites), 0 not killed." in docs/mutation-report.md. */
 export function parseMutationTotals(md) {
-  const m = /\*\*Totals:\*\*\s+(\d+)\s+mutants[^:]*:\s+(\d+)\s+killed,\s+(\d+)\s+not killed/.exec(
-    String(md).replace(/\s+/g, ' '),
-  );
+  const m =
+    /\*\*Totals:\*\*\s+(\d+)\s+mutants[^:]*:\s+(\d+)\s+killed(?: by both suites)?,\s+(\d+)\s+not killed/.exec(
+      String(md).replace(/\s+/g, ' '),
+    );
   if (!m)
     fail('docs/mutation-report.md has no "N mutants ...: N killed, N not killed" totals line.');
   return { total: Number(m[1]), killed: Number(m[2]), survived: Number(m[3]) };

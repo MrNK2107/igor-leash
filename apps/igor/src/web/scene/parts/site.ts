@@ -136,10 +136,10 @@ export function buildSite(ctx: PartContext): THREE.Group {
     paving.build('site-paving', geo.quad, own.paving, { receiveShadow: true }),
     bays.build('car-park-lines', geo.quad, mats.linePaint, { receiveShadow: true }),
     bodies.build('cars', geo.box, own.car, { castShadow: true }),
-    cabins.build('car-cabins', geo.box, own.car, { castShadow: true }),
+    cabins.build('car-cabins', geo.box, own.car),
     posts.build('fence-posts', geo.box, own.fence),
     panels.build('fence-panels', geo.box, own.mesh),
-    poles.build('light-poles', geo.box, own.fence, { castShadow: true }),
+    poles.build('light-poles', geo.box, own.fence),
     heads.build('light-heads', geo.box, own.head),
     pools.build('yard-light-pools', geo.quad, mats.pool, { renderOrder: 1 }),
   );

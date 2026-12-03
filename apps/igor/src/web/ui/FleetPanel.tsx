@@ -41,7 +41,13 @@ export function FleetPanel() {
               >
                 <span className="robot-dot" aria-hidden="true" />
                 <span className="fleet-id mono">{r.short}</span>
-                <span className="fleet-task">
+                <span
+                  className={
+                    r.task === 'idle' && field === undefined
+                      ? 'fleet-task fleet-task-idle'
+                      : 'fleet-task'
+                  }
+                >
                   {field === undefined ? r.task : `${field.state}: ${field.cause}`}
                   {r.carrying ? <span className="fleet-load"> · pallet</span> : null}
                 </span>

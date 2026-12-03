@@ -6,10 +6,10 @@ import { Chips } from './ui/Chips';
 import { CommandBar } from './ui/CommandBar';
 import { ErrorBoundary, SceneBoundary } from './ui/ErrorBoundary';
 import { FleetPanel } from './ui/FleetPanel';
-import { History } from './ui/History';
 import { InspectorPanel } from './ui/InspectorPanel';
 import { LayersPanel } from './ui/LayersPanel';
 import { Legend } from './ui/Legend';
+import { LowerPanel } from './ui/LowerPanel';
 import { detectSpeech, SpeechContext, type RecognitionCtor } from './ui/Mic';
 import { ViewToggle } from './ui/Playback';
 import { ScopePanel } from './ui/ScopePanel';
@@ -42,7 +42,7 @@ function Notice() {
   );
 }
 
-function Shell() {
+function Shell(props: { debug: boolean }) {
   const store = useIgorStore();
   const playing = useIgor((s) => s.playback?.playing ?? false);
   const rosOn = useIgor((s) => s.ros.status !== 'off');
@@ -81,8 +81,9 @@ function Shell() {
       </a>
       <TopBar />
 
-      <aside className="left" aria-label="Layers and scope">
+      <aside className="left" aria-label="Layers, fleet and scope">
         <LayersPanel />
+        <FleetPanel />
         <ScopePanel />
       </aside>
 
@@ -90,7 +91,7 @@ function Shell() {
         <div className="viewport">
           <SceneBoundary>
             <Suspense fallback={<div className="scene-fallback">Waking the warehouse…</div>}>
-              <Scene store={store} reducedMotion={reduced} />
+              <Scene store={store} reducedMotion={reduced} debug={props.debug} />
             </Suspense>
           </SceneBoundary>
           <Notice />
@@ -105,12 +106,11 @@ function Shell() {
         </footer>
       </main>
 
-      <aside className="side" aria-label="Verdict, telemetry, inspector, fleet and history">
+      <aside className="side" aria-label="Verdict, telemetry, inspector, tasks and history">
         <VerdictPanel />
         <Telemetry />
         <InspectorPanel />
-        <FleetPanel />
-        <History />
+        <LowerPanel />
       </aside>
     </div>
   );
@@ -120,6 +120,8 @@ export function App(props: {
   store: IgorStore;
   /** Web Speech constructor; `null` means unsupported. Default: detect from `window`. */
   speech?: RecognitionCtor | null;
+  /** ?debug=1: show the renderer's draw-call overlay over the stage. */
+  debug?: boolean;
 }) {
   const speech =
     props.speech === undefined
@@ -129,7 +131,7 @@ export function App(props: {
     <ErrorBoundary>
       <StoreProvider store={props.store}>
         <SpeechContext.Provider value={speech}>
-          <Shell />
+          <Shell debug={props.debug === true} />
         </SpeechContext.Provider>
       </StoreProvider>
     </ErrorBoundary>

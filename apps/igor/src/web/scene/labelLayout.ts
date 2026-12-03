@@ -187,3 +187,35 @@ export function hideOverBodies(
     }
   }
 }
+
+/**
+ * Static labels stay clear of the stage's own overlay controls (the 3D/2D toggle, the notice, the
+ * legend): hide every static label (indices below `statics`) whose box, grown by `margin` pixels,
+ * overlaps a keep-out rectangle (`rects`: x, y, w, h top-left, screen pixels, `count` of them).
+ */
+export function hideOverRects(
+  boxes: Float32Array,
+  shown: Uint8Array,
+  statics: number,
+  rects: Float32Array,
+  count: number,
+  margin = 4,
+): void {
+  for (let i = 0; i < statics; i++) {
+    if (shown[i] !== 1) continue;
+    const cx = boxes[i * 4] ?? 0;
+    const cy = boxes[i * 4 + 1] ?? 0;
+    const hw = (boxes[i * 4 + 2] ?? 0) / 2 + margin;
+    const hh = (boxes[i * 4 + 3] ?? 0) / 2 + margin;
+    for (let r = 0; r < count; r++) {
+      const x = rects[r * 4] ?? 0;
+      const y = rects[r * 4 + 1] ?? 0;
+      const w = rects[r * 4 + 2] ?? 0;
+      const h = rects[r * 4 + 3] ?? 0;
+      if (cx + hw > x && cx - hw < x + w && cy + hh > y && cy - hh < y + h) {
+        shown[i] = 0;
+        break;
+      }
+    }
+  }
+}

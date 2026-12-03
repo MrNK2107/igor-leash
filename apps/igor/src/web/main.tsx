@@ -35,6 +35,6 @@ const root = document.getElementById('root');
 if (root === null) throw new Error('Missing #root element.');
 createRoot(root).render(
   <StrictMode>
-    <App store={store} />
+    <App store={store} debug={fromUrl.debug} />
   </StrictMode>,
 );

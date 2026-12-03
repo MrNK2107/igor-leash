@@ -195,14 +195,14 @@ export function buildDocks(ctx: PartContext): THREE.Group {
 
   addTo(
     g,
-    steel.build('dock-frames', geo.box, mats.steel, { castShadow: true }),
-    rubber.build('dock-shelters', geo.box, mats.rubber, { castShadow: true }),
+    steel.build('dock-frames', geo.box, mats.steel),
+    rubber.build('dock-shelters', geo.box, mats.rubber),
     levellers.build('dock-levellers', geo.box, mats.leveller, { receiveShadow: true }),
     doors.build('dock-doors-closed', geo.box, mats.door, { castShadow: true }),
     drums.build('dock-door-drums', geo.box, mats.door),
     trailers.build('trailers', geo.box, mats.trailer, { castShadow: true, receiveShadow: true }),
-    chassis.build('trailer-chassis', geo.box, mats.chassis, { castShadow: true }),
-    tyres.build('tyres', tyre, mats.rubber, { castShadow: true }),
+    chassis.build('trailer-chassis', geo.box, mats.chassis),
+    tyres.build('tyres', tyre, mats.rubber),
     cabs.build('tractor-cabs', geo.box, mats.trailer, { castShadow: true }),
     cabGlass.build('tractor-glass', geo.box, mats.cabGlass),
     yardPaint.build('yard-lines', geo.quad, mats.linePaint, { receiveShadow: true }),

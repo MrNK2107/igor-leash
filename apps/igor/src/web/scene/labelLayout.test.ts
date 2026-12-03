@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { applyEvents, buildWorld, scenarioById } from '../../world';
-import { declutter, labelSize, MAX_LABELS, priorityOrder, worldLabels } from './labelLayout';
+import {
+  declutter,
+  hideOverRects,
+  labelSize,
+  MAX_LABELS,
+  priorityOrder,
+  worldLabels,
+} from './labelLayout';
 
 const scenario = scenarioById('fulfilment', 'night-pick');
 if (scenario === undefined) throw new Error('no scenario');
@@ -41,5 +48,25 @@ describe('scene labels', () => {
     expect(shown[0]).toBe(1);
     expect(shown[1]).toBe(1);
     expect(pinnedBoxes[4]).toBeGreaterThanOrEqual(140);
+  });
+});
+
+describe('labels keep clear of the stage controls', () => {
+  it('hides a static label under the 3D/2D toggle, keeps one beside it and never touches the tail', () => {
+    // toggle at x 1100..1210, y 12..46; labels are centred (x, y) with w, h
+    const rects = new Float32Array([1100, 12, 110, 34]);
+    const boxes = new Float32Array([1150, 40, 90, 18, 700, 40, 90, 18, 1150, 40, 90, 18]);
+    const shown = new Uint8Array([1, 1, 1]);
+    hideOverRects(boxes, shown, 2, rects, 1);
+    expect([...shown]).toEqual([0, 1, 1]);
+  });
+
+  it('a label just outside the margin stays', () => {
+    const rects = new Float32Array([100, 100, 50, 30]);
+    // box right edge 95 + margin 4 = 99 < 100
+    const boxes = new Float32Array([50, 115, 90, 18]);
+    const shown = new Uint8Array([1]);
+    hideOverRects(boxes, shown, 1, rects, 1);
+    expect([...shown]).toEqual([1]);
   });
 });

@@ -13,7 +13,7 @@ const STYLE: Readonly<Record<Sign['style'], SignStyle>> = {
   info: { bg: '#1f6a48', fg: '#ffffff', bold: false },
 };
 const HEIGHT: Readonly<Record<Sign['style'], number>> = {
-  aisle: 0.95,
+  aisle: 1.5,
   dock: 0.7,
   warning: 0.42,
   info: 0.5,
@@ -103,7 +103,7 @@ export function buildSignage(ctx: PartContext): THREE.Group {
   addTo(
     g,
     mesh,
-    backs.build('sign-backs', geo.box, mats.lampHousing, { castShadow: true }),
+    backs.build('sign-backs', geo.box, mats.lampHousing),
     posts.build('sign-posts', geo.box, mats.steel),
   );
   return g;

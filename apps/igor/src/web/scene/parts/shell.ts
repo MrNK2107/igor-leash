@@ -66,14 +66,15 @@ export function buildShell(ctx: PartContext): THREE.Group {
   const D = world.size.depth;
 
   // Floor slab: a box from the yard level up to the floor, concrete top, darker cut edges.
-  const slab = new THREE.Mesh(geo.box, [
-    mats.slabEdge,
-    mats.slabEdge,
-    mats.floor,
-    mats.slabEdge,
-    mats.slabEdge,
-    mats.slabEdge,
-  ]);
+  // Three draw calls, not six: sides east and west, the top, then north and south. Box faces come
+  // in the order +x -x +y -y +z -z (6 indices each); the underside is never seen and is dropped.
+  const slabGeo = new THREE.BoxGeometry(1, 1, 1);
+  slabGeo.clearGroups();
+  slabGeo.addGroup(0, 12, 0);
+  slabGeo.addGroup(12, 6, 1);
+  slabGeo.addGroup(24, 12, 0);
+  ctx.owned.push(slabGeo);
+  const slab = new THREE.Mesh(slabGeo, [mats.slabEdge, mats.floor]);
   slab.name = 'floor';
   slab.scale.set(W, -GROUND_Y, D);
   slab.position.set(W / 2, GROUND_Y / 2, D / 2);
@@ -136,7 +137,7 @@ export function buildShell(ctx: PartContext): THREE.Group {
   addTo(
     g,
     cols.build('columns', geo.box, mats.column, { castShadow: true, receiveShadow: true }),
-    guards.build('column-guards', geo.box, mats.guard, { castShadow: true }),
+    guards.build('column-guards', geo.box, mats.guard),
   );
 
   // Roof trusses (Pratt: chords, verticals every 3 m, diagonals) and purlins between them.

@@ -8,12 +8,11 @@ const STATUS_TEXT = {
 } as const;
 
 /** The last 20 commands with their verdicts. Click one to put it back in the command bar. */
-export function History() {
+export function History(props: { embedded?: boolean }) {
   const store = useIgorStore();
   const history = useIgor((s) => s.history);
-  return (
-    <section className="panel history" aria-label="Command history">
-      <h2 className="panel-title">History</h2>
+  const body = (
+    <>
       {history.length === 0 ? (
         <p className="muted">No commands yet.</p>
       ) : (
@@ -43,6 +42,13 @@ export function History() {
           )}
         </ol>
       )}
+    </>
+  );
+  if (props.embedded === true) return body;
+  return (
+    <section className="panel history" aria-label="Command history">
+      <h2 className="panel-title">History</h2>
+      {body}
     </section>
   );
 }

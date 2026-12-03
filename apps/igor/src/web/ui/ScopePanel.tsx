@@ -11,21 +11,26 @@ export function ScopePanel() {
   const world = useIgor((s) => s.generated);
   const robots = useIgor((s) => s.world.robots.length);
   const voice = useIgor((s) => s.voice);
+  const ros = useIgor((s) => s.ros.status);
   const speech = useContext(SpeechContext);
   const noteId = useId();
   return (
     <section className="panel scope" aria-label="Scope">
       <h2 className="panel-title">Scope</h2>
       <p className="scope-text">
-        {world.name}: a {world.size.width} x {world.size.depth} m warehouse generated from seed{' '}
-        <span className="mono">{world.seed}</span>, with {robots} robots. Robots 1 and 2 carry the
-        lidar and camera.
+        {world.name}: a {world.size.width} x {world.size.depth} m warehouse from seed{' '}
+        <span className="mono">{world.seed}</span>, {robots} robots (1 and 2 carry lidar and
+        camera).
       </p>
       <p className="scope-text">
-        Plans run on a 1 m grid, one move per tick; battery drops 1 % per metre and timing is
-        simplified. Leash checks every plan against 8 rules (S1-S8) before anything moves. In ROS
-        mode the same plan also passes a Python gate and a Z3 proof, then drives robots in Gazebo.
-        Not a robot controller.
+        1 m grid, one move per tick, battery 1 % per metre, simplified timing. Leash checks every
+        plan against 8 rules (S1-S8) before anything moves. Not a robot controller.
+      </p>
+      <p className="scope-text scope-ros" data-testid="scope-ros">
+        {ros === 'live'
+          ? 'ROS live: an approved plan also passes the Python gate and a Z3 proof, then drives the robots in Gazebo.'
+          : 'ROS mode needs a machine with ROS 2 Jazzy and Gazebo: the plan also passes a Python gate and a Z3 proof, then drives the robots there. This page is local only.'}{' '}
+        Setup: <span className="mono">ros/README.md</span>.
       </p>
       <div className="scope-voice">
         {speech === undefined ? (

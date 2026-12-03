@@ -37,7 +37,7 @@ Starts after igor-world tasks 3-8 (World, hash, projection, `fulfilment`, script
 - [ ] 11. **[M] Checkpoint C (target Dec 3 21:00 IST).** Full chain rehearsed once more from a fresh `npm run ros:build`; decide cuts for tasks 14-18.
   Done when: `npm run ros:test`, `npm run ros:smoke` and `npm run ros:demo` pass in sequence (each alone) and a dated `LOG.md` entry records the run, timings and cut decisions.
 
-- [ ] 12. **[M]** ROS status in the console (minimum): `RosPill.tsx` in the top bar reading `ROS · local only` in the deployed build; SCOPE panel line explaining ROS mode and pointing to `ros/README.md`.
+- [x] 12. **[M]** ROS status in the console (minimum): `RosPill.tsx` in the top bar reading `ROS · local only` in the deployed build; SCOPE panel line explaining ROS mode and pointing to `ros/README.md`.
   Done when: a component test checks the pill text and its non-colour label, `npm run build:site && npm run check:csp` pass, and the CSP in `_headers` is byte-identical to before (`git diff` on `scripts/lib/site-parts.mjs` shows no CSP change).
 
 - [ ] 13. **[M]** Film the ROS segment: run `npm run ros:demo` with the Gazebo GUI (camera preset over the racking and dock), record the three beats; record the browser separately if RAM is short.

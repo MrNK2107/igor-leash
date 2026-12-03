@@ -134,14 +134,32 @@ try {
     console.log(await clickText('Clear aisle H'));
     await sleep(3200);
     await shot('igor-trails.png');
-    // the full console: approved plan mid-playback, robot 1 picked in the FLEET list (INSPECTOR)
+    // the full console: approved plan mid-playback, nothing selected (the INSPECTOR is one line)
+    await sleep(700);
+    await shot('igor-console.png');
+    // layout checks at 1600 x 900: the right column and the top bar must not need scrolling or wrapping
+    console.log(
+      'right column scrolls @1600x900:',
+      await evalJs(
+        `(() => { const s = document.querySelector('.side'); return s.scrollHeight > s.clientHeight + 1; })()`,
+      ),
+    );
+    console.log(
+      'tabs bottom edge (px, window 900):',
+      await evalJs(`Math.round(document.querySelector('.lower').getBoundingClientRect().bottom)`),
+    );
+    console.log(
+      'top bar height (px, one row is 52):',
+      await evalJs(`Math.round(document.querySelector('.topbar').getBoundingClientRect().height)`),
+    );
+    // robot 1 picked in the FLEET list: the INSPECTOR opens
     console.log(
       await evalJs(
         `(() => { const b = document.querySelector('.fleet-row[data-robot="robot-1"]'); if (!b) return 'missing'; b.click(); return 'ok'; })()`,
       ),
     );
-    await sleep(700);
-    await shot('igor-console.png');
+    await sleep(500);
+    await shot('igor-inspector.png');
     // close-up: wait until a robot carries a pallet, pause, zoom in on it with the mouse wheel
     for (let i = 0; i < 40; i++) {
       const carrying = await evalJs(`document.querySelector('.fleet-load') !== null`);
@@ -178,6 +196,23 @@ try {
       'horizontal overflow @1600:',
       await evalJs('document.documentElement.scrollWidth > innerWidth'),
     );
+    // people and forklift: back to 3D (the camera resets), zoom to the packing area where packers stand
+    console.log(await clickText('3D'));
+    await sleep(2500);
+    // the default 3D camera is fixed: the packing area sits near this point of the 1600 x 900 page
+    const packing = [1010, 262];
+    for (let i = 0; i < 22; i++) {
+      await send('Input.dispatchMouseEvent', {
+        type: 'mouseWheel',
+        x: packing[0],
+        y: packing[1],
+        deltaX: 0,
+        deltaY: -300,
+      });
+      await sleep(120);
+    }
+    await sleep(1500);
+    await shot('igor-people.png');
     if (quick) {
       console.log('console noise:', noise.length === 0 ? 'none' : noise.join('\n  '));
       break shoot;
