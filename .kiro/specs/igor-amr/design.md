@@ -380,7 +380,7 @@ Isolation test (`test_leash_off_isolation.py`, pure): `git grep -l leash_off` mu
 
 - Topic renames: publish `/igor/plan_request`; read `/igor/ui/world_hash`, `/igor/ui/clock`, `/igor/ui/events`, `/igor/ui/executor_status`, `/igor/ui/lifecycle`, `/igor/ui/robot_<n>/battery`.
 - `heartbeat.ts`: 10 Hz signed heartbeat while connected; a test with a fake rosbridge checks rate, increasing `seq` and the golden mac.
-- `battery.ts`: `applyBattery(state, readings, nowMs)` (pure), floor of percentage × 100, refuse if older than 2 s.
+- `battery.ts`: `applyBattery(state, readings, nowMs)` (pure), round of percentage × 100 (float32-safe; orchestrator decision 2026-12-03), refuse if older than 2 s.
 - `lifecycle.ts`: parse `/igor/ui/lifecycle`, refuse unless gate, executor and monitor are `active`.
 - `reset.ts` + HTTP `POST /estop {reason?}` and `POST /reset {target, reason}` (zod, reason 3-200 printable ASCII).
 - [S-a] subscribe `/igor/ui/dynamic_zones`, add them as `human` zones before `verify`.

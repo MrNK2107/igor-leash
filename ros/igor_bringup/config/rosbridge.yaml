@@ -1,0 +1,29 @@
+# rosbridge allowlist (igor-amr requirement 9, design 9). Hand-written; tested by
+# test_amr_launch.py (TestAllowlist) against a real rosbridge_server 2.7.1 on port 9091.
+#
+# rosbridge 2.7.1 has separate publish and subscribe globs (topics_pub_glob, topics_sub_glob),
+# so external clients may publish ONLY the four authenticated / stop-only inputs and subscribe
+# ONLY to the /igor/ui/** mirrors that igor_ui_relay produces. topics_glob (the legacy glob that
+# applies to both directions) is "[]" so it adds nothing. A refused publish or subscribe is
+# dropped silently by rosbridge (logged on the server, no status sent to the client).
+#
+# rosbridge appends "/rosapi/*" to services_glob by itself, so every rosapi service is callable;
+# rosapi's own params_glob "[]" is what refuses get_param / set_param / delete_param.
+rosbridge_websocket:
+  ros__parameters:
+    port: 9090
+    address: '127.0.0.1'
+    topics_glob: '[]'
+    topics_pub_glob: '[/igor/plan_request, /igor/heartbeat, /igor/estop_request, /igor/reset_request]'
+    topics_sub_glob: '[/igor/ui/*]'
+    services_glob: '[/rosapi/topics, /rosapi/topic_type, /rosapi/nodes, /rosapi/services]'
+    params_glob: '[]'
+    max_message_size: 65536
+
+rosapi:
+  ros__parameters:
+    topics_glob: '[]'
+    topics_pub_glob: '[/igor/plan_request, /igor/heartbeat, /igor/estop_request, /igor/reset_request]'
+    topics_sub_glob: '[/igor/ui/*]'
+    services_glob: '[/rosapi/topics, /rosapi/topic_type, /rosapi/nodes, /rosapi/services]'
+    params_glob: '[]'

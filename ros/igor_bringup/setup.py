@@ -22,6 +22,10 @@ setup(
     license='MIT',
     tests_require=['pytest'],
     entry_points={
-        'console_scripts': ['battery_relay = igor_bringup.battery_relay:main'],
+        'console_scripts': [
+            'battery_relay = igor_bringup.battery_relay:main',
+            'light_driver = igor_bringup.light_driver:main',
+            'ui_relay = igor_bringup.ui_relay:main',
+        ],
     },
 )

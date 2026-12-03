@@ -103,7 +103,7 @@ Terms:
 
 7.1 EVERY robot SHALL carry the Gazebo `LinearBatteryPlugin` (`gz-sim-linearbatteryplugin-system`) with its initial charge from the scenario, bridged to `/igor/robot_<n>/battery` (`sensor_msgs/msg/BatteryState`).
 
-7.2 BEFORE every `verify`, THE bridge SHALL set each robot's battery in its fleet state to `floor(percentage × 100)` from the latest battery message, and SHALL refuse to verify ("Battery data for Robot 3 is older than 2 s.") if any robot's battery message is older than 2 s of sim time. S7 itself SHALL NOT change.
+7.2 BEFORE every `verify`, THE bridge SHALL set each robot's battery in its fleet state to `round(percentage × 100)` (float32 readings such as 0.6399999857 must give 64; orchestrator decision 2026-12-03) from the latest battery message, and SHALL refuse to verify ("Battery data for Robot 3 is older than 2 s.") if any robot's battery message is older than 2 s of sim time. S7 itself SHALL NOT change.
 
 ## 8. Lifecycle
 

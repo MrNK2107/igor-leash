@@ -31,7 +31,8 @@
     "ros:build": "node scripts/ros.mjs build",
     "ros:test": "node scripts/ros.mjs test",
     "ros:smoke": "node scripts/ros.mjs smoke",
-    "ros:demo": "node scripts/ros.mjs demo"
+    "ros:demo": "node scripts/ros.mjs demo",
+    "ros:bridge": "npm run start -w deploy/leash-bridge"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

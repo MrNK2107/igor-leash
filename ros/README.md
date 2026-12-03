@@ -10,9 +10,11 @@ ROS 2 Jazzy + Gazebo Harmonic colcon workspace for IGOR's ROS mode. A plan reach
 | `igor_gate` | ament_python | `leash_gate`: signature, canonical body, world hash, replay, stale start, teleop, Python re-checks of S1, S2, S4, S6, then a Z3 proof of every straight segment; verifies heartbeats and resets |
 | `igor_executor` | ament_python | `igor_executor` follows gated per-tick waypoints with a tick barrier and publishes `cmd_vel_nav` and `RobotState`; `fake_robots` is the kinematic Gazebo stand-in for launch tests |
 | `igor_monitor` | ament_python | the only writer of `cmd_vel_safe`; stops robots on e-stop, bumper, heartbeat loss, stale odometry, no-go / human overlap or leaving the corridor; tower light state; teleop envelope |
-| `igor_bringup` | ament_python | launch files (`sim.launch.py`, `core.launch.py`); `battery_relay` node |
+| `igor_bringup` | ament_python | launch files (`sim.launch.py`, `core.launch.py`, `collision.launch.py`, `ui.launch.py`); `battery_relay`, `igor_ui_relay` (`/igor/ui/**` mirrors) and `igor_light_driver` (tower lights in Gazebo) nodes; `config/rosbridge.yaml` (allowlist) and the generated `config/collision_monitor.yaml` |
 
-Status: safety core done (igor-ros2 tasks 4-7, igor-amr tasks 7-9). `sim.launch.py` starts headless Gazebo with the generated world, spawns the six URDF robots from `robots.yaml`, bridges their topics, and (`safety:=true`, the default) starts `leash_gate`, `igor_executor` and `igor_monitor` on sim time. The leash-bridge (igor-ros2 task 8) and the collision monitor (igor-amr task 15) are not built yet: until the collision monitor exists nothing may publish a full robot's `cmd_vel`, so robots 1-2 do not move under the stack.
+The Node side lives outside colcon in [`deploy/leash-bridge`](../deploy/leash-bridge): the only holder of `LEASH_GATE_KEY`, it runs the real Leash verifier, signs approved plans and talks to ROS through rosbridge (below).
+
+Status: safety core, nerves and collision monitor done (igor-ros2 tasks 4-8, igor-amr tasks 7-9 and 15-18; the tower light's GUI check is part of task 19). `sim.launch.py` starts headless Gazebo with the generated world, spawns the six URDF robots from `robots.yaml`, bridges their topics, starts one `nav2_collision_monitor` per full robot, the UI relay, rosbridge with the allowlist, rosapi and the light driver, and (`safety:=true`, the default) `leash_gate`, `igor_executor` and `igor_monitor` on sim time.
 
 ## What the gate and the monitor guarantee
 
@@ -20,14 +22,49 @@ Status: safety core done (igor-ros2 tasks 4-7, igor-amr tasks 7-9). `sim.launch.
 - The monitor forwards `cmd_vel_nav` to `cmd_vel_safe` only while the robot is safe and publishes zero at 20 Hz otherwise. It stops and latches a robot on e-stop (engaged straight from `/igor/estop_request`, so a dead gate cannot block it), bumper contact, heartbeat older than 0.5 s while a plan runs, odometry older than 0.5 s, its 0.3 m footprint on a no-go cell or on a human cell outside its corridor, or its centre more than 0.35 m outside its corridor. E-stop and bumper latches clear only on a signed reset with a reason while the footprint is clear; the others clear on the next gated plan.
 - Measured on this machine (launch tests with fake robots): push 1.2 m off the corridor to `monitor.corridor` 8 ms, e-stop to zero on all six robots 9-43 ms, last heartbeat to `monitor.heartbeat` 486 ms.
 
+## Collision monitor (full robots)
+
+Robots 1 and 2 carry a lidar, so their velocity chain has one more stage: `igor_monitor` → `/igor/robot_<n>/cmd_vel_safe` → `nav2_collision_monitor` → `/igor/robot_<n>/cmd_vel` → Gazebo. `collision.launch.py` starts one `collision_monitor` per robot marked `full` in `robots.yaml`, with the generated `config/collision_monitor.yaml` (`robot_<n>` substituted by `igor_bringup/collision.py`), and one `nav2_lifecycle_manager` (`igor_lifecycle_manager`, `bond_timeout: 0.0`) that activates them. The fields are velocity polygons from `apps/igor/src/world/safetyFields.ts`: a scan point in the warning field scales the command by 0.4, a point in the protective field stops the robot, and no scan for 0.5 s stops it too. It can only reduce or zero a command, never create one. Basic robots (3-6) have no lidar: their `cmd_vel_safe` is bridged straight to Gazebo and no ROS `cmd_vel` topic exists for them. Nav2 is used for this node and its lifecycle manager only.
+
+Measured in `test_amr_launch.py` (fake scan, 0.8 m/s in): slowdown to 0.32 m/s from 2.03 m ahead of `base_link`, stop from 0.93 m (field edges 2.034 m and 0.934 m), scan loss to zero in about 0.5 s.
+
+## Tower lights
+
+`igor_monitor` publishes each robot's light state (`red`, `amber`, `green`, `blue`, `off`) on `/igor/robot_<n>/light`. `igor_light_driver` paints the lens in Gazebo: at start it finds every robot's `tower_light_lens` visual id in `/world/igor_<map>/scene/info` and, if `/world/igor_<map>/visual_config` exists, sets the lens material through it once per state change (log line `light robot_1 red via visual_config`); otherwise it falls back to a sphere on `/marker`. Painting never touches motion.
+
+## External access: rosbridge allowlist and UI relay
+
+External clients (the leash-bridge, the browser, the ROS MCP server) reach ROS only through rosbridge on `127.0.0.1:9090` (`ui.launch.py`, `config/rosbridge.yaml`). rosbridge 2.7.1 has separate publish and subscribe globs:
+
+- publish: only `/igor/plan_request`, `/igor/heartbeat`, `/igor/estop_request`, `/igor/reset_request`. Plans, heartbeats and resets are HMAC-checked by the gate; an e-stop request can only stop robots.
+- subscribe: only `/igor/ui/**`, read-only mirrors that `igor_ui_relay` is the only publisher of and no internal node reads (clock, world hash, verdicts, violations, executor status, e-stop, lifecycle states, per-robot odometry, joint states, battery, light and decimated scans, plus the compact `/igor/ui/frame` and `/igor/ui/events` JSON).
+- Everything else is refused, including raw `cmd_vel*`, `/clock`, publishing a `/igor/ui/**` mirror and subscribing to raw topics. rosbridge drops a refused operation silently: the client gets no status message, the server logs "No match found for topic, cancelling ...".
+- rosbridge always adds `/rosapi/*` to its service glob, so the parameter services are refused by rosapi itself (`params_glob: "[]"`: "Parameter ... does not match any of the glob strings").
+
+`test_amr_ui_launch.py` checks all of this against a real rosbridge on port 9091. Residual risk: anyone on this machine who can open the websocket can engage the e-stop and can read the UI mirrors; nobody without the key can move a robot.
+
+## Leash-bridge
+
+`npm run ros:bridge` (Windows Node, outside WSL) starts `deploy/leash-bridge` with `LEASH_GATE_KEY` (32+ characters, the same value the gate gets), `ROSBRIDGE_URL` (default `ws://127.0.0.1:9090`), `BRIDGE_PORT` (default 8787), `IGOR_MAP`, `IGOR_SCENARIO`, `IGOR_SEED` from the environment (see `.env.example`). It refuses to start without the key and never logs it or sends it anywhere. HTTP API on `127.0.0.1` only (JSON, 32 KB limit, CORS for the local console origins):
+
+| Request | Body | Answer |
+|---|---|---|
+| `GET /health` | | `{ok, connected, worldHash, gateWorldHash}` |
+| `GET /state` | | fleet cells, Gazebo batteries (whole percent), executor status, e-stop, lifecycle, last violations |
+| `POST /plan` | `{map, scenario, seed, phrase}` or `{map, scenario, seed, plan}` | `rejected` by Leash (violations, nothing sent to ROS), `approved` / `rejected` by the gate (with `proofs`), or `refused` with a reason (busy, e-stop engaged, world mismatch, stale battery, node not active) |
+| `POST /estop` | `{reason?}` | `200 {status: "engaged", reason}` |
+| `POST /reset` | `{target: "fleet" \| "robot_<n>", reason}` (3-200 printable characters) | `202 {status: "sent", target, seq}`, or `400` without a reason |
+
+Before every `verify` it sets each robot's battery from Gazebo (`Math.round(percentage × 100)`, refusing readings older than 2 s of sim time) and checks that gate, executor and monitor are `active` (from `/igor/ui/lifecycle`). It sends a signed heartbeat every 100 ms; if the bridge stops, the monitor stops every active robot 0.5 s later.
+
 ## Simulation
 
-On Windows run `node scripts/ros.mjs sim`; on Linux / WSL run `make ros-sim` (`MAP=`, `SCENARIO=`). It builds, then starts `sim.launch.py gui:=false` in the foreground; Ctrl+C stops Gazebo and every node. Run it alone (about 1.2 GB of RAM for the world and six robots; 1.75 GB peak WSL use measured on 2026-12-03). The gate refuses to start without `LEASH_GATE_KEY` (16+ characters) in the environment; pass `safety:=false` to the launch for a sensors-only bring-up.
+On Windows run `node scripts/ros.mjs sim`; on Linux / WSL run `make ros-sim` (`MAP=`, `SCENARIO=`). It builds, then starts `sim.launch.py gui:=false` in the foreground; Ctrl+C stops Gazebo and every node. Run it alone (about 1.2 GB of RAM for the world and six robots; 1.75 GB peak WSL use measured on 2026-12-03 without the collision monitors, 2.19 GB with the whole stack including collision monitors, relay and rosbridge on the same day). The gate refuses to start without `LEASH_GATE_KEY` (16+ characters) in the environment; pass `safety:=false` to the launch for a sensors-only bring-up.
 
 Without Gazebo, `ros2 launch igor_bringup core.launch.py` starts the gate, executor, monitor and `fake_robots` (`gate:=false` leaves the gate out); the launch tests use it.
 
 - Per robot (`robots.yaml`, generated): xacro expands `igor_amr.urdf.xacro` with `name`, `full` and `charge`, `robot_state_publisher` publishes it in `/igor/robot_<n>` with `frame_prefix robot_<n>/`, a static identity transform `map -> robot_<n>/odom` is published (Gazebo's odometry is the world pose, and the world frame is `map`), and `ros_gz_sim create` spawns it from `/igor/robot_<n>/robot_description`, 1 s apart.
-- `ros_gz_bridge` reads the generated `<map>.bridge.yaml`. Full robots (1-2) take `/igor/robot_<n>/cmd_vel`; basic robots (3-6) take `/igor/robot_<n>/cmd_vel_safe`.
+- `ros_gz_bridge` reads the generated `<map>.bridge.yaml`. Full robots (1-2) take `/igor/robot_<n>/cmd_vel` (written only by their collision monitor); basic robots (3-6) take `/igor/robot_<n>/cmd_vel_safe`.
 - Battery: Gazebo's `LinearBatteryPlugin` reports `percentage` on a 0-100 scale, while `sensor_msgs/BatteryState` defines 0-1. The launch remaps the bridged topic to `/igor/robot_<n>/battery_gz`, and `battery_relay` republishes it on `/igor/robot_<n>/battery` divided by 100, dropping readings outside 0-100.
 - If you start the launch from a non-interactive shell in the background, SIGINT is ignored; stop it with `kill -TERM -- -<pgid>`.
 
@@ -66,6 +103,7 @@ From the repo root. On Windows use the npm scripts (they call `wsl -d Ubuntu-24.
 | `npm run ros:smoke` | `make ros-smoke` | headless Gazebo smoke test (run it alone) |
 | `node scripts/ros.mjs sim` | `make ros-sim` | headless Gazebo + six robots + bridge, foreground (run it alone) |
 | `npm run ros:demo` | `make ros-demo` | Gazebo GUI + full stack (`MAP=`, `SCENARIO=`) |
+| `npm run ros:bridge` | (Windows Node) | the leash-bridge against rosbridge on port 9090 (needs `LEASH_GATE_KEY`) |
 | `npm run ros:export` | (same) | regenerate the Gazebo world, ROS YAML and safety-field YAML from `apps/igor/src/world`; `-- --check` fails on drift |
 | `npm run ros:fixtures` | (same) | regenerate the gate's differential fixtures (plans with Leash's per-rule verdicts, Z3 segments) and signing goldens from the TypeScript domain; `-- --check` fails on drift |
 | `node scripts/ros.mjs urdf` | `make ros-urdf` | expand the xacro into `urdf/generated/` (`CHECK=1`: fail if stale) |

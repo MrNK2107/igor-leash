@@ -1,0 +1,16 @@
+{
+  "name": "leash-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The only holder of LEASH_GATE_KEY: verifies plans with Leash, signs approved ones and talks to ROS 2 through rosbridge.",
+  "scripts": {
+    "start": "node bin/start.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "leash": "0.1.0",
+    "roslib": "2.1.0",
+    "zod": "4.6.7"
+  }
+}

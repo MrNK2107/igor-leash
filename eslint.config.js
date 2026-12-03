@@ -221,6 +221,20 @@ export default tseslint.config(
       ],
     },
   },
+  // deploy/leash-bridge: leash (core), the IGOR world, domain and scripted phrases, roslib and
+  // Node built-ins (igor-ros2 requirement 3.7). Never leash/llm, leash/mcp, web code or the proxy.
+  {
+    files: ['deploy/leash-bridge/src/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        NOT_ALLOWED(
+          'leash$|zod$|roslib$|node:(crypto|http|net)$|\\./|\\.\\./\\.\\./\\.\\./apps/igor/src/(world|domain)$|\\.\\./\\.\\./\\.\\./apps/igor/src/scripted/scripts$',
+          'leash-bridge imports only leash (core), zod, roslib, node:crypto/http/net, the IGOR world, domain and scripted phrases, and its own files.',
+        ),
+      ],
+    },
+  },
   // Other app runtime files (scripted demos, MCP server entry): no pbt, no fast-check.
   {
     files: ['apps/*/src/*.ts', 'apps/*/src/scripted/**/*.ts'],
