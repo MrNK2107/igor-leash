@@ -1,5 +1,7 @@
 import { useContext, useId } from 'react';
 import { useIgor, useIgorStore } from '../context';
+import { modeBadge, RULE_IDS } from '../store';
+import { splitDetail } from './ModeBadge';
 import { SpeechContext, VOICE_NOTE, VOICE_UNSUPPORTED } from './Mic';
 
 /**
@@ -13,7 +15,12 @@ export function ScopePanel() {
   const voice = useIgor((s) => s.voice);
   const ros = useIgor((s) => s.ros.status);
   const mode = useIgor((s) => s.mode);
+  const liveEnabled = useIgor((s) => s.liveEnabled);
+  const health = useIgor((s) => s.health);
+  const lastReply = useIgor((s) => s.lastReply);
   const speech = useContext(SpeechContext);
+  // The top bar keeps the badge only; the Live AI reason is shown here (once) and as its tooltip.
+  const live = splitDetail(modeBadge({ liveEnabled, health, lastReply }).detail).short;
   const noteId = useId();
   return (
     <section className="panel scope" aria-label="Scope">
@@ -25,8 +32,14 @@ export function ScopePanel() {
       </p>
       <p className="scope-text">
         1 m grid, one move per tick, battery 1 % per metre, simplified timing. Leash checks every
-        plan against 8 rules (S1-S8) before anything moves. Not a robot controller.
+        plan against {RULE_IDS.length} rules ({RULE_IDS[0]}-{RULE_IDS[RULE_IDS.length - 1]}) before
+        anything moves. Not a robot controller.
       </p>
+      {mode === 'recording' ? null : (
+        <p className="scope-text" data-testid="scope-live">
+          {live}
+        </p>
+      )}
       <p className="scope-text scope-ros" data-testid="scope-ros">
         {mode === 'recording'
           ? 'Gazebo recording: a real ROS 2 Jazzy + Gazebo Harmonic run, replayed here from its MCAP flight recorder. The Python gate and Z3 verdicts are the ones the ROS side logged.'

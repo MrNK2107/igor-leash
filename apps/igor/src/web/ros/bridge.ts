@@ -74,6 +74,11 @@ export const gateVerdictSchema = z.object({
   plan_id: z.string().max(32).optional(),
   violations: z.array(violationSchema).max(200),
   proofs: proofSummarySchema.nullable().optional(),
+  /**
+   * Rule ids the bridge's Leash checked. Recordings made before S9 do not carry it: their Leash
+   * checked S1-S8, and the console says S9 was not checked rather than showing a tick for it.
+   */
+  rules: z.array(z.string().max(16)).max(32).optional(),
 });
 export type GateVerdict = z.infer<typeof gateVerdictSchema>;
 

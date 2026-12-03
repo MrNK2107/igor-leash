@@ -94,8 +94,9 @@ describe('landing page', () => {
       expect(landing).toContain(`<span class="o">${o.organ}</span>`);
       expect(landing).toContain(o.organ.toUpperCase());
     }
-    // the camera and rule S9 are stretch items: the pitch does not claim them yet
-    expect(landing).not.toMatch(/\bS9\b|camera/i);
+    // S9 ships in Leash (run 53); the camera is still a stretch item, so the pitch does not claim it
+    expect(landing).toContain('S1-S9');
+    expect(landing).not.toMatch(/camera/i);
   });
 
   it('links Foxglove straight to the recording when the public site URL is known', () => {
@@ -207,7 +208,7 @@ describe('landing meta and sample verdict', () => {
   });
 });
 
-const MUT = '**Totals:** 18 mutants across 8 rules: 18 killed, 0 not killed. Rule files identical.';
+const MUT = '**Totals:** 21 mutants across 9 rules: 21 killed, 0 not killed. Rule files identical.';
 const RED =
   '## Totals\n\n54 attempts: 16 approved, 38 rejected. All 54 verdicts were correct.\n\n## Bugs found\nNone. Nothing.\n';
 const AUDIT = [
@@ -220,7 +221,7 @@ const docs = { mutationMd: MUT, redTeamMd: RED, auditMd: AUDIT, simulatorCount: 
 
 describe('evidence strip', () => {
   it('parses the doc totals', () => {
-    expect(parseMutationTotals(MUT)).toEqual({ total: 18, killed: 18, survived: 0 });
+    expect(parseMutationTotals(MUT)).toEqual({ total: 21, killed: 21, survived: 0 });
     // the report written by npm run mutate since igor-world task 7 names both suites
     expect(
       parseMutationTotals(
@@ -237,12 +238,12 @@ describe('evidence strip', () => {
   });
 
   it('returns four tiles when the docs agree', () => {
-    expect(buildEvidence(docs).map((e) => e.value)).toEqual(['18/18', '0', '8', '1']);
+    expect(buildEvidence(docs).map((e) => e.value)).toEqual(['21/21', '0', '8', '1']);
   });
 
   it('fails the build with a clear message when a doc disagrees', () => {
     expect(() =>
-      buildEvidence({ ...docs, mutationMd: MUT.replace('18 killed, 0', '17 killed, 1') }),
+      buildEvidence({ ...docs, mutationMd: MUT.replace('21 killed, 0', '20 killed, 1') }),
     ).toThrow(/mutation report/);
     expect(() => buildEvidence({ ...docs, mutationMd: 'nothing' })).toThrow(/no "N mutants/);
     expect(() => buildEvidence({ ...docs, redTeamMd: RED.replace('All 54', 'All 50') })).toThrow(

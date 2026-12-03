@@ -102,7 +102,7 @@ function compileMove(ctx: Context, s: MoveRobots): StepResult {
   }
   const requests = s.robots.map((r, i): RobotRequest => ({
     robot: r.id,
-    legs: [{ goal: cells[i] as Cell, arrival: false }],
+    legs: [{ goal: cells[i] as Cell, arrival: false, loaded: r.carrying }],
   }));
   return route(ctx, s.step, requests);
 }
@@ -126,11 +126,11 @@ function compileClear(ctx: Context, s: ClearAisle): StepResult {
   }
   const requests = chosen.map((r, j): RobotRequest => {
     const legs: Leg[] = [];
-    if (r.carrying) legs.push({ goal: state.packingStation, arrival: true });
+    if (r.carrying) legs.push({ goal: state.packingStation, arrival: true, loaded: true });
     for (let p = j; p < pallets; p += chosen.length) {
       legs.push(
         { goal: s.aisle.end, arrival: true },
-        { goal: state.packingStation, arrival: true },
+        { goal: state.packingStation, arrival: true, loaded: true },
       );
     }
     legs.push({ goal: r.cell, arrival: false });
@@ -180,7 +180,7 @@ function compileCharge(ctx: Context, s: Charge): StepResult {
       ]);
     }
     taken.add(pick.k);
-    requests.push({ robot: r.id, legs: [{ goal: pick.c, arrival: false }] });
+    requests.push({ robot: r.id, legs: [{ goal: pick.c, arrival: false, loaded: r.carrying }] });
   }
   const moved = route(ctx, s.step, requests);
   if (!moved.ok) return moved;

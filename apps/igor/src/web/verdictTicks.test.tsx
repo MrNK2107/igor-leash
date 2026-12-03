@@ -74,6 +74,23 @@ describe('three-tick verdict card', () => {
     expect(screen.getAllByRole('listitem')[2]?.getAttribute('title')).toContain('318 ms');
   });
 
+  it('S9: the browser Leash ticks S1-S9; a recording made before S9 says S9 was not checked', () => {
+    expect(ticks(approved, 'scripted', { kind: 'none' })[0]).toContain('S1-S9');
+    cleanup();
+    const old = ticks(approved, 'recording', { kind: 'verdict', verdict: RECORDED_APPROVED })[0];
+    expect(old).toContain('S1-S8');
+    expect(old).toContain('S9 not checked (recorded before S9)');
+    expect(old).not.toContain('S1-S9');
+    cleanup();
+    const withS9 = gateVerdictSchema.parse({
+      ...RECORDED_APPROVED,
+      rules: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9'],
+    });
+    const now = ticks(approved, 'recording', { kind: 'verdict', verdict: withS9 })[0];
+    expect(now).toContain('S1-S9');
+    expect(now).not.toContain('not checked');
+  });
+
   it('a gate.proof rejection: Z3 ✗ with the robot and tick; the cell checks had passed', () => {
     const t = ticks(approved, 'ros-live', { kind: 'verdict', verdict: RECORDED_PROOF_REJECTION });
     expect(t[1]).toContain('Python gate ✓');

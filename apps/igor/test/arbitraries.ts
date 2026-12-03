@@ -425,6 +425,26 @@ export interface TickOptions {
   long?: boolean;
   /** Never declare goals (so S8 can only fail on length). */
   noGoals?: boolean;
+  /**
+   * Only waits and single-cell moves, each robot on its own (S9: loaded robots within the speed
+   * cap, so the reversal branch decides). Goals are drawn as in random walks, so pickups and
+   * deliveries still happen.
+   */
+  unitSteps?: boolean;
+}
+
+const arbUnitDelta = fc.option(fc.constantFrom<Delta>([1, 0], [-1, 0], [0, 1], [0, -1]), {
+  freq: 3,
+  nil: null,
+});
+
+function arbUnitSpec(n: number): fc.Arbitrary<Spec> {
+  return fc
+    .tuple(
+      fc.array(arbUnitDelta, { minLength: n, maxLength: n }),
+      fc.array(fc.integer({ min: 0, max: 5 }), { minLength: n, maxLength: n }),
+    )
+    .map(([moves, goals]): Spec => ({ kind: 'rand', moves, goals }));
 }
 
 /**
@@ -434,7 +454,10 @@ export interface TickOptions {
  */
 export function arbTicks(state: WarehouseState, opts: TickOptions = {}): fc.Arbitrary<Tick[]> {
   const focus = opts.focus ?? [];
-  const spec = arbSpec(focus.length > 0, state.robots.length);
+  const spec =
+    opts.unitSteps === true
+      ? arbUnitSpec(state.robots.length)
+      : arbSpec(focus.length > 0, state.robots.length);
   const min = opts.min ?? 1;
   const max = opts.max ?? 6;
   const short = fc.array(spec, { minLength: min, maxLength: max });

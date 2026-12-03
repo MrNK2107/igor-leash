@@ -85,3 +85,47 @@ export function s6CrossZoneHits(t: T): number {
   }
   return n;
 }
+
+/** S9 per-robot loaded unit steps, as [previous loaded step, this loaded step] pairs and singles. */
+function s9LoadedSteps(t: T): { first: boolean; dx: number; dy: number; px: number; py: number }[] {
+  const out: { first: boolean; dx: number; dy: number; px: number; py: number }[] = [];
+  for (const robot of t.initial.robots) {
+    let before = robot;
+    let last: { dx: number; dy: number } | null = null;
+    for (const step of t.steps) {
+      const after = step.state.robots.find((r) => r.id === robot.id);
+      if (after === undefined) break;
+      const dx = after.cell.x - before.cell.x;
+      const dy = after.cell.y - before.cell.y;
+      const loaded = before.carrying;
+      before = after;
+      if (dx === 0 && dy === 0) continue;
+      if (!loaded) {
+        last = null;
+        continue;
+      }
+      if (Math.abs(dx) + Math.abs(dy) !== 1) {
+        last = null;
+        continue;
+      }
+      out.push({ first: last === null, dx, dy, px: last?.dx ?? 0, py: last?.dy ?? 0 });
+      last = { dx, dy };
+    }
+  }
+  return out;
+}
+
+/** S9: loaded moves of exactly 1 cell (the speed cap itself). */
+export function s9LimitHits(t: T): number {
+  return s9LoadedSteps(t).length;
+}
+
+/** S9: loaded 90-degree corners between consecutive loaded moves (allowed). */
+export function s9CornerHits(t: T): number {
+  return s9LoadedSteps(t).filter((s) => !s.first && s.dx * s.px + s.dy * s.py === 0).length;
+}
+
+/** S9: loaded reversals between consecutive loaded moves (forbidden). */
+export function s9ReversalHits(t: T): number {
+  return s9LoadedSteps(t).filter((s) => !s.first && s.dx === -s.px && s.dy === -s.py).length;
+}

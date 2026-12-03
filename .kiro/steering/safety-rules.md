@@ -11,6 +11,7 @@ Authoritative lists live here and in the `*-rules` specs. Any change to a rule n
 - S6 never enter `human` zones; a robot inside one halts and exits
 - S7 battery reserve to reach a charger
 - S8 finite, bounded plan duration
+- S9 load-aware motion: a robot carrying a pallet at the start of a tick moves at most 1 cell in it, and never reverses (180°) between consecutive loaded moves (waits keep the heading; 90° corners allowed; the pickup move is unloaded, so the robot turns before it lifts)
 
 ## Retired cloud-operator rules
 Retired with the app on 2026-12-02 (C1-C6 live in git history).

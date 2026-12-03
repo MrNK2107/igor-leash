@@ -7,6 +7,8 @@ export const CHARGE_PER_TICK = 5;
 export const GLOBAL_MAX_SPEED = 2;
 /** S5: speed limit inside a `slow` zone, in cells per tick. */
 export const SLOW_ZONE_SPEED = 1;
+/** S9: speed limit for a robot carrying a pallet, in cells per tick. */
+export const LOADED_MAX_SPEED = 1;
 /** S7: battery left over after the trip to the nearest charger. */
 export const BATTERY_RESERVE = 2;
 /** S8: longest plan, in ticks. */

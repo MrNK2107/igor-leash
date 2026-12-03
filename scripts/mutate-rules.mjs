@@ -1,4 +1,4 @@
-// Mutation testing for the 8 IGOR safety rules (S1-S8).
+// Mutation testing for the 9 IGOR safety rules (S1-S9).
 // Each mutant is a small source edit that weakens one rule. The rule's own tests must fail
 // ("KILLED"). A mutant whose tests still pass ("SURVIVED") is a test gap.
 // Usage: npm run mutate [-- --only S5,S7]
@@ -177,6 +177,33 @@ const MUTANTS = [
     replace: 'if (goal === undefined || manhattan(goal, r.cell) <= 1) continue;',
     description: 'accept a robot one cell short of its goal',
     tests: igorTests('s8'),
+  },
+  {
+    rule: 'S9',
+    id: 'S9-a',
+    file: IG + 's9.ts',
+    find: 'if (distance > LOADED_MAX_SPEED) {',
+    replace: 'if (distance > LOADED_MAX_SPEED + 1) {',
+    description: 'loaded robots may move 2 cells per tick',
+    tests: igorTests('s9'),
+  },
+  {
+    rule: 'S9',
+    id: 'S9-b',
+    file: IG + 's9.ts',
+    find: 'if (before !== undefined && opposite(before, entry)) {',
+    replace: 'if (false) {',
+    description: 'skip the reversal check',
+    tests: igorTests('s9'),
+  },
+  {
+    rule: 'S9',
+    id: 'S9-c',
+    file: IG + 's9.ts',
+    find: 'if (sameCell(rs.from, rs.to)) continue;',
+    replace: 'if (sameCell(rs.from, rs.to)) { lastExit.delete(rs.id); continue; }',
+    description: 'a wait forgets the heading',
+    tests: igorTests('s9'),
   },
 ];
 

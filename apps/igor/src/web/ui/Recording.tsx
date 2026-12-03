@@ -62,10 +62,11 @@ export function ModeSwitch() {
         type="button"
         className="btn"
         aria-pressed={mode === 'recording'}
+        aria-label="Gazebo recording"
         title="Replay a real ROS 2 + Gazebo run: odometry, lidar and the three verdicts as recorded."
         onClick={() => pick('recording')}
       >
-        Gazebo recording
+        Gazebo
       </button>
     </div>
   );

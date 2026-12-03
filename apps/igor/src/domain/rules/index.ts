@@ -8,8 +8,19 @@ import { s5 } from './s5';
 import { s6 } from './s6';
 import { s7 } from './s7';
 import { s8 } from './s8';
+import { s9 } from './s9';
 
-export { s1, s2, s3, s4, s5, s6, s7, s8 };
+export { s1, s2, s3, s4, s5, s6, s7, s8, s9 };
 
-/** S1-S8 in order. See `.kiro/steering/safety-rules.md`. */
-export const igorRules: readonly Rule<WarehouseState, Tick>[] = [s1, s2, s3, s4, s5, s6, s7, s8];
+/** S1-S9 in order. See `.kiro/steering/safety-rules.md`. */
+export const igorRules: readonly Rule<WarehouseState, Tick>[] = [
+  s1,
+  s2,
+  s3,
+  s4,
+  s5,
+  s6,
+  s7,
+  s8,
+  s9,
+];

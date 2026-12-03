@@ -59,7 +59,7 @@ describe('UI polish: telemetry state pill', () => {
 });
 
 describe('UI polish: rule chips layout', () => {
-  it('uses the 4 x 2 grid when every chip is short, and wrapping when one is not checked', async () => {
+  it('uses the 3 x 3 grid (one row of 9 on desktop) when every chip is short, and wrapping when one is not checked', async () => {
     const store = newStore();
     renderWith(store, <VerdictPanel />);
     await act(async () => {
@@ -68,7 +68,7 @@ describe('UI polish: rule chips layout', () => {
     expect(screen.getByRole('list', { name: /safety rules checked/i }).className).toContain(
       'rule-list-grid',
     );
-    expect(document.querySelectorAll('.rule-list .rule')).toHaveLength(8);
+    expect(document.querySelectorAll('.rule-list .rule')).toHaveLength(9);
   });
 });
 
@@ -100,7 +100,11 @@ describe('UI polish: scope panel', () => {
     render(<App store={newStore()} speech={null} />);
     const scope = screen.getByRole('region', { name: 'Scope' });
     expect(scope.textContent).toContain('Not a robot controller.');
-    expect(scope.textContent).toContain('8 rules');
+    expect(scope.textContent).toContain('9 rules (S1-S9)');
+    // the Live AI reason moved out of the top bar (run 53): SCOPE shows it once
+    expect(screen.getByTestId('scope-live').textContent).toMatch(
+      /Live AI not configured . no proxy URL/,
+    );
     expect(scope.textContent).toContain('70 x 50 m');
     expect(scope.textContent).toContain('6 robots');
     expect(scope.textContent).not.toMatch(/four warehouse robots/i);

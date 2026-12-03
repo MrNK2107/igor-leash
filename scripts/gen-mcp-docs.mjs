@@ -41,6 +41,22 @@ try {
     existsSync(resolve(repoRoot, `apps/${app}/src/mcp-server.ts`)),
   );
 
+  // The safety rules the IGOR server reports, read back from its own get_state over MCP.
+  let igorRules = [];
+  if (entries.includes('igor')) {
+    const { createIgorMcpServer } = await loader.load(
+      resolve(repoRoot, 'apps/igor/src/mcp-factory.ts'),
+    );
+    const igor = createIgorMcpServer();
+    const [c2, s2] = InMemoryTransport.createLinkedPair();
+    await igor.connect(s2);
+    const ic = new Client({ name: 'gen-mcp-docs', version: '0.0.0' });
+    await ic.connect(c2);
+    const res = await ic.callTool({ name: 'get_state', arguments: {} });
+    await ic.close();
+    igorRules = JSON.parse(res.content?.[0]?.text ?? '{}').rules ?? [];
+  }
+
   const lines = [
     '# Leash MCP tools',
     '',
@@ -84,6 +100,18 @@ try {
       : entries.map((e) => `- \`apps/${e}/src/mcp-server.ts\`${SERVER_NOTES[e] ?? ''}`).join('\n'),
     '',
   );
+  if (igorRules.length > 0) {
+    lines.push(
+      '## IGOR safety rules',
+      '',
+      `What the IGOR server's \`get_state\` returns under \`rules\` (${igorRules.length} rules); \`verify_plan\` runs all of them.`,
+      '',
+      '| Rule | Description |',
+      '|---|---|',
+      ...igorRules.map((r) => `| \`${r.id}\` | ${String(r.description).replaceAll('|', '\\|')} |`),
+      '',
+    );
+  }
   text = lines.join('\n');
 } finally {
   await loader.close();

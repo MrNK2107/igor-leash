@@ -69,7 +69,7 @@ describe('CommandBar', () => {
     expect(panel.textContent).toContain('Nothing moved');
     // every rule has a text status in the checklist, not just a colour
     const list = within(panel).getByRole('list', { name: 'Safety rules checked' });
-    expect(within(list).getAllByRole('listitem')).toHaveLength(8);
+    expect(within(list).getAllByRole('listitem')).toHaveLength(9);
     expect(list.textContent).toContain('S1');
     expect(list.querySelector('.rule-fail')?.textContent).toContain('S1');
   });
@@ -88,7 +88,7 @@ describe('CommandBar', () => {
     await waitFor(() => expect(panel.textContent).toContain('APPROVED'));
     expect(panel.firstElementChild?.textContent).toContain('APPROVED');
     expect(panel.textContent).toContain('Robot 4 goes to a charger and charges.');
-    expect(panel.textContent).toContain('All 8 safety rules passed');
+    expect(panel.textContent).toContain('All 9 safety rules passed');
   });
 
   it('does not submit an empty bar', async () => {

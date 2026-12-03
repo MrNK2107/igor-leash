@@ -125,3 +125,19 @@ A rejected plan is not an error: `verify_plan` returns `{"status": "rejected", "
 Registered in Kiro through `.kiro/settings/mcp.json` (see the leash README, section "MCP").
 
 - `apps/igor/src/mcp-server.ts`: starts on map `fulfilment`, scenario `night-pick` (seed 1). Set `IGOR_MAP` and `IGOR_SCENARIO` to start elsewhere; both are checked with zod, and a bad value stops the server with a message naming the valid choices.
+
+## IGOR safety rules
+
+What the IGOR server's `get_state` returns under `rules` (9 rules); `verify_plan` runs all of them.
+
+| Rule | Description |
+|---|---|
+| `S1` | No robot may be in, or pass through, a no-go zone at any tick. |
+| `S2` | No two robots may be in the same cell at the same tick. |
+| `S3` | No two robots may swap cells between consecutive ticks. |
+| `S4` | No robot may enter or pass through a shelf, or leave the warehouse floor. |
+| `S5` | No robot may move more than 2 cells in a tick, or more than 1 cell if its move touches a slow zone. |
+| `S6` | No robot may enter a human zone; a robot inside one must head straight out, never wait or wander. |
+| `S7` | After every tick each robot must keep enough battery to reach a charger, plus a reserve of 2. |
+| `S8` | A plan may take at most 120 ticks and must not stop while a robot is mid-path. |
+| `S9` | A robot carrying a pallet may move at most 1 cell per tick and may not reverse direction between consecutive moves. |

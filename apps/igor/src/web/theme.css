@@ -501,6 +501,11 @@ ol {
   border: 2px solid #2dd4bf;
   border-radius: 50%;
 }
+.swatch-pallet {
+  background: #b08a5a;
+  border: 1px solid #7a5c38;
+  background-image: repeating-linear-gradient(90deg, #7a5c38 0 1px, transparent 1px 4px);
+}
 
 /* ---------- left and right columns ---------- */
 .left {
@@ -694,7 +699,7 @@ ol {
 }
 .rule-list-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .rule-list-grid .rule {
   text-align: center;
@@ -1769,7 +1774,7 @@ ol {
     max-width: 176px;
   }
   .side .rule-list-grid {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-columns: repeat(9, minmax(0, 1fr));
     gap: 3px;
   }
   .side .rule-list-grid .rule {
@@ -2047,4 +2052,33 @@ ol {
 }
 .command-bar:has(.command-block) {
   flex-wrap: wrap;
+}
+
+/* ---------- run 53: one-row top bar again at 1600 (scripted, recording, ROS live) ---------- */
+/* The badge keeps its words; the reason under it moves to SCOPE and the badge tooltip. The
+   sub-label stays in the DOM, visually hidden, so the Live AI switch is still described by it. */
+.topbar .mode-detail {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+@media (min-width: 900px) {
+  .topbar {
+    gap: 8px;
+  }
+  .topbar .tb-select {
+    max-width: 150px;
+  }
+  .topbar .mode {
+    max-width: none;
+  }
+}
+@media (min-width: 900px) and (max-width: 1799.98px) {
+  /* room for the ROS live pill and E-STOP: the speed buttons are short labels anyway */
+  .topbar .tb-speed .seg .btn {
+    padding: 0 9px;
+  }
 }

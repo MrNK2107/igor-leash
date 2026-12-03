@@ -1,6 +1,6 @@
 # Leash × IGOR
 
-**It's alive — and it's on a leash.** IGOR is a warehouse robot fleet you command in plain English. A language model writes the plan, Leash (a deterministic TypeScript verifier) checks the whole plan against safety rules S1-S8, and only an approved plan moves a robot: in a 3D browser console, and on ROS 2 robots in Gazebo after a Python gate and a Z3 proof check it again. Every rejection is a plain-English sentence, and nothing moves.
+**It's alive — and it's on a leash.** IGOR is a warehouse robot fleet you command in plain English. A language model writes the plan, Leash (a deterministic TypeScript verifier) checks the whole plan against safety rules S1-S9, and only an approved plan moves a robot: in a 3D browser console, and on ROS 2 robots in Gazebo after a Python gate and a Z3 proof check it again. Every rejection is a plain-English sentence, and nothing moves.
 
 Kiroween 2026 · **Frankenstein** · MIT
 
@@ -20,7 +20,7 @@ Kiroween 2026 · **Frankenstein** · MIT
 
 | Mode | Open | What to do |
 |---|---|---|
-| **Scripted demo** | `https://<live-url>/igor/` | Click **"Send robot 1 to dock door 3"**: REJECTED · S1, a red ring at the dock edge, "This happens at tick 26", nothing moves. Then click **"Clear aisle H with two robots, ..."**: all eight rule chips go green and two URDF robots carry pallets with their safety fields drawn. |
+| **Scripted demo** | `https://<live-url>/igor/` | Click **"Send robot 1 to dock door 3"**: REJECTED · S1, a red ring at the dock edge, "This happens at tick 26", nothing moves. Then click **"Clear aisle H with two robots, ..."**: all nine rule chips go green and two URDF robots carry pallets with their safety fields drawn. |
 | **Gazebo recording** | `https://<live-url>/igor/?mode=recording` | A real ROS 2 Jazzy + Gazebo Harmonic run (331.5 s of sim time, 6 robots) replayed from its MCAP file: recorded odometry, lidar, tower lights and the three verdicts (Leash TS, Python gate, Z3). Scrub the timeline to the e-stop and violation markers. |
 | **Open in Foxglove** | the button on the landing page or in the recording's timeline | Opens the same `.mcap` flight recording in Foxglove (new tab; Foxglove may ask you to sign in). |
 
@@ -34,7 +34,7 @@ Each technology has one job, so the stitched parts read as one design.
 |---|---|---|
 | **Voice** | Web Speech API push-to-talk | Demo top bar: hold the mic (turn voice on in SCOPE; Chrome or Edge) |
 | **Brain** | LLM: scripted offline, live through the spend-capped Cloudflare proxy ([`deploy/proxy`](deploy/proxy)) | The example chips; the plan steps in VERDICT. The model names catalog items only, never coordinates or ids |
-| **Conscience** | Leash rules S1-S8 (TypeScript) + an independent Python gate (S1, S2, S4, S6) + a Z3 proof of swept motion | The three-tick verdict card; the recording shows "Z3 ✓ proved 468 segments" |
+| **Conscience** | Leash rules S1-S9 (TypeScript) + an independent Python gate (S1, S2, S4, S6) + a Z3 proof of swept motion | The three-tick verdict card; the recording shows "Z3 ✓ proved 468 segments" |
 | **Spine** | One seeded world file (`apps/igor/src/world`) → browser scene, rules, Gazebo SDF, Nav2 safety fields | The same warehouse in the demo, the recording and Gazebo; world hash `fc9ef371e303d818` is checked by the gate and by the replay |
 | **Body** | One URDF AMR ([`ros/igor_description`](ros/igor_description)), loaded by Gazebo and by the browser | Zoom into a robot: lidar puck, lift deck, tower light |
 | **Senses** | Gazebo lidar → `nav2_collision_monitor`; bumper; battery fed into S7 | Safety fields around every robot; amber then red tower light in the recording |
@@ -49,7 +49,7 @@ Each technology has one job, so the stitched parts read as one design.
 flowchart LR
   subgraph Browser["Browser console (React + three.js)"]
     V[Voice: Web Speech] --> B[Brain: LLM adapter<br/>scripted or live proxy]
-    B -->|plan of catalog names| L[Leash verify<br/>S1-S8 in TypeScript]
+    B -->|plan of catalog names| L[Leash verify<br/>S1-S9 in TypeScript]
     L -->|rejected| R[Plain-English violations<br/>nothing moves]
     L -->|approved| P[Playback with URDF robots,<br/>safety fields, browser lidar]
     REC[Gazebo recording mode] -. replays .-> P
@@ -148,9 +148,9 @@ flowchart LR
 
 | Check | Result |
 |---|---|
-| Unit and component tests | 1,072 passing, plus 3 documented known-gap markers |
-| Property tests (fast-check, independent oracle per rule) | 94 passing (18 files); each rule S1-S8 runs on the classic grid and on the generated fulfilment maps; non-vacuity guards fail any test that never sees a violation |
-| Mutation checks | `npm run mutate`: 18 mutants across S1-S8, 18 killed by both suites, 0 survived ([docs/mutation-report.md](docs/mutation-report.md)) |
+| Unit and component tests | 1,089 passing, plus 3 documented known-gap markers |
+| Property tests (fast-check, independent oracle per rule) | 101 passing (19 files); each rule S1-S9 runs on the classic grid and on the generated fulfilment maps; non-vacuity guards fail any test that never sees a violation |
+| Mutation checks | `npm run mutate`: 21 mutants across S1-S9, 21 killed by both suites, 0 survived ([docs/mutation-report.md](docs/mutation-report.md)) |
 | ROS 2 tests | `npm run ros:test`: 260 colcon tests, 0 failures (gate 107, bringup 61, monitor 59, executor 20, description 12, `gz sdf` 1; Kiro run 48); `npm run ros:smoke` 4/4 in headless Gazebo; `ros:demo` 38/38 assertions |
 | Skeleton freeze | `packages/leash/src` source identical to tag `leash-v1` (one test fix since, recorded); CI fails on an unrecorded change |
 | Production headers | `npm run check:csp` loads `/`, `/igor/` and `/igor/?mode=recording` under the exact Cloudflare CSP: no violations |
@@ -175,7 +175,7 @@ flowchart LR
 
 ```
 packages/leash/src/  core (verify, execute, replay, rng) · llm (adapters, budget) · pbt (fast-check harness) · mcp
-apps/igor/src/       world (seeded world model, pure) · domain (rules S1-S8, planner, pure) · scripted · web (React + R3F)
+apps/igor/src/       world (seeded world model, pure) · domain (rules S1-S9, planner, pure) · scripted · web (React + R3F)
 ros/                 igor_interfaces · igor_description (URDF) · igor_gazebo (generated world) · igor_gate (Python + Z3)
                      igor_executor · igor_monitor · igor_bringup (launch, relay, rosbridge allowlist, recorder)
 deploy/proxy/        Cloudflare Worker + Durable Object: rate-limited, spend-capped LLM proxy

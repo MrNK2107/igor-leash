@@ -45,6 +45,14 @@ describe('IGOR MCP server', () => {
     ]);
   });
 
+  it('reports the nine safety rules S1-S9 in get_state, S9 included', async () => {
+    const client = await connect();
+    const state = await call(client, 'get_state', {});
+    const rules = state.body['rules'] as { id: string; description: string }[];
+    expect(rules.map((r) => r.id)).toEqual(['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9']);
+    expect(rules[8]?.description).toMatch(/carrying a pallet/);
+  });
+
   it('starts on fulfilment / night-pick and rejects the dock door plan with S1', async () => {
     const client = await connect();
     const state = await call(client, 'get_state', {});

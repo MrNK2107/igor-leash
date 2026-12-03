@@ -1,3 +1,4 @@
+import { igorRules } from '../domain/rules/index';
 import type { GateVerdict } from './ros/bridge';
 
 /**
@@ -41,11 +42,46 @@ const ROS_ONLY_Z3 =
   'Z3 proves that every straight move keeps the robot 0.3 m clear of no-go and human zones. It runs in the ROS runtime (ROS live and Gazebo recordings), not in the browser demo.';
 const PROOF_RULE = 'gate.proof';
 
+/** Every Leash rule id, in order (S1-S9). */
+const RULE_IDS: readonly string[] = igorRules.map((r) => r.id);
+/** What the bridge's Leash checked before S9 existed (recordings without `rules`). */
+export const PRE_S9_RULES: readonly string[] = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8'];
+
+/** "S1-S9", or "S1-S8" for a contiguous run; otherwise the ids with spaces. */
+function span(ids: readonly string[]): string {
+  if (ids.length === 0) return '';
+  const contiguous = ids.every((id, i) => id === RULE_IDS[i]);
+  return contiguous && ids.length > 1 ? `${ids[0]}-${ids[ids.length - 1]}` : ids.join(' ');
+}
+
 function row(id: TickRow['id'], name: string, state: TickState, text: string, title: string) {
   return { id, name, state, mark: MARK[state], text, title };
 }
 
-function leashRow(local: LocalVerdict, gate: GateVerdict | null): TickRow {
+/**
+ * The approved Leash row. A recording made before a rule existed lists only what its Leash
+ * checked; the missing rules read "not checked (recorded before S9)", never a tick.
+ */
+function approvedRow(name: string, checked: readonly string[], recorded: boolean): TickRow {
+  const passed = RULE_IDS.filter((id) => checked.includes(id));
+  const missing = RULE_IDS.filter((id) => !checked.includes(id));
+  if (missing.length === 0) {
+    return row(
+      'leash',
+      name,
+      'pass',
+      span(passed),
+      `Leash checked rules ${span(passed)}: all passed.`,
+    );
+  }
+  const ids = missing.join(' ');
+  const why = recorded ? `not checked (recorded before ${ids})` : 'not checked';
+  const title = recorded
+    ? `Leash checked rules ${span(passed)}: all passed. This run was recorded before ${ids} existed, so ${ids} was not checked.`
+    : `Leash checked rules ${span(passed)}: all passed. ${ids} was not checked.`;
+  return row('leash', name, 'pass', `${span(passed)} · ${ids} ${why}`, title);
+}
+function leashRow(local: LocalVerdict, gate: GateVerdict | null, runtime: Runtime): TickRow {
   const name = 'Leash TS';
   // a bridge-side Leash rejection is the TypeScript verdict too
   if (gate !== null && gate.source === 'leash' && gate.status === 'rejected') {
@@ -53,8 +89,12 @@ function leashRow(local: LocalVerdict, gate: GateVerdict | null): TickRow {
     return row('leash', name, 'fail', rules, `Leash in the bridge rejected the plan: ${rules}.`);
   }
   switch (local.kind) {
-    case 'approved':
-      return row('leash', name, 'pass', 'S1-S8', 'Leash checked rules S1 to S8: all passed.');
+    case 'approved': {
+      // A Gazebo recording says what its Leash checked; one without a list predates S9.
+      const recorded = runtime === 'recording' && gate !== null;
+      const checked = recorded ? (gate.rules ?? PRE_S9_RULES) : RULE_IDS;
+      return approvedRow(name, checked, recorded);
+    }
     case 'rejected': {
       const rules = local.failed.join(' ');
       return row('leash', name, 'fail', rules, `Leash rejected the plan: ${rules}.`);
@@ -75,7 +115,7 @@ export function verdictTicks(
   slot: GateSlot = { kind: 'none' },
 ): TickRow[] {
   const verdict = slot.kind === 'verdict' ? slot.verdict : null;
-  const leash = leashRow(local, verdict);
+  const leash = leashRow(local, verdict, runtime);
   if (runtime === 'scripted') {
     return [
       leash,

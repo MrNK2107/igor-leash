@@ -49,7 +49,8 @@ function VerdictBody(props: { verdict: VerdictView }) {
           <p className="verdict-command">“{v.command}”</p>
           <VerdictTicks verdict={v} />
           <p className="verdict-line">
-            {v.summary} All 8 safety rules passed, {v.ticks} tick{v.ticks === 1 ? '' : 's'}.
+            {v.summary} All {RULE_IDS.length} safety rules passed, {v.ticks} tick
+            {v.ticks === 1 ? '' : 's'}.
           </p>
           <ol className="plan-steps" aria-label="Plan steps">
             {v.steps.map((s, i) => (
@@ -134,15 +135,15 @@ export function VerdictPanel() {
       ) : busy ? (
         <>
           <h2 className="panel-title">Verdict</h2>
-          <p className="muted">Checking the plan against 8 safety rules…</p>
+          <p className="muted">Checking the plan against {RULE_IDS.length} safety rules…</p>
         </>
       ) : verdict === null ? (
         <>
           <h2 className="panel-title">Verdict</h2>
           <p className="muted">Pick an example or type a command.</p>
           <p className="verdict-hint">
-            A language model turns your words into a plan. Leash checks it against 8 safety rules,
-            and only an approved plan moves the robots.
+            A language model turns your words into a plan. Leash checks it against {RULE_IDS.length}{' '}
+            safety rules, and only an approved plan moves the robots.
           </p>
         </>
       ) : (

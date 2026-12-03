@@ -160,7 +160,7 @@ The app exports one `Domain`, its scripted demo scripts, and a web UI. Nothing e
 - State: a grid projected from the World (section 4.1; default `fulfilment`, 70 x 50 cells), blocked cells, zones (`no-go`, `human`, `slow`), up to 6 robots (cell, battery, speed), seed. Action `Tick` = joint move of all robots for one tick. The original 20 x 14 grid survives as a test fixture (`apps/igor/test/fixtures/classic.ts`), so every property test runs on both.
 - Catalog verbs: `move_robots {robots: robot[], to: place}`, `clear_aisle {aisle, robots: int}`, `avoid {zones: zone[]}`, `charge {robots}`. Entities: `robot`, `aisle`, `zone`, `place`.
 - `compile` binds names, then runs A* with a reservation table to emit Ticks. The planner knows shelves and grid bounds only; zones are the verifier's job (so "send robot 2 to the loading dock" is planned, then rejected by S1/S6). `avoid` adds planner constraints so "keep everyone out of the loading dock" reroutes around it.
-- Rules S1-S8 (see `.kiro/steering/safety-rules.md`), each a `Rule` in `src/domain/rules/`.
+- Rules S1-S9 (see `.kiro/steering/safety-rules.md`), each a `Rule` in `src/domain/rules/`. S9 (load-aware motion, igor-amr 28) is checked by Leash only so far; the Python gate still re-checks S1, S2, S4 and S6.
 - Demo peak: "Send robot 1 to dock door 3" -> `rejected: S1 "Robot 1 would enter the dock edge at dock door 3, which is a no-go zone. This happens at tick 26."`, nothing moves.
 - ROS 2 mode: section 4.2.
 - Skeleton reuse test: `git diff leash-v1 -- packages/leash/src` must be empty at release, or each change has a `Finding:` in LOG.md.
@@ -172,7 +172,7 @@ Spec: [`.kiro/specs/igor-world`](.kiro/specs/igor-world/design.md); steering: `w
 ```
 buildWorld(mapId, seed) -> World          apps/igor/src/world (pure data, imports only its own files)
    ├─► browser scene      web/scene: instanced racking, docks, trailers, people, markings, URDF robots
-   ├─► Leash rules        domain/fromWorld.ts: toWarehouseState(world, scenario, seed) -> S1-S8
+   ├─► Leash rules        domain/fromWorld.ts: toWarehouseState(world, scenario, seed) -> S1-S9
    ├─► Gazebo             npm run ros:export: <map>.sdf, <map>.world.json, bridge + robots YAML
    └─► Nav2 fields        world/safetyFields.ts -> collision_monitor.yaml, sensors.yaml (same export)
 ```
@@ -238,14 +238,14 @@ Vitest everywhere; fast-check via `leash/pbt`. Unit/example tests sit next to so
 | Area | Property tests (fast-check) | Example/golden tests |
 |---|---|---|
 | core | `verify` total and deterministic; approved implies every rule clean on re-run; unknown name/verb/coordinate always rejected (`schema`/`resolve`); a throwing rule yields rejection | brand: `execute` rejects unverified input (type test) |
-| IGOR | **S1-S8 each get `assertRuleHolds`**, plus A* reservation table: no vertex or swap conflicts for random starts/goals; same seed = same Ticks | demo peak golden; "clear aisle 4" golden |
+| IGOR | **S1-S9 each get `assertRuleHolds`**, plus A* reservation table: no vertex or swap conflicts for random starts/goals; same seed = same Ticks | demo peak golden; "clear aisle 4" golden |
 | llm | budget guard never admits beyond daily/total cap or per-IP limits for any request sequence; settle never lowers spend below actual; scripted adapter deterministic; fallback always returns a Plan result for scripted-covered text | `planFromText` repair path |
 | pbt | harness catches a deliberately broken rule (mutation self-test) and fails on vacuous generators | |
 | mcp | tool inputs/outputs round-trip through zod; `replay` equals `execute` trace | in-memory MCP client smoke test |
 | web | none property-based | store tests (zustand) in jsdom; manual video script |
 
 Added during the 2026-12-01 night run:
-- **Mutation testing** (`npm run mutate`): 18 realistic weakenings across S1-S8, each must make its rule's tests fail; rule files are restored and checked byte-identical (`docs/mutation-report.md`).
+- **Mutation testing** (`npm run mutate`): 21 realistic weakenings across S1-S9, each must make its rule's tests fail; rule files are restored and checked byte-identical (`docs/mutation-report.md`).
 - **Independent reference simulators** for both domains' `apply` (`apps/*/test/reference-apply.ts`, types-only imports) cross-check every state the oracles read.
 - **Boundary and non-vacuity counters**: exact limits (S5, S7, S8, C5, C6), cost exactly at the cap (C3), walled-off robots (S7), two human zones (S6), empty plans.
 - **Live-mode contract** (`deploy/proxy/test/contract.test.ts`): the apps' real stores and adapters against the real Worker handler.

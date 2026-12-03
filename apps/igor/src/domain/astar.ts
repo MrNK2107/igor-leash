@@ -136,6 +136,8 @@ export interface PlannerScratch {
   cell: Int32Array;
   time: Int32Array;
   moved: Uint8Array;
+  /** Direction (1-4, index into DX/DY) of the robot's last move; 0 = unknown. Loaded legs only. */
+  heading: Uint8Array;
   parent: Int32Array;
   f: Int32Array;
   h: Int32Array;
@@ -155,6 +157,7 @@ export function createScratch(): PlannerScratch {
     cell: new Int32Array(cap),
     time: new Int32Array(cap),
     moved: new Uint8Array(cap),
+    heading: new Uint8Array(cap),
     parent: new Int32Array(cap),
     f: new Int32Array(cap),
     h: new Int32Array(cap),
@@ -173,6 +176,7 @@ function grow(s: PlannerScratch): void {
   s.cell = more(s.cell, (n) => new Int32Array(n));
   s.time = more(s.time, (n) => new Int32Array(n));
   s.moved = more(s.moved, (n) => new Uint8Array(n));
+  s.heading = more(s.heading, (n) => new Uint8Array(n));
   s.parent = more(s.parent, (n) => new Int32Array(n));
   s.f = more(s.f, (n) => new Int32Array(n));
   s.h = more(s.h, (n) => new Int32Array(n));
@@ -248,12 +252,28 @@ export interface PathRequest {
    * reject such a plan anyway).
    */
   horizon?: number;
+  /**
+   * The robot carries a pallet on this leg (S9): no move may go opposite to the robot's previous
+   * move (waiting keeps the heading). `behind` is the cell it moved from just before `start`, if
+   * known, which gives the starting heading. The heading is part of the search state for such
+   * legs, so the search stays complete; unloaded legs search exactly as before.
+   */
+  loaded?: { behind?: Cell };
   scratch?: PlannerScratch;
   stats?: PlannerStats;
 }
 
 const DX = [0, 1, -1, 0, 0] as const;
 const DY = [0, 0, 0, 1, -1] as const;
+/** OPPOSITE[dir] is the direction that reverses `dir` (0 for waiting). */
+const OPPOSITE = [0, 2, 1, 4, 3] as const;
+
+function headingOf(from: Cell, to: Cell): number {
+  for (let dir = 1; dir < 5; dir++) {
+    if (to.x - from.x === DX[dir] && to.y - from.y === DY[dir]) return dir;
+  }
+  return 0;
+}
 
 /**
  * Time-expanded A* over shelf-free in-grid cells. Edges: the four neighbours and waiting, cost 1.
@@ -300,7 +320,13 @@ export function findPath(req: PathRequest): Cell[] | undefined {
   if (horizon < d0) return undefined;
   if (req.stats !== undefined) req.stats.searches++;
 
-  const closedBytes = ((horizon + 1) * cells * 2 + 7) >> 3;
+  // Loaded legs also key the closed set by heading (5 values); unloaded legs keep 1 slot, so
+  // their search, and its rng draws, are exactly what they were before S9.
+  const loaded = req.loaded !== undefined;
+  const headings = loaded ? 5 : 1;
+  const startHeading =
+    req.loaded?.behind === undefined ? 0 : headingOf(req.loaded.behind, req.start);
+  const closedBytes = ((horizon + 1) * cells * 2 * headings + 7) >> 3;
   if (s.closed.length < closedBytes) s.closed = new Uint8Array(closedBytes);
   else s.closed.fill(0, 0, closedBytes);
   const closed = s.closed;
@@ -319,12 +345,20 @@ export function findPath(req: PathRequest): Cell[] | undefined {
     if (ta !== tb) return ta < tb;
     return a < b;
   };
-  const push = (k: number, t: number, moved: number, parent: number, h: number): void => {
+  const push = (
+    k: number,
+    t: number,
+    moved: number,
+    heading: number,
+    parent: number,
+    h: number,
+  ): void => {
     if (count === s.cap) grow(s);
     const i = count++;
     s.cell[i] = k;
     s.time[i] = t;
     s.moved[i] = moved;
+    s.heading[i] = heading;
     s.parent[i] = parent;
     s.h[i] = h;
     s.f[i] = t - req.startTime + h;
@@ -370,14 +404,15 @@ export function findPath(req: PathRequest): Cell[] | undefined {
   const goalLast = res.size > 0 ? (res.lastVertex[goalKey] as number) : -1;
   const goalFree = (t: number): boolean => !req.parkAtGoal || (!goalParked && t > goalLast);
 
-  push(startKey, req.startTime, 0, -1, d0);
+  push(startKey, req.startTime, 0, startHeading, -1, d0);
 
   while (heapSize > 0) {
     const idx = pop();
     const k = s.cell[idx] as number;
     const t = s.time[idx] as number;
     const moved = s.moved[idx] as number;
-    const state = ((t - req.startTime) * cells + k) * 2 + moved;
+    const head = s.heading[idx] as number;
+    const state = (((t - req.startTime) * cells + k) * 2 + moved) * headings + head;
     const bit = 1 << (state & 7);
     if (((closed[state >> 3] as number) & bit) !== 0) continue;
     closed[state >> 3] = (closed[state >> 3] as number) | bit;
@@ -406,11 +441,14 @@ export function findPath(req: PathRequest): Cell[] | undefined {
       if (h < 0) continue;
       const moving = dir !== 0;
       if (moving && forbiddenAt(nk)) continue;
+      if (moving && head !== 0 && OPPOSITE[dir] === head) continue;
       if (blockedAt(nk, nt)) continue;
       if (moving && hasEdge(res, t, nk, k)) continue;
-      const nstate = ((nt - req.startTime) * cells + nk) * 2 + (moving ? 1 : 0);
+      const nhead = loaded && moving ? dir : head;
+      const nstate =
+        (((nt - req.startTime) * cells + nk) * 2 + (moving ? 1 : 0)) * headings + nhead;
       if (((closed[nstate >> 3] as number) & (1 << (nstate & 7))) !== 0) continue;
-      push(nk, nt, moving ? 1 : 0, idx, h);
+      push(nk, nt, moving ? 1 : 0, nhead, idx, h);
     }
   }
   return undefined;

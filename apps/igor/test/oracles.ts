@@ -1,4 +1,4 @@
-// Deliberately naive oracles for S1-S8. They do not import anything from src/domain except the
+// Deliberately naive oracles for S1-S9. They do not import anything from src/domain except the
 // types, and they re-implement paths, zone lookups and distances with plain loops, so a bug in
 // a rule or in src/domain/geometry cannot hide behind the same bug here.
 import type { Trace } from 'leash';
@@ -11,6 +11,7 @@ const MAX_SPEED = 2;
 const SLOW_SPEED = 1;
 const RESERVE = 2;
 const MAX_TICKS = 120;
+const LOADED_SPEED = 1;
 
 const same = (a: Cell, b: Cell): boolean => a.x === b.x && a.y === b.y;
 
@@ -221,6 +222,38 @@ export function s8Violates(t: T): boolean {
         if (m.robot === r.id && m.goal !== undefined) goal = m.goal;
     }
     if (goal !== undefined && !same(goal, r.cell)) return true;
+  }
+  return false;
+}
+
+/**
+ * S9 by a separate per-robot replay: for each robot, walk the trace once, keeping the heading of
+ * its last loaded single-cell step. A step is loaded when the robot carries in the state before
+ * the tick. Any loaded step longer than 1 cell is a violation outright (so its heading never
+ * matters); a loaded unit step exactly opposite the kept heading is a reversal. Waiting keeps the
+ * heading; an unloaded step forgets it.
+ */
+export function s9Violates(t: T): boolean {
+  for (const robot of t.initial.robots) {
+    let before = robot;
+    let heading: { dx: number; dy: number } | null = null;
+    for (const step of t.steps) {
+      let after = null;
+      for (const r of step.state.robots) if (r.id === robot.id) after = r;
+      if (after === null) break;
+      const dx = after.cell.x - before.cell.x;
+      const dy = after.cell.y - before.cell.y;
+      const loaded = before.carrying;
+      before = after;
+      if (dx === 0 && dy === 0) continue;
+      if (!loaded) {
+        heading = null;
+        continue;
+      }
+      if (Math.abs(dx) + Math.abs(dy) > LOADED_SPEED) return true;
+      if (heading !== null && heading.dx === -dx && heading.dy === -dy) return true;
+      heading = { dx, dy };
+    }
   }
   return false;
 }

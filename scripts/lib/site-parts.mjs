@@ -132,7 +132,7 @@ function fail(msg) {
   );
 }
 
-/** "18 mutants across 8 rules: 18 killed (by both suites), 0 not killed." in docs/mutation-report.md. */
+/** "21 mutants across 9 rules: 21 killed (by both suites), 0 not killed." in docs/mutation-report.md. */
 export function parseMutationTotals(md) {
   const m =
     /\*\*Totals:\*\*\s+(\d+)\s+mutants[^:]*:\s+(\d+)\s+killed(?: by both suites)?,\s+(\d+)\s+not killed/.exec(
@@ -168,7 +168,7 @@ export function countAuditedRules(md) {
  */
 export function buildEvidence({ mutationMd, redTeamMd, auditMd, simulatorCount }) {
   const mut = parseMutationTotals(mutationMd);
-  if (mut.total !== 18 || mut.killed !== 18 || mut.survived !== 0)
+  if (mut.total !== 21 || mut.killed !== 21 || mut.survived !== 0)
     fail(
       'mutation report says ' +
         mut.killed +
@@ -176,7 +176,7 @@ export function buildEvidence({ mutationMd, redTeamMd, auditMd, simulatorCount }
         mut.total +
         ' killed (' +
         mut.survived +
-        ' survived), the page shows 18/18.',
+        ' survived), the page shows 21/21.',
     );
   const red = parseRedTeamTotals(redTeamMd);
   if (red.attempts !== 54 || red.correct !== 54 || red.approved + red.rejected !== 54)
@@ -196,7 +196,7 @@ export function buildEvidence({ mutationMd, redTeamMd, auditMd, simulatorCount }
   if (simulatorCount !== 1)
     fail('found ' + simulatorCount + ' reference simulators, the page shows 1.');
   return [
-    { value: '18/18', label: 'rule weakenings caught', path: 'docs/mutation-report.md' },
+    { value: '21/21', label: 'rule weakenings caught', path: 'docs/mutation-report.md' },
     {
       value: '0',
       label: 'unsafe plans approved in a 54-attack Kiro red team',
@@ -283,7 +283,7 @@ export const ORGANS = [
   },
   {
     organ: 'Conscience',
-    tech: 'Leash rules S1-S8 in TypeScript, an independent Python gate and a Z3 proof of swept motion.',
+    tech: 'Leash rules S1-S9 in TypeScript, an independent Python gate and a Z3 proof of swept motion.',
     seen: 'The three-tick verdict card; the recording shows Z3 proving 468 segments.',
   },
   {
@@ -341,11 +341,11 @@ function organDiagram() {
 <defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="ah" d="M0 0 L8 4 L0 8 z"/></marker></defs>
 <rect class="box" x="16" y="16" width="1008" height="56" rx="6"/>
 <text class="k core-k" x="32" y="38">SPINE &#183; ONE SEEDED WORLD FILE</text>
-<text class="t" x="32" y="60">fulfilment &#183; seed 1 &#183; hash <tspan class="m">fc9ef371e303d818</tspan>  &#8594;  browser scene &#183; rules S1-S8 &#183; Gazebo SDF &#183; Nav2 safety fields</text>
+<text class="t" x="32" y="60">fulfilment &#183; seed 1 &#183; hash <tspan class="m">fc9ef371e303d818</tspan>  &#8594;  browser scene &#183; rules S1-S9 &#183; Gazebo SDF &#183; Nav2 safety fields</text>
 ${stitch(312, 'catalog')}${stitch(520, 'rules')}${stitch(728, 'world hash')}${stitch(936, 'Gazebo world')}
 ${box(cols[0], r1, w, 'VOICE', 'Web Speech API', 'push-to-talk')}
 ${box(cols[1], r1, w, 'BRAIN', 'LLM planner', 'names only, no coordinates')}
-${box(cols[2], r1, w, 'CONSCIENCE', 'Leash rules S1-S8', '+ Python gate + Z3 proof', true)}
+${box(cols[2], r1, w, 'CONSCIENCE', 'Leash rules S1-S9', '+ Python gate + Z3 proof', true)}
 ${box(cols[3], r1, w, 'NERVES', 'HMAC-signed plans', 'allowlisted rosbridge')}
 ${box(cols[4], r1, w, 'BODY', 'URDF AMR', 'Gazebo + browser')}
 ${wire('M192 156 H222')}${wire('M400 156 H430')}${wire('M608 156 H638')}${wire('M816 156 H846')}
@@ -402,7 +402,7 @@ export function renderLanding({ igor, repoUrl, evidence, siteUrl }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b0d14">
-<meta name="description" content="Leash x IGOR: a warehouse robot fleet you command in plain English. An LLM writes the plan, a deterministic verifier checks it against eight safety rules, and only an approved plan moves robots, in the browser and on ROS 2 robots in Gazebo.">
+<meta name="description" content="Leash x IGOR: a warehouse robot fleet you command in plain English. An LLM writes the plan, a deterministic verifier checks it against nine safety rules, and only an approved plan moves robots, in the browser and on ROS 2 robots in Gazebo.">
 <title>Leash × IGOR: it's alive, and it's on a leash</title>
 <meta property="og:title" content="Leash x IGOR: it's alive, and it's on a leash">
 <meta property="og:description" content="An LLM, a rule verifier, ROS 2 with Gazebo and a 3D console, stitched into one creature by one shared world file. Only an approved plan moves a robot.">
@@ -426,7 +426,7 @@ export function renderLanding({ igor, repoUrl, evidence, siteUrl }) {
 <div>
 <div class="eyebrow">Kiroween 2026 &#183; Frankenstein</div>
 <h1>It's alive &#8212; and it's on a leash.</h1>
-<p class="lead">IGOR is a warehouse robot fleet you command in plain English. A language model turns your sentence into a plan of named references. Leash, a deterministic verifier, checks the whole plan against eight safety rules, and only an approved plan moves a robot: in the 3D browser console, and on ROS 2 robots in Gazebo after a Python gate and a Z3 proof check it again. Every rejection is a plain-English sentence, and nothing moves.</p>
+<p class="lead">IGOR is a warehouse robot fleet you command in plain English. A language model turns your sentence into a plan of named references. Leash, a deterministic verifier, checks the whole plan against nine safety rules, and only an approved plan moves a robot: in the 3D browser console, and on ROS 2 robots in Gazebo after a Python gate and a Z3 proof check it again. Every rejection is a plain-English sentence, and nothing moves.</p>
 <div class="cta" id="start">
 <a class="btn" href="igor/">Run the demo</a>
 <a class="btn sec" href="igor/?mode=recording">Watch the Gazebo recording</a>
@@ -439,7 +439,7 @@ ${verdictCard()}
 </section>
 <figure class="shot">
 <img src="${escapeHtml(igor.img)}" width="1600" height="900" alt="The IGOR console replaying the Gazebo run: a 70 by 50 metre warehouse with racking, dock doors and six robots; the verdict card shows Leash TS, the Python gate and Z3 all passed for the aisle H plan." decoding="async">
-<figcaption>Gazebo recording mode: the real ROS 2 run replayed in the browser. Leash TS &#10003; S1-S8, Python gate &#10003;, Z3 &#10003; proved 468 segments.</figcaption>
+<figcaption>Gazebo recording mode: the real ROS 2 run replayed in the browser. Leash TS &#10003; S1-S8 (recorded before S9), Python gate &#10003;, Z3 &#10003; proved 468 segments.</figcaption>
 </figure>
 <section class="creature" aria-labelledby="creature">
 <div class="eyebrow" id="creature">One creature, ten organs</div>
@@ -452,7 +452,7 @@ ${evidence === undefined ? '' : evidenceSection(evidence, repo)}<section class="
 <div class="eyebrow" id="how">How a command travels</div>
 <ol class="steps">
 <li><span class="n">01</span><h3>Propose</h3><p>The model turns a request into a plan of catalog names. Anything not in the catalog fails before any rule runs.</p></li>
-<li><span class="n">02</span><h3>Verify</h3><p>Leash simulates the whole plan and runs rules S1-S8. One violation rejects it, with a plain-English reason.</p></li>
+<li><span class="n">02</span><h3>Verify</h3><p>Leash simulates the whole plan and runs rules S1-S9. One violation rejects it, with a plain-English reason.</p></li>
 <li><span class="n">03</span><h3>Re-check</h3><p>In ROS mode the signed plan meets a Python gate (S1, S2, S4, S6) and a Z3 proof of every straight segment.</p></li>
 <li><span class="n">04</span><h3>Run, watched</h3><p>The executor drives the robots; the runtime monitor, lidar fields and e-stop can only slow or stop them.</p></li>
 </ol>

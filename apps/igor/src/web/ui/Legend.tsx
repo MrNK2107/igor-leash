@@ -35,6 +35,10 @@ export function Legend() {
           <span className="swatch swatch-ring" aria-hidden="true" />
           <span className="legend-key">Robot</span> ring and tag in its fleet colour
         </li>
+        <li>
+          <span className="swatch swatch-pallet" aria-hidden="true" />
+          <span className="legend-key">Loaded robot</span> 1 cell per tick, no U-turns (S9)
+        </li>
       </ul>
     </div>
   );
