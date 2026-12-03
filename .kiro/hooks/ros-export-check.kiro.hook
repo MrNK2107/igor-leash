@@ -1,0 +1,17 @@
+{
+  "enabled": true,
+  "name": "Gazebo world drift check",
+  "description": "When a world source file or the exporter changes, check that the generated Gazebo world, world.json, bridge/robot YAML and safety-field YAML still match the browser world (spec igor-amr requirement 3.3, igor-ros2 requirement 2.5). Regenerates only the generated files under ros/.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [
+      "apps/igor/src/world/**/*.ts",
+      "scripts/export-world.mjs"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A world source file or the exporter changed. The Gazebo world must never drift from the browser world. Run `npm run ros:export -- --check`. If the `ros:export` script does not exist yet (igor-ros2 task 2 not done), say so in one line and stop. If the check passes, say so in one line. If it fails: list the files it reports as different, run `npm run ros:export` to regenerate them, run `npm run ros:export -- --check` again to confirm it now passes, and tell the user plainly which generated files changed and why (for example a changed world hash or fields hash). Never hand-edit a generated file under ros/igor_gazebo/worlds, ros/igor_gazebo/config, ros/igor_bringup/config/collision_monitor.yaml or ros/igor_description/config/sensors.yaml. If the world hash changed, remind the user that the pinned golden hash test and the gate fixtures (`npm run ros:fixtures`) must be updated in the same commit."
+  }
+}

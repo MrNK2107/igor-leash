@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "name": "ROS Python lint and pure tests",
+  "description": "When a Python file under ros/ changes, run ruff (check + format --check, through make ros-lint in WSL) and the ROS-free pytest suite (make ros-test-py). Read-only: runs checks only; needs `make ros-setup` once for the pinned ruff.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [
+      "ros/**/*.py"
+    ]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "node scripts/ros.mjs lint && node scripts/ros.mjs test-py"
+  }
+}

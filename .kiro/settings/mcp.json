@@ -2,10 +2,34 @@
   "mcpServers": {
     "igor": {
       "command": "node",
-      "args": ["scripts/run-ts.mjs", "apps/igor/src/mcp-server.ts"],
-      "env": { "NODE_OPTIONS": "--max-old-space-size=512" },
+      "args": [
+        "scripts/run-ts.mjs",
+        "apps/igor/src/mcp-server.ts"
+      ],
+      "env": {
+        "NODE_OPTIONS": "--max-old-space-size=512"
+      },
       "disabled": false,
-      "autoApprove": ["get_state", "propose_plan", "verify_plan", "replay"]
+      "autoApprove": [
+        "get_state",
+        "propose_plan",
+        "verify_plan",
+        "replay"
+      ]
+    },
+    "ros": {
+      "command": "wsl",
+      "args": [
+        "-d",
+        "Ubuntu-24.04",
+        "-u",
+        "nanda",
+        "--",
+        "/home/nanda/.local/bin/ros-mcp"
+      ],
+      "env": {},
+      "disabled": true,
+      "autoApprove": []
     }
   }
 }
