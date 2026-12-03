@@ -1,11 +1,11 @@
-// Usage: node scripts/ros.mjs <setup|deps|urdf|build|test|test-py|lint|smoke|demo|clean> [MAP=<id>] [SCENARIO=<id>] [CHECK=1]
+// Usage: node scripts/ros.mjs <setup|deps|urdf|build|test|test-py|lint|sim|smoke|demo|clean> [MAP=<id>] [SCENARIO=<id>] [CHECK=1]
 // Windows entry for the ROS 2 Makefile targets (there is no make on Windows here): converts the
 // repo path with wslpath and runs `wsl -d <distro> -- make -C <path> ros-<target>`. On Linux
 // (or inside WSL) it runs make directly. Build output lives in ~/.cache/igor inside WSL.
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const TARGETS = ['setup', 'deps', 'urdf', 'build', 'test', 'test-py', 'lint', 'smoke', 'demo', 'clean'];
+const TARGETS = ['setup', 'deps', 'urdf', 'build', 'test', 'test-py', 'lint', 'sim', 'smoke', 'demo', 'clean'];
 const VARIABLE = /^((MAP|SCENARIO)=[a-z0-9-]+|CHECK=1)$/;
 const distro = process.env.WSL_DISTRO ?? 'Ubuntu-24.04';
 

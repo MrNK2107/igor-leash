@@ -8,7 +8,7 @@ WSL_DISTRO ?= Ubuntu-24.04
 MAP        ?= fulfilment
 SCENARIO   ?= night-pick
 
-ROS_TARGETS := ros-setup ros-deps ros-urdf ros-build ros-test ros-test-py ros-lint ros-smoke ros-demo ros-clean
+ROS_TARGETS := ros-setup ros-deps ros-urdf ros-build ros-test ros-test-py ros-lint ros-sim ros-smoke ros-demo ros-clean
 .PHONY: $(ROS_TARGETS)
 .DEFAULT_GOAL := ros-build
 
@@ -27,7 +27,9 @@ ROS_SETUP   := source /opt/ros/jazzy/setup.bash
 WS_SETUP    := $(ROS_SETUP) && source $(BUILD_ROOT)/install/setup.bash
 COLCON      := colcon --log-base $(BUILD_ROOT)/log
 PATHS       := --base-paths ros --build-base $(BUILD_ROOT)/build --install-base $(BUILD_ROOT)/install
-TEST_PY_DIRS = $(wildcard ros/igor_gate/test ros/igor_executor/test ros/igor_monitor/test)
+TEST_PY_DIRS = $(wildcard ros/igor_gate/test ros/igor_executor/test ros/igor_monitor/test ros/igor_bringup/test)
+# The pure tests import their package from the source tree, not from the colcon install.
+TEST_PY_PATH = ros/igor_gate:ros/igor_executor:ros/igor_monitor:ros/igor_bringup
 
 # Keep Python and ruff caches out of the checkout.
 export PYTHONDONTWRITEBYTECODE := 1
@@ -79,7 +81,7 @@ ros-build:
 # Pure Python tests, no ROS needed (gate, executor and monitor logic).
 ros-test-py:
 	@if [ -z "$(TEST_PY_DIRS)" ]; then echo "ros-test-py: no test directories yet"; exit 0; fi; \
-	python3 -m pytest -q -p no:cacheprovider $(TEST_PY_DIRS) -m "not ros"
+	PYTHONPATH=$(TEST_PY_PATH) python3 -m pytest -q -p no:cacheprovider $(TEST_PY_DIRS) -m "not ros"
 
 ros-lint:
 	@test -x $(VENV)/bin/ruff || { echo "ros-lint: run 'make ros-setup' first"; exit 1; }
@@ -88,6 +90,10 @@ ros-lint:
 ros-test: ros-build
 	$(WS_SETUP) && $(COLCON) test $(PATHS) --parallel-workers 1 --pytest-args -m "not gazebo" \
 	  && $(COLCON) test-result --test-result-base $(BUILD_ROOT)/build --verbose
+
+# Gazebo with the robots and the bridge, headless (no GUI). Run it alone; Ctrl+C stops it.
+ros-sim: ros-build
+	$(WS_SETUP) && ros2 launch igor_bringup sim.launch.py gui:=false map:=$(MAP) scenario:=$(SCENARIO)
 
 # Headless Gazebo smoke test. Run it alone: it is the heaviest process on this machine.
 ros-smoke: ros-build

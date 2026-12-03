@@ -10,9 +10,18 @@ ROS 2 Jazzy + Gazebo Harmonic colcon workspace for IGOR's ROS mode. A plan reach
 | `igor_gate` | ament_python | `leash_gate`: signature, world hash, replay, stale start, Python re-checks of S1, S2, S4, S6 |
 | `igor_executor` | ament_python | follows gated per-tick waypoints with a tick barrier; publishes `cmd_vel_nav` and `RobotState` |
 | `igor_monitor` | ament_python | the only writer of `cmd_vel`; stops robots that leave their corridor or touch no-go / human cells |
-| `igor_bringup` | ament_python | launch files (`sim.launch.py`, `core.launch.py`) |
+| `igor_bringup` | ament_python | launch files (`sim.launch.py`, `core.launch.py`); `battery_relay` node |
 
-Status: skeleton (igor-ros2 task 1). The interfaces build; the Python packages are empty until later tasks.
+Status: Gazebo bring-up (igor-ros2 task 3, igor-amr task 5). `sim.launch.py` starts headless Gazebo with the generated world, spawns the six URDF robots from `robots.yaml` and bridges their topics. The gate, executor and monitor packages are still empty.
+
+## Simulation
+
+On Windows run `node scripts/ros.mjs sim`; on Linux / WSL run `make ros-sim` (`MAP=`, `SCENARIO=`). It builds, then starts `sim.launch.py gui:=false` in the foreground; Ctrl+C stops Gazebo and every node. Run it alone (about 1.2 GB of RAM for the world and six robots).
+
+- Per robot (`robots.yaml`, generated): xacro expands `igor_amr.urdf.xacro` with `name`, `full` and `charge`, `robot_state_publisher` publishes it in `/igor/robot_<n>` with `frame_prefix robot_<n>/`, a static identity transform `map -> robot_<n>/odom` is published (Gazebo's odometry is the world pose, and the world frame is `map`), and `ros_gz_sim create` spawns it from `/igor/robot_<n>/robot_description`, 1 s apart.
+- `ros_gz_bridge` reads the generated `<map>.bridge.yaml`. Full robots (1-2) take `/igor/robot_<n>/cmd_vel`; basic robots (3-6) take `/igor/robot_<n>/cmd_vel_safe`.
+- Battery: Gazebo's `LinearBatteryPlugin` reports `percentage` on a 0-100 scale, while `sensor_msgs/BatteryState` defines 0-1. The launch remaps the bridged topic to `/igor/robot_<n>/battery_gz`, and `battery_relay` republishes it on `/igor/robot_<n>/battery` divided by 100, dropping readings outside 0-100.
+- If you start the launch from a non-interactive shell in the background, SIGINT is ignored; stop it with `kill -TERM -- -<pgid>`.
 
 ## Requirements
 
@@ -47,6 +56,7 @@ From the repo root. On Windows use the npm scripts (they call `wsl -d Ubuntu-24.
 | `npm run ros:build` | `make ros-build` | colcon build, one worker, `--symlink-install` |
 | `npm run ros:test` | `make ros-test` | build, then `colcon test` (no Gazebo tests) |
 | `npm run ros:smoke` | `make ros-smoke` | headless Gazebo smoke test (run it alone) |
+| `node scripts/ros.mjs sim` | `make ros-sim` | headless Gazebo + six robots + bridge, foreground (run it alone) |
 | `npm run ros:demo` | `make ros-demo` | Gazebo GUI + full stack (`MAP=`, `SCENARIO=`) |
 | `npm run ros:export` | (same) | regenerate the Gazebo world, ROS YAML and safety-field YAML from `apps/igor/src/world`; `-- --check` fails on drift |
 | `node scripts/ros.mjs urdf` | `make ros-urdf` | expand the xacro into `urdf/generated/` (`CHECK=1`: fail if stale) |
