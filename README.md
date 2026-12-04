@@ -34,7 +34,7 @@ Each technology has one job, so the stitched parts read as one design.
 |---|---|---|
 | **Voice** | Web Speech API push-to-talk | Demo top bar: hold the mic (turn voice on in SCOPE; Chrome or Edge) |
 | **Brain** | LLM: scripted offline, live through the spend-capped Cloudflare proxy ([`deploy/proxy`](deploy/proxy)) | The example chips; the plan steps in VERDICT. The model names catalog items only, never coordinates or ids |
-| **Conscience** | Leash rules S1-S9 (TypeScript) + an independent Python gate (S1, S2, S4, S6) + a Z3 proof of swept motion | The three-tick verdict card; the recording shows "Z3 ✓ proved 468 segments" |
+| **Conscience** | Leash rules S1-S9 (TypeScript) + an independent Python gate (S1, S2, S4, S6, S9) + a Z3 proof of swept motion | The three-tick verdict card; the recording shows "Z3 ✓ proved 468 segments" |
 | **Spine** | One seeded world file (`apps/igor/src/world`) → browser scene, rules, Gazebo SDF, Nav2 safety fields | The same warehouse in the demo, the recording and Gazebo; world hash `fc9ef371e303d818` is checked by the gate and by the replay |
 | **Body** | One URDF AMR ([`ros/igor_description`](ros/igor_description)), loaded by Gazebo and by the browser | Zoom into a robot: lidar puck, lift deck, tower light |
 | **Senses** | Gazebo lidar → `nav2_collision_monitor`; bumper; battery fed into S7 | Safety fields around every robot; amber then red tower light in the recording |
@@ -61,7 +61,7 @@ flowchart LR
     LB[Leash verify again<br/>Gazebo battery into S7] -->|HMAC sign| S[Signed plan]
   end
   subgraph ROS["ROS 2 Jazzy + Gazebo Harmonic (WSL2)"]
-    RB[rosbridge allowlist] --> G[leash_gate: signature, world hash,<br/>replay, stale start, Python S1 S2 S4 S6, Z3]
+    RB[rosbridge allowlist] --> G[leash_gate: signature, world hash,<br/>replay, stale start, Python S1 S2 S4 S6 S9, Z3]
     G -->|gated plan| E[igor_executor]
     E -->|cmd_vel_nav| M[igor_monitor: corridor, no-go, human,<br/>e-stop, heartbeat, bumper, teleop]
     M -->|cmd_vel_safe| CM[nav2_collision_monitor<br/>lidar fields]
@@ -93,7 +93,7 @@ Ubuntu 24.04 or WSL2 `Ubuntu-24.04` with ROS 2 Jazzy and Gazebo Harmonic. Instal
 | `npm run ros:fixtures [-- --check]` | Regenerate (or check) the differential fixtures that compare Python and Leash |
 | `npm run replay:build` | Convert the demo's MCAP bags into the browser replay file |
 
-**What the gate guarantees.** A plan reaches the executor only if its HMAC-SHA256 verifies, the body is canonical, it names this world's hash and the whole fleet, its sequence number is fresh (30 s), no other plan or teleop is running, every robot is within 0.25 m of its start cell, Python's S1, S2, S4 and S6 pass, and Z3 proves that the robot's 0.3 m disc on every straight segment stays outside every no-go and human rectangle. A Python/Leash disagreement is a rejection plus a logged `Finding:`.
+**What the gate guarantees.** A plan reaches the executor only if its HMAC-SHA256 verifies, the body is canonical, it names this world's hash and the whole fleet, its sequence number is fresh (30 s), no other plan or teleop is running, every robot is within 0.25 m of its start cell, Python's S1, S2, S4, S6 and S9 pass, and Z3 proves that the robot's 0.3 m disc on every straight segment stays outside every no-go and human rectangle. A Python/Leash disagreement is a rejection plus a logged `Finding:`.
 
 **What the monitor guarantees.** `igor_monitor` is the only writer of `cmd_vel_safe`. It stops and latches a robot on e-stop, bumper contact, a heartbeat older than 0.5 s, stale odometry, its footprint on a no-go or human cell, or leaving its corridor. E-stop and bumper latches clear only on a signed reset with a reason. The collision monitor can only slow or zero a command, never create one. rosbridge accepts publishes on four input topics only; raw `cmd_vel*` is refused.
 

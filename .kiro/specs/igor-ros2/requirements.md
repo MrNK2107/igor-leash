@@ -53,9 +53,9 @@ Terms:
 
 4.1 THE gate SHALL load `<map>.world.json`, recompute its world hash in Python with the canonical rules of igor-world §3, refuse to start on a mismatch, and publish the hash on `/igor/world_hash` (transient-local QoS).
 
-4.2 WHEN a `Plan` arrives on `/igor/plan_approved` or through `/igor/submit_plan`, THE gate SHALL check, in order, and reject at the first failure with a `Violation` whose `rule` names the check: signature (`gate.signature`, constant-time compare), world hash and map (`gate.world`), sequence number greater than the last accepted one (`gate.replay`), start cells equal to the robots' current cells from odometry within 0.25 m (`gate.stale`), then the independent re-checks S1, S2, S4 and S6.
+4.2 WHEN a `Plan` arrives on `/igor/plan_approved` or through `/igor/submit_plan`, THE gate SHALL check, in order, and reject at the first failure with a `Violation` whose `rule` names the check: signature (`gate.signature`, constant-time compare), world hash and map (`gate.world`), sequence number greater than the last accepted one (`gate.replay`), start cells equal to the robots' current cells from odometry within 0.25 m (`gate.stale`), the independent Python re-checks of S1, S2, S4, S6 and S9
 
-4.3 THE gate's re-checks of S1, S2, S4 and S6 SHALL be written in Python from the rule text in `safety-rules.md`, without reading the TypeScript sources, as pure functions in `igor_gate/checks.py`, including swept cells (x first, then y) for S1 and S4 and the strict exit-distance condition for S6.
+4.3 THE gate's re-checks of S1, S2, S4, S6 and S9 SHALL be written in Python from the rule text in `safety-rules.md`, without reading the TypeScript sources, as pure functions in `igor_gate/checks.py`, including swept cells (x first, then y) for S1 and S4 and the strict exit-distance condition for S6.
 
 4.4 IF a re-check rejects a plan that Leash approved, THEN the gate SHALL reject it, publish the violation, and log a line starting with `Finding:` that names the rule, plan id and tick.
 

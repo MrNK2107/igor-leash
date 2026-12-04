@@ -37,7 +37,7 @@ export type GateSlot =
 const MARK = { pass: '✓', fail: '✗', off: '·', skip: '–' } as const;
 
 const ROS_ONLY_GATE =
-  'The Python gate re-checks S1, S2, S4 and S6 independently. It runs in the ROS runtime (ROS live and Gazebo recordings), not in the browser demo.';
+  'The Python gate re-checks S1, S2, S4, S6 and S9 independently. It runs in the ROS runtime (ROS live and Gazebo recordings), not in the browser demo.';
 const ROS_ONLY_Z3 =
   'Z3 proves that every straight move keeps the robot 0.3 m clear of no-go and human zones. It runs in the ROS runtime (ROS live and Gazebo recordings), not in the browser demo.';
 const PROOF_RULE = 'gate.proof';
@@ -147,7 +147,7 @@ export function verdictTicks(
           'Python gate',
           'pass',
           '',
-          'The Python gate re-checked S1, S2, S4 and S6 and agreed with Leash.',
+          'The Python gate re-checked S1, S2, S4, S6 and S9 and agreed with Leash.',
         )
       : row(
           'gate',

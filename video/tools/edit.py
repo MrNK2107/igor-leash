@@ -198,9 +198,9 @@ def render_part(p, name):
 # ---- captions -------------------------------------------------------------------------------------------------
 # The voice-over spells numbers out so the voice reads them right; captions show the figures.
 CAPTION_FIGURES = [
-    ("One thousand and eighty-nine", "1,089"), ("a hundred and one", "101"), ("two hundred forty-six", "246"),
+    ("One thousand one hundred and ten", "1,110"), ("a hundred and one", "101"), ("two hundred fifty-five", "255"),
     ("four hundred sixty-eight", "468"), ("eighty-six centimetres", "86 cm"), ("twenty-six", "26"),
-    ("twenty-one", "21"), ("fifty-three", "53"), ("dock door three", "dock door 3"), ("robot one", "robot 1"),
+    ("twenty-one", "21"), ("sixty-four", "64"), ("dock door three", "dock door 3"), ("robot one", "robot 1"),
 ]
 
 

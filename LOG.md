@@ -916,3 +916,8 @@ Not done: Lighthouse scores (`npx -y lighthouse` was blocked by the auto-mode pe
 
 - `recording.test.tsx` now takes the expected final verdict from the last gate verdict in the recording (beat 7 ends approved, `tick-pass`). A separate test seeks to the `gate.teleop` verdict (t = 343,346 ms) and checks REJECTED and `tick-fail` there. No app code changed.
 - Orchestrator verification: lint, typecheck, format clean; full vitest via card stats **1,110 passed**, 3 known gaps; ROS 315/315 across 6 suites; mutants 21/21; 255 differential plans; `docs:numbers:check` ok.
+
+## 2026-12-04 Kiro run 64 (and 64b, Haiku 5.5): docs and UI say the gate re-checks S9; camera shipped
+
+- Since run 56 the Python gate re-checks S1, S2, S4, S6 **and S9**. Run 64 fixed safety-rules.md, ros2.md, product.md (the camera has shipped and may be pitched), README, ABOUT, DESIGN, igor-ros2 requirements and the demo's generated "honest" text. It ticked igor-amr 27 (cold-open take: orchestrator, film). It flagged the browser verdict-card text and five more doc lines, and run 64b fixed those (`verdictTicks.ts`, README diagram, DESIGN, igor-amr and igor-ros2 design).
+- Orchestrator: narration s8 updated to the card's numbers (64 runs, 1,110 tests, 255 differential plans; CAPTION_FIGURES in `edit.py`). Only s8 regenerated (Chris, 299 chars, 19.78 s), STT match 1.000, worst segment 0.941.

@@ -105,7 +105,7 @@ Shorthand used in the checks: `WSLROS "<cmd>"` means
 
 ## S: stretch (Dec 4 12:00-15:00, after task 24, in this order)
 
-- [ ] 27. **[S]** Camera, walking worker and dynamic human zones (requirement 14.1, design §14): actor and labels in the exporter, `ros/igor_perception` (pure `zones.py` + node), `/igor/dynamic_zones` → relay → bridge adds `human` zones before `verify`; demo beat "worker walks in, next plan rejected under S6"; cold-open take uses the actor.
+- [x] 27. **[S]** Camera, walking worker and dynamic human zones (requirement 14.1, design §14): actor and labels in the exporter, `ros/igor_perception` (pure `zones.py` + node), `/igor/dynamic_zones` → relay → bridge adds `human` zones before `verify`; demo beat "worker walks in, next plan rejected under S6"; cold-open take uses the actor. (cold-open take: orchestrator, film)
   Done when: pytest for `zones.py` passes (a centred detection at a known range lands within 0.5 m of the true floor point; zones expire after 5 s; zones only add cells), a headless run alone shows `/igor/dynamic_zones` non-empty while the actor is in robot 1's view, and the `ros:demo` beat records an S6 rejection that names the person zone.
 
 - [x] 28. **[S]** Lift deck and rule S9 (requirement 14.2), semantics in design §17 Q1: `apps/igor/src/domain/rules/s9.ts`, `safety-rules.md` S9 line, property test with an independent oracle, mutant in `mutate-rules.mjs`, executor lift command and 0.5 m/s loaded cap, browser lift from `joint_states`.

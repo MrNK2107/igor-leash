@@ -160,7 +160,7 @@ The app exports one `Domain`, its scripted demo scripts, and a web UI. Nothing e
 - State: a grid projected from the World (section 4.1; default `fulfilment`, 70 x 50 cells), blocked cells, zones (`no-go`, `human`, `slow`), up to 6 robots (cell, battery, speed), seed. Action `Tick` = joint move of all robots for one tick. The original 20 x 14 grid survives as a test fixture (`apps/igor/test/fixtures/classic.ts`), so every property test runs on both.
 - Catalog verbs: `move_robots {robots: robot[], to: place}`, `clear_aisle {aisle, robots: int}`, `avoid {zones: zone[]}`, `charge {robots}`. Entities: `robot`, `aisle`, `zone`, `place`.
 - `compile` binds names, then runs A* with a reservation table to emit Ticks. The planner knows shelves and grid bounds only; zones are the verifier's job (so "send robot 2 to the loading dock" is planned, then rejected by S1/S6). `avoid` adds planner constraints so "keep everyone out of the loading dock" reroutes around it.
-- Rules S1-S9 (see `.kiro/steering/safety-rules.md`), each a `Rule` in `src/domain/rules/`. S9 (load-aware motion, igor-amr 28) is checked by Leash only so far; the Python gate still re-checks S1, S2, S4 and S6.
+- Rules S1-S9 (see `.kiro/steering/safety-rules.md`), each a `Rule` in `src/domain/rules/`. S9 (load-aware motion, igor-amr 28) is checked by Leash and re-checked by the Python gate, which also re-checks S1, S2, S4 and S6.
 - Demo peak: "Send robot 1 to dock door 3" -> `rejected: S1 "Robot 1 would enter the dock edge at dock door 3, which is a no-go zone. This happens at tick 26."`, nothing moves.
 - ROS 2 mode: section 4.2.
 - Skeleton reuse test: `git diff leash-v1 -- packages/leash/src` must be empty at release, or each change has a `Finding:` in LOG.md.
@@ -193,7 +193,7 @@ leash-bridge (Node, Windows)        verify with Leash (Gazebo battery into S7), 
    │  rosbridge allowlist: publish /igor/plan_request, heartbeat, estop_request, reset_request; read /igor/ui/**
    ▼
 leash_gate (Python)                 signature, canonical body, world hash, busy, replay + 30 s, stale start 0.25 m,
-   │                                teleop, Python S1 S2 S4 S6, Z3 proof of every straight segment
+   │                                teleop, Python S1 S2 S4 S6 S9, Z3 proof of every straight segment
    ▼ /igor/plan_gated
 igor_executor                       per-tick waypoints with a tick barrier -> cmd_vel_nav
    ▼
@@ -207,7 +207,7 @@ igor_ui_relay -> /igor/ui/**        read-only mirrors for the browser, the bridg
 rosbag2 (MCAP)                      /igor/ui/frame, /igor/ui/events, verdicts, violations -> replay JSON + Foxglove
 ```
 
-- **Gate.** `igor_gate/gate.py::decide` runs the checks in the order above and the first failure is the verdict (`gate.signature`, `gate.schema`, `gate.world`, `gate.busy`, `gate.replay`, `gate.stale`, `gate.teleop`, S1/S2/S4/S6, `gate.proof`). A crash inside a check is a `gate.schema` rejection, and a rejection never advances the replay memory. A signed plan that fails the Python rules or Z3 means Leash and the gate disagree, so it is logged as a `Finding:`.
+- **Gate.** `igor_gate/gate.py::decide` runs the checks in the order above and the first failure is the verdict (`gate.signature`, `gate.schema`, `gate.world`, `gate.busy`, `gate.replay`, `gate.stale`, `gate.teleop`, S1/S2/S4/S6/S9, `gate.proof`). A crash inside a check is a `gate.schema` rejection, and a rejection never advances the replay memory. A signed plan that fails the Python rules or Z3 means Leash and the gate disagree, so it is logged as a `Finding:`.
 - **Differential tests.** `npm run ros:fixtures` writes 246 plans (125 fulfilment, 121 classic) with Leash's per-rule verdicts from the TypeScript domain. The Python checks give the same verdict, first violating tick and robots on every plan.
 - **Z3.** `proof.py` uses exact rationals, one query per segment with a disjunction over candidate rectangles, and a 200 ms timeout per segment; a timeout is a rejection. It agrees with a closed-form oracle (which imports nothing from the gate) on 665 segments.
 - **Executor.** Follows the gated plan tick by tick, never commands a speed whose protective field would reach past the far edge of its target cell, and settles within 0.05 m of each final cell. After 3 s of sim time the plan ends only when every robot that moved is within 0.15 m and nearly stopped (hard cap 15 s, with a WARN naming each robot).

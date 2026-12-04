@@ -1364,7 +1364,7 @@ export function renderReport(parts: readonly DemoResult[], extra: readonly strin
     `Result: **${passed ? 'every assertion passed' : 'FAILED'}** (${all.length} beats, ${all.reduce((n, b) => n + b.assertions.length, 0)} assertions). Map \`${MAP}\`, scenario \`${SCENARIO}\`, seed ${SEED}. All times are Gazebo simulation time unless marked wall.`,
     '',
     'How the run is made honest:',
-    '- Robots move only through plans that Leash approved, the leash-bridge signed with a random per-run key and the gate re-checked (Python S1/S2/S4/S6 and Z3), or through the leashed teleop topic in beat 6.',
+    '- Robots move only through plans that Leash approved, the leash-bridge signed with a random per-run key and the gate re-checked (Python S1/S2/S4/S6/S9 and Z3), or through the leashed teleop topic in beat 6.',
     '- Gazebo services stand in for the world, never for robot commands: a pallet is dropped and removed (beat 4), robot 3 is pushed by hand (beat 3, `set_pose`).',
     '- After the push (beat 3) and the e-stop (beat 5) a robot can rest between cells, and the bridge then refuses new plans until every robot is within 0.25 m of a cell centre. The demo lifts only such robots onto the centre of the cell they stopped in, with `set_pose`, like a person pushing a stopped robot onto its marking. It never moves a robot to a different cell, and the next plan still goes through Leash and the gate (stale-start check 0.25 m).',
     "- Beat 7 (a worker walks in) waits for the Gazebo actor to walk into robot 1's camera view; the actor is part of the world SDF, not a command. The zone, its expiry and the S6 rejection come from igor_perception, the relay and the bridge; no robot is moved to make the camera see anything.",

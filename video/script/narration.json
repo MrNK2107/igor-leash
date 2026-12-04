@@ -39,7 +39,7 @@
     },
     {
       "id": "s8_kiro",
-      "text": "Kiro built all of this from specs, steering, hooks and custom agents, over fifty-three logged runs. One thousand and eighty-nine tests pass, plus a hundred and one property tests. All twenty-one rule mutants get caught, and Python and Leash agree on all two hundred forty-six differential plans."
+      "text": "Kiro built all of this from specs, steering, hooks and custom agents, over sixty-four logged runs. One thousand one hundred and ten tests pass, plus a hundred and one property tests. All twenty-one rule mutants get caught, and Python and Leash agree on all two hundred fifty-five differential plans."
     },
     {
       "id": "s9_end",

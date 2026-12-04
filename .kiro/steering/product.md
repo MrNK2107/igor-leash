@@ -24,7 +24,7 @@ Leash × IGOR is one creature whose organs are technologies that should not fit 
 | Nerves | rosbridge (allowlisted), HMAC-signed plans, lifecycle nodes |
 | Outside agents | MCP: Kiro proposes over MCP and attacks over ROS MCP; neither can bypass the leash |
 
-S9 ships in Leash (TypeScript, run 53; the Python gate does not re-check it yet), so say "S1-S9". The camera is a stretch item (spec `igor-amr` §14); leave it out of the pitch until it ships. The console stays a professional ops console; the Frankenstein theme lives in the story, the diagram, the video and the landing page.
+S9 ships in Leash (TypeScript, run 53) and the Python gate re-checks it too (since run 56), so say "S1-S9". The camera has shipped (spec `igor-amr` 14, task 27) and may be named in the pitch. The console stays a professional ops console; the Frankenstein theme lives in the story, the diagram, the video and the landing page.
 
 ## Principles
 1. The LLM is untrusted input. It emits named references, never coordinates or ids.

@@ -17,7 +17,7 @@ Authoritative lists live here and in the `*-rules` specs. Any change to a rule n
 Retired with the app on 2026-12-02 (C1-C6 live in git history).
 
 ## ROS 2 side
-- `igor_gate` re-checks S1, S2, S4 and S6 independently in Python; a disagreement with Leash is a rejection plus a logged `Finding:`.
+- `igor_gate` re-checks S1, S2, S4, S6 and S9 independently in Python; a disagreement with Leash is a rejection plus a logged `Finding:`.
 - `igor_monitor` enforces S1 and S6 at runtime on Gazebo poses (stop the robot, publish a violation).
 
 ## Working rules

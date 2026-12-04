@@ -14,7 +14,7 @@ The browser simulator stays the zero-setup path for judges. ROS mode adds a seco
                                      └─ approved: canonical body,       ──► /igor/plan_approved ──► leash_gate
                                         HMAC-SHA256 (LEASH_GATE_KEY)                               signature, world hash,
                                                                                                    replay/expiry, stale start,
-                                                                                                   Python S1 S2 S4 S6
+                                                                                                   Python S1 S2 S4 S6 S9
                                                                                                      │ reject: /igor/verdict
                                                                                                      ▼ accept
                                                                                                    /igor/plan_gated

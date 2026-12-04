@@ -13,7 +13,7 @@ igor-ros2 gives IGOR a ROS 2 runtime with a gate, an executor and a monitor. Thi
        │                                                        ▼
  leash-bridge (Windows Node, holds LEASH_GATE_KEY) ──►  /igor/plan_request ─► leash_gate (lifecycle)
    battery from /igor/ui → S7, verify S1-S8 (S9),               signature · world · replay · stale · teleop
-   sign, heartbeat 10 Hz, lifecycle check                       Python S1 S2 S4 S6 · Z3 proof (proof.py)
+   sign, heartbeat 10 Hz, lifecycle check                       Python S1 S2 S4 S6 S9 · Z3 proof (proof.py)
                                                                  │ /igor/plan_gated            │ /igor/heartbeat_ok, /igor/estop
                                                                  ▼                             ▼
                                             igor_executor (lifecycle) ── cmd_vel_nav ──► igor_monitor (lifecycle)
@@ -236,7 +236,7 @@ class ProofReport: status: Literal['proved', 'counterexample', 'timeout']; check
 def prove_plan(timeline: Timeline, world: World, radius: Fraction = Fraction(3, 10), timeout_ms: int = 200) -> ProofReport
 ```
 
-`gate.py::decide` order: signature → canonical → world → replay → stale → teleop → Python S1 S2 S4 S6 → Z3. When the cell checks pass and Z3 fails, the rejection is `gate.proof` and the node logs `Finding: Z3 rejected plan <id>: <robot> tick <k> segment (ax,ay)->(bx,by) within 0.3 m of <zone> at (qx, qy); cell checks had passed.` When the cell checks fail first, Z3 is not run and the summary says `skipped`. Budget: ≤ 720 segments (6 robots × 120 ticks), typically ≤ 2 candidate rectangles each; target ≤ 1.5 s per plan, measured in `test_proof.py` on the largest fixture and logged.
+`gate.py::decide` order: signature → canonical → world → replay → stale → teleop → Python S1 S2 S4 S6 S9 → Z3. When the cell checks pass and Z3 fails, the rejection is `gate.proof` and the node logs `Finding: Z3 rejected plan <id>: <robot> tick <k> segment (ax,ay)->(bx,by) within 0.3 m of <zone> at (qx, qy); cell checks had passed.` When the cell checks fail first, Z3 is not run and the summary says `skipped`. Budget: ≤ 720 segments (6 robots × 120 ticks), typically ≤ 2 candidate rectangles each; target ≤ 1.5 s per plan, measured in `test_proof.py` on the largest fixture and logged.
 
 `z3-solver` is pip-installed into `~/.cache/igor/venv` (created with `--system-site-packages` so `rclpy` stays importable). `sim.launch.py` prepends the venv's `site-packages` to `PYTHONPATH` for `leash_gate` only. If import fails, the gate refuses to activate (lifecycle `on_configure` returns FAILURE with "z3-solver is not installed"), so a missing prover is a rejection of everything, never a skipped proof.
 
