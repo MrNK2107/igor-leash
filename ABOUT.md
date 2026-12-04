@@ -50,12 +50,8 @@ The skeleton (`packages/leash`: core, llm, pbt, mcp) was tagged `leash-v1` befor
 
 ### Built with Kiro
 
-```
-Claude Code (orchestrator)            Kiro CLI (builder)
-  writes specs and briefs   ───────►    implements one brief, task by task
-  launches kiro-cli headless            runs typecheck, tests, ROS tests
-  verifies, screenshots, commits ◄───   appends its LOG.md section
-```
+- **Claude Code (orchestrator)** writes the specs and a brief for each step, launches Kiro CLI headless, then verifies the result (typecheck, tests, ROS tests, screenshots) and commits.
+- **Kiro CLI (builder)** implements one brief task by task, runs the checks itself and appends its section to LOG.md.
 
 - **Specs:** 10 active specs with EARS requirements, design and tasks (each with a checkable "Done when"), 2 retired. `igor-world`, `igor-ros2` and `igor-amr` drove the Frankenstein build.
 - **Steering:** 7 files (product, tech, structure, safety rules, UI theme, world building, ROS 2). Two of them, "never weaken a rule to make a test pass" and "one safety-field file, never hand-edit the YAML", shaped many runs.
@@ -63,6 +59,9 @@ Claude Code (orchestrator)            Kiro CLI (builder)
 - **Custom agents:** 3. `leash-builder` carries the build rules; `rule-auditor` (read-only plus MCP) audited every rule against its property test (`docs/rule-audit.md`); `ros-red-team` may use only the ROS and Leash MCP servers and write only its report.
 - **MCP:** in one session Kiro made 112 calls to the project's own MCP servers and tried 54 plans built to slip past the rules. Every verdict was correct and no unsafe plan was approved (`docs/kiro-mcp-session.md`; 25 of the 54 targeted IGOR, the rest the retired cloud-operator app). Seven of the IGOR attacks are now regression tests.
 - **Runs:** Kiro runs are numbered up to 64, and 45 earlier `LOG.md` sections record what each run built, measured and deviated from (`Finding:` lines). Opus 5.5 did the world, ROS, Z3 and URDF runs; Sonnet 5.5 did two UI and cleanup runs. All app, ROS and script code was written by Kiro; Claude Code only orchestrated and verified.
+- **Which Kiro, and why:** every one of the 64 runs used **Kiro CLI**, headless (kiro-cli chat --no-interactive). One brief per run made each change reviewable and repeatable, and let an orchestrator verify every run before commit. We did not build with the Kiro IDE, Kiro Web or Kiro Crew; the hooks are written in the IDE hook format and act as the project's guard rails when the repo is opened in the IDE.
+- **Powers:** none. Steering, hooks, specs and three custom agents covered what we needed.
+- **Spec-driven, not vibe coding:** nothing was built from a loose prompt. Every feature started as an EARS requirement with a design and tasks that each end in a checkable "Done when"; each run cited the spec tasks it ticked, and LOG.md records what it measured and where it deviated.
 - **Where the numbers stand:** 1,110 unit and component tests passing (plus 3 known-gap markers) and 101 property tests passing; 21 of 21 rule mutants killed; 315 colcon tests and a 4/4 headless Gazebo smoke test; the recorded `ros:demo` passed all 48 assertions in 7 beats. `npm run docs:numbers:check` fails CI if this file and the README disagree with the test run.
 
 ## Challenges we ran into
