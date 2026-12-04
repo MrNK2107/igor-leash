@@ -5,9 +5,9 @@
     <title>Leash x IGOR video cards</title>
     <!--
   Cards for the demo video, 1920 x 1080. Rendered by video/tools/render_cards.mjs (headless Chrome).
-  Select a card with the query string: ?card=title | organs&n=0..10 | kiro | end | ph&slot=..&title=..&beat=..
+  Select a card with the query string: ?card=title | organs&n=0..10 | kiro&stats=<json> | end | ph&slot=..&title=..&beat=..
   | bug&text=..&sub=.. (transparent overlay). Palette: the IGOR / PACT ops console tokens (theme.css),
-  no Halloween styling. Every number here is sourced in docs/video-script.md.
+  no Halloween styling. The Kiro card numbers are read at render time (tools/card_stats.mjs); the rest are sourced in docs/video-script.md.
 -->
     <style>
       :root {
@@ -195,12 +195,12 @@
         vertical-align: 1px;
       }
 
-      /* organs */
+      /* organs: ten organs always on screen, dimmed until lit; every organ is stitched to the Leash hub */
       #organs h2 {
         position: absolute;
-        left: 120px;
-        top: 108px;
-        font-size: 44px;
+        left: 60px;
+        top: 98px;
+        font-size: 48px;
         font-weight: 600;
         letter-spacing: -0.01em;
       }
@@ -212,74 +212,86 @@
         position: absolute;
         inset: 0;
       }
-      .spine {
+      .organ {
         position: absolute;
-        left: 900px;
-        width: 120px;
-        top: 220px;
-        height: 760px;
+        width: 600px;
+        height: 124px;
+        background: var(--panel);
+        border: 2px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+      }
+      .organ .n {
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .organ .t {
+        font-size: 28px;
+        line-height: 1.22;
+        color: var(--text);
+        opacity: 0.38;
+      }
+      .organ.lit {
+        background: var(--panel2);
+        border-color: var(--accent);
+      }
+      .organ.lit .n {
+        color: var(--accent);
+      }
+      .organ.lit .t {
+        opacity: 1;
+      }
+      .organ.new {
+        box-shadow:
+          0 0 0 3px rgba(255, 180, 84, 0.35),
+          0 0 44px rgba(255, 180, 84, 0.3);
+      }
+      .hub {
+        position: absolute;
+        left: 780px;
+        top: 418px;
+        width: 360px;
+        height: 200px;
         border-radius: 10px;
         background: var(--panel2);
-        border: 2px solid var(--accent);
+        border: 3px solid var(--accent);
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 14px;
-        transition: none;
-      }
-      .spine .n {
-        writing-mode: vertical-rl;
-        transform: rotate(180deg);
-        font-size: 30px;
-        font-weight: 600;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: var(--accent);
-      }
-      .spine .t {
-        writing-mode: vertical-rl;
-        transform: rotate(180deg);
-        font-size: 19px;
-        color: var(--text);
-        font-family: var(--mono);
-      }
-      .organ {
-        position: absolute;
-        width: 660px;
-        height: 124px;
-        background: var(--panel);
-        border: 1px solid var(--line);
-        border-radius: 6px;
-        padding: 18px 24px;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
         gap: 6px;
       }
-      .organ .n {
-        font-size: 15px;
-        font-weight: 600;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
+      .hub .n {
+        font-size: 64px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
         color: var(--accent);
+        line-height: 1;
       }
-      .organ .t {
-        font-size: 23px;
-        line-height: 1.3;
+      .hub .t {
+        font-size: 28px;
+        color: var(--text);
       }
-      .organ .t em {
-        font-style: normal;
+      .hub .c {
+        font-family: var(--mono);
+        font-size: 28px;
         color: var(--muted);
+        margin-top: 6px;
       }
-      .organ.new {
-        border-color: var(--accent);
-        box-shadow: 0 0 0 1px var(--accent);
+      .hub.done {
+        border-color: var(--ok);
+        box-shadow: 0 0 44px rgba(123, 216, 143, 0.25);
       }
-      .hidden {
-        visibility: hidden;
+      .hub.done .c {
+        color: var(--ok);
       }
-
       /* kiro */
       #kiro h2 {
         position: absolute;
@@ -310,6 +322,7 @@
         border: 1px solid var(--line);
         border-radius: 6px;
         padding: 20px 26px 18px;
+        height: 180px;
       }
       .tile .v {
         font-family: var(--mono);
@@ -317,6 +330,7 @@
         font-weight: 600;
         color: var(--text);
         line-height: 1.05;
+        letter-spacing: -0.04em;
       }
       .tile .v small {
         font-size: 30px;
@@ -327,12 +341,12 @@
         color: var(--ok);
       }
       .tile .l {
-        font-size: 21px;
+        font-size: 28px;
         margin-top: 10px;
       }
       .tile .s {
         font-family: var(--mono);
-        font-size: 14px;
+        font-size: 19px;
         color: var(--muted);
         margin-top: 8px;
       }
@@ -570,10 +584,12 @@
       </div>
       <h2>The creature <span>· ten organs, one world file</span></h2>
       <svg class="stitch" width="1920" height="1080" id="stitches"></svg>
-      <div class="spine" id="o-spine">
-        <span class="n">Spine</span><span class="t">one seeded world file</span>
-      </div>
       <div id="olist"></div>
+      <div class="hub" id="hub">
+        <div class="n">LEASH</div>
+        <div class="t">checks every plan</div>
+        <div class="c" id="hub-c"></div>
+      </div>
     </section>
 
     <section class="card" id="kiro">
@@ -588,65 +604,73 @@
       </div>
       <div class="tiles">
         <div class="tile">
-          <div class="v">10</div>
+          <div class="v" data-k="specs"></div>
           <div class="l">Specs</div>
           <div class="s">requirements · design · tasks</div>
         </div>
         <div class="tile">
-          <div class="v">7</div>
+          <div class="v" data-k="steering"></div>
           <div class="l">Steering files</div>
-          <div class="s">product · safety rules · ROS 2 …</div>
+          <div class="s">product · safety · ROS 2 · UI</div>
         </div>
         <div class="tile">
-          <div class="v">6</div>
+          <div class="v" data-k="hooks"></div>
           <div class="l">Hooks</div>
-          <div class="s">property tests when a rule changes</div>
+          <div class="s">prop tests on rule edits</div>
         </div>
         <div class="tile">
-          <div class="v">3</div>
+          <div class="v" data-k="agents"></div>
           <div class="l">Custom agents</div>
-          <div class="s">builder · rule auditor · ROS red team</div>
+          <div class="s">builder · auditor · red team</div>
         </div>
         <div class="tile">
-          <div class="v">53</div>
+          <div class="v" data-k="runs"></div>
           <div class="l">Kiro runs in LOG.md</div>
           <div class="s">model chosen per run</div>
         </div>
         <div class="tile">
-          <div class="v">S1-S9</div>
+          <div class="v" data-k="rules"></div>
           <div class="l">Safety rules</div>
           <div class="s">each with an independent oracle</div>
         </div>
-        <div class="tile ok">
-          <div class="v">21<small>/21</small></div>
+        <div class="tile" data-ok="mutKilled=mutTotal">
+          <div class="v">
+            <span data-k="mutKilled"></span><small>/<span data-k="mutTotal"></span></small>
+          </div>
           <div class="l">Rule mutants killed</div>
           <div class="s">npm run mutate</div>
         </div>
-        <div class="tile ok">
-          <div class="v">246<small>/246</small></div>
+        <div class="tile" data-ok="diff=diff">
+          <div class="v">
+            <span data-k="diff"></span><small>/<span data-k="diff"></span></small>
+          </div>
           <div class="l">Python = Leash</div>
-          <div class="s">differential fixtures</div>
+          <div class="s">differential fixture plans</div>
         </div>
       </div>
-      <div class="tiles" style="top: 644px; grid-template-columns: repeat(3, 1fr)">
+      <div class="tiles" style="top: 674px; grid-template-columns: repeat(3, 1fr)">
         <div class="tile">
-          <div class="v">1,089<small> +3</small></div>
+          <div class="v">
+            <span data-k="tests"></span><small> +<span data-k="knownGaps"></span></small>
+          </div>
           <div class="l">Unit and component tests passing</div>
-          <div class="s">plus 3 known-gap markers</div>
+          <div class="s">plus <span data-k="knownGaps"></span> known-gap markers</div>
         </div>
         <div class="tile">
-          <div class="v">101</div>
+          <div class="v" data-k="property"></div>
           <div class="l">Property tests (fast-check)</div>
           <div class="s">classic grid + generated maps</div>
         </div>
-        <div class="tile">
-          <div class="v">260</div>
+        <div class="tile" data-ok="ros=rosTotal">
+          <div class="v">
+            <span data-k="ros"></span
+            ><small data-if="ros!=rosTotal">/<span data-k="rosTotal"></span></small>
+          </div>
           <div class="l">ROS 2 tests (colcon)</div>
           <div class="s">npm run ros:test</div>
         </div>
       </div>
     </section>
-
     <section class="card" id="end">
       <div class="grid-bg"></div>
       <div class="top">
@@ -734,76 +758,131 @@
         if (q.get('pos') === 'right') el.classList.add('right');
       }
 
+      if (id === 'kiro') {
+        // Every number comes from the render script (video/tools/card_stats.mjs). No stats, no card.
+        let stats = null;
+        try {
+          stats = JSON.parse(q.get('stats') ?? 'null');
+        } catch {
+          stats = null;
+        }
+        const missing = [];
+        const get = (k) => {
+          const v = stats?.[k];
+          if (v === undefined || v === null || v === '') missing.push(k);
+          return v;
+        };
+        const fmt = (v) => (typeof v === 'number' ? v.toLocaleString('en-US') : String(v));
+        document.querySelectorAll('[data-k]').forEach((e) => {
+          e.textContent = fmt(get(e.dataset.k));
+        });
+        document.querySelectorAll('[data-ok]').forEach((e) => {
+          const [a, b] = e.dataset.ok.split('=');
+          if (get(a) === get(b)) e.classList.add('ok');
+        });
+        document.querySelectorAll('[data-if]').forEach((e) => {
+          const [a, b] = e.dataset.if.split('!=');
+          if (get(a) === get(b)) e.remove();
+        });
+        if (missing.length) {
+          document.body.dataset.error =
+            'kiro card: missing stats: ' + [...new Set(missing)].join(', ');
+          el.style.background = '#ff6b6b';
+        }
+      }
       if (id === 'organs') {
-        // reveal order: spine first, then the command path, then the body
+        // [name, technology, side, row]; the array order is the order they light up (step n lights organ n)
         const organs = [
+          ['Spine', 'One seeded world file → scene, rules, Gazebo SDF, Nav2', 'R', 0],
           ['Voice', 'Web Speech push-to-talk', 'L', 0],
-          ['Brain', 'LLM: scripted offline, live via a spend-capped Cloudflare proxy', 'L', 1],
-          ['Conscience', 'Leash S1-S9 in TypeScript · Python gate · Z3 proof', 'L', 2],
+          ['Brain', 'LLM: scripted offline, live via a spend-capped proxy', 'L', 1],
+          ['Conscience', 'Leash rules S1-S9 · Python gate · Z3 proof', 'L', 2],
           ['Nerves', 'Allowlisted rosbridge · HMAC-signed plans · lifecycle nodes', 'L', 3],
-          ['Body', 'One URDF AMR in Gazebo and in the browser', 'R', 0],
-          ['Senses', 'Lidar → Nav2 collision monitor · bumper · battery', 'R', 1],
-          ['Reflexes', 'Runtime monitor · e-stop · dead-man heartbeat · leashed teleop', 'R', 2],
-          ['Memory', 'MCAP flight recorder → Foxglove → browser replay', 'R', 3],
-          [
-            'Outside agents',
-            'Kiro over MCP and ROS MCP: can propose and attack, never bypass',
-            'L',
-            4,
-          ],
+          ['Body', 'One URDF robot, in Gazebo and in the browser', 'R', 1],
+          ['Senses', 'Lidar collision monitor · bumper · battery', 'R', 2],
+          ['Reflexes', 'Runtime monitor · e-stop · dead-man heartbeat', 'R', 3],
+          ['Memory', 'MCAP flight recorder → Foxglove → browser replay', 'R', 4],
+          ['Outside agents', 'Kiro over MCP: can propose and attack, never bypass', 'L', 4],
         ];
-        const n = Number(q.get('n') ?? 10); // 0 = nothing, 1 = spine, 10 = all
+        const n = Number(q.get('n') ?? 10); // 0 = all dimmed, k = first k organs lit, 10 = all lit
         const list = document.getElementById('olist');
         const svg = document.getElementById('stitches');
-        const spine = document.getElementById('o-spine');
-        if (n < 1) spine.classList.add('hidden');
         const ns = 'http://www.w3.org/2000/svg';
-        const rowsL = 5,
-          rowsR = 4,
-          top = 236,
-          gap = 148;
-        organs.forEach(([name, tech, side, row], i) => {
+        const W = 600,
+          H = 124,
+          top = 188,
+          step = 134,
+          xL = 60,
+          xR = 1260,
+          hubL = 780,
+          hubR = 1140,
+          hubMid = top + (4 * step + H) / 2; // 518
+        const line = (attrs) => {
+          const e = document.createElementNS(ns, 'line');
+          Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+          svg.append(e);
+        };
+        const stitches = organs.map(([name, tech, side, row], i) => {
+          const x = side === 'L' ? xL : xR;
+          const y = top + row * step;
+          const lit = n >= i + 1;
           const d = document.createElement('div');
-          d.className = 'organ';
-          const y = side === 'L' ? top + row * gap : top + gap / 2 + row * gap;
-          const x = side === 'L' ? 120 : 1140;
+          d.className = 'organ' + (lit ? ' lit' : '') + (n === i + 1 ? ' new' : '');
           d.style.left = x + 'px';
           d.style.top = y + 'px';
           d.innerHTML = `<div class="n">${name}</div><div class="t">${tech}</div>`;
-          const shown = n >= i + 2;
-          if (!shown) d.classList.add('hidden');
-          if (n === i + 2) d.classList.add('new');
           list.append(d);
-          if (!shown) return;
-          // the stitch: a seam from the organ to the spine, with cross stitches
-          const cy = y + 62;
-          const x1 = side === 'L' ? x + 660 : 1020,
-            x2 = side === 'L' ? 900 : x;
-          const seam = document.createElementNS(ns, 'line');
-          Object.entries({
-            x1,
-            y1: cy,
-            x2,
-            y2: cy,
-            stroke: '#ffb454',
-            'stroke-width': 2.5,
-            'stroke-dasharray': '2 0',
-          }).forEach(([k, v]) => seam.setAttribute(k, v));
-          svg.append(seam);
-          for (let sx = Math.min(x1, x2) + 14; sx < Math.max(x1, x2) - 8; sx += 22) {
-            const s = document.createElementNS(ns, 'line');
-            Object.entries({
-              x1: sx - 5,
-              y1: cy - 9,
-              x2: sx + 5,
-              y2: cy + 9,
-              stroke: '#e6e6ef',
-              'stroke-width': 2.2,
-              'stroke-linecap': 'round',
-            }).forEach(([k, v]) => s.setAttribute(k, v));
-            svg.append(s);
-          }
+          return {
+            lit,
+            fresh: n === i + 1,
+            x1: side === 'L' ? x + W : x,
+            y1: y + H / 2,
+            x2: side === 'L' ? hubL : hubR,
+            y2: hubMid + (row - 2) * 34,
+          };
         });
+        // dimmed seams first, lit seams on top (a lit seam: solid line, a cross stitch every 24 px)
+        stitches
+          .filter((s) => !s.lit)
+          .forEach((s) =>
+            line({
+              x1: s.x1,
+              y1: s.y1,
+              x2: s.x2,
+              y2: s.y2,
+              stroke: '#56628a',
+              'stroke-width': 2.5,
+              'stroke-dasharray': '4 8',
+            }),
+          );
+        stitches
+          .filter((s) => s.lit)
+          .forEach((s) => {
+            const w = s.fresh ? 4 : 3;
+            line({ x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2, stroke: '#ffb454', 'stroke-width': w });
+            const len = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+            const ux = (s.x2 - s.x1) / len,
+              uy = (s.y2 - s.y1) / len;
+            for (let k = 14; k < len - 8; k += 24) {
+              const cx = s.x1 + ux * k,
+                cy = s.y1 + uy * k;
+              // a short tick across the seam, tilted 35 degrees off the perpendicular
+              const a = Math.atan2(uy, ux) + Math.PI / 2 + 0.6;
+              line({
+                x1: cx - Math.cos(a) * 11,
+                y1: cy - Math.sin(a) * 11,
+                x2: cx + Math.cos(a) * 11,
+                y2: cy + Math.sin(a) * 11,
+                stroke: '#e6e6ef',
+                'stroke-width': 2.6,
+                'stroke-linecap': 'round',
+              });
+            }
+          });
+        const done = n >= organs.length;
+        if (done) document.getElementById('hub').classList.add('done');
+        document.getElementById('hub-c').textContent =
+          `${Math.min(n, organs.length)} / ${organs.length} organs`;
       }
     </script>
   </body>

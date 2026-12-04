@@ -37,7 +37,7 @@ Exact cut points per take are in `video/out/timeline.txt` after `python video/to
 | 1,089 tests, 101 property tests | `npm run docs:numbers:check` (README and ABOUT agree: 1,089 tests, 101 property tests); LOG.md run 53 |
 | 21/21 mutants | LOG.md run 53; `docs/mutation-report.md` |
 | 246 differential plans | LOG.md run 45 (fulfilment 125 + classic 121, all agree) |
-| card: 10 specs, 7 steering files, 6 hooks, 3 agents, 260 ROS tests | README "How it's built with Kiro"; LOG.md run 48 (`ros:test` 260) |
+| card: specs, steering files, hooks, agents, tests, ROS tests, runs, mutants, differential plans | read at render time by `video/tools/card_stats.mjs` (not hard-coded); `video/out/card-stats.json` has the last values |
 
 **Before release:** the red-team beat (6) describes attacks the ROS tests already cover. When `kiro_redteam.mp4` is filmed, check the voice-over against `docs/kiro-ros-redteam.md` and change the line if the session shows different refusals.
 

@@ -10,7 +10,8 @@ Everything needed to re-render the 2:50 demo video (`out/leash-igor.mp4`). Beat 
 | `tools/stt_check.py` | Transcribes every clip back (ElevenLabs speech-to-text) and diffs it with the script, word by word; numbers count either way. |
 | `tools/rec/cdp.mjs` | Headless Chrome over CDP (no dependency): GPU WebGL at 1920 × 1080, a drawn cursor, eased mouse, typing, wheel zoom, and a screencast recorder resampled to 30 fps. |
 | `tools/rec/takes.mjs` | The browser takes, from the real built site (no faked states). Writes `takes/<take>.mp4` and `takes/<take>.marks.json` (moments the edit cuts on). |
-| `cards/cards.html`, `tools/render_cards.mjs` | Title, organ diagram (11 build frames), Built with Kiro, end card, placeholder cards, split-screen frame and source bugs, in the console palette. |
+| `cards/cards.html`, `tools/render_cards.mjs` | Title, organ diagram (11 frames: all ten organs visible and dimmed, one lit per step, stitched to a LEASH hub), Built with Kiro, end card, placeholder cards, split-screen frame and source bugs, in the console palette. |
+| `tools/card_stats.mjs` | The numbers on the Built-with-Kiro card, read at render time (fresh vitest run, colcon results in WSL, `LOG.md`, `docs/mutation-report.md`, `.kiro/`). A missing source stops the render. Warns when the voice-over figures in `narration.json` differ. |
 | `tools/edit.py` | The edit: cards, takes and voice into `out/leash-igor.mp4` (H.264 + AAC, ≤ 3:00), captions burned in, `out/timeline.txt`. |
 
 ## Render order
