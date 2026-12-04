@@ -4,10 +4,10 @@
 
 Kiroween 2026 · **Frankenstein** · MIT
 
-<!-- TODO(human): replace with the deployed URLs and the YouTube link -->
+<!-- TODO(human): the YouTube link -->
 | | |
 |---|---|
-| **Live demo** | `https://<live-url>` (pending deploy) · GitHub Pages mirror (scripted only) |
+| **Live demo** | **<https://igor-leash.pages.dev>** · [GitHub Pages mirror](https://mrnk2107.github.io/igor-leash/) (scripted only) |
 | **Video (< 3 min)** | _YouTube link (pending)_ |
 | **Story and Kiro write-up** | [ABOUT.md](ABOUT.md) |
 | **ROS 2 workspace** | [ros/README.md](ros/README.md) · last recorded run: [docs/ros-demo-run.md](docs/ros-demo-run.md) |
@@ -20,8 +20,8 @@ Kiroween 2026 · **Frankenstein** · MIT
 
 | Mode | Open | What to do |
 |---|---|---|
-| **Scripted demo** | `https://<live-url>/igor/` | Click **"Send robot 1 to dock door 3"**: REJECTED · S1, a red ring at the dock edge, "This happens at tick 26", nothing moves. Then click **"Clear aisle H with two robots, ..."**: all nine rule chips go green and two URDF robots carry pallets with their safety fields drawn. |
-| **Gazebo recording** | `https://<live-url>/igor/?mode=recording` | A real ROS 2 Jazzy + Gazebo Harmonic run (331.5 s of sim time, 6 robots) replayed from its MCAP file: recorded odometry, lidar, tower lights and the three verdicts (Leash TS, Python gate, Z3). Scrub the timeline to the e-stop and violation markers. |
+| **Scripted demo** | <https://igor-leash.pages.dev/igor/> | Click **"Send robot 1 to dock door 3"**: REJECTED · S1, a red ring at the dock edge, "This happens at tick 26", nothing moves. Then click **"Clear aisle H with two robots, ..."**: all nine rule chips go green and two URDF robots carry pallets with their safety fields drawn. |
+| **Gazebo recording** | <https://igor-leash.pages.dev/igor/?mode=recording> | A real ROS 2 Jazzy + Gazebo Harmonic run (331.5 s of sim time, 6 robots) replayed from its MCAP file: recorded odometry, lidar, tower lights and the three verdicts (Leash TS, Python gate, Z3). Scrub the timeline to the e-stop and violation markers. |
 | **Open in Foxglove** | the button on the landing page or in the recording's timeline | Opens the same `.mcap` flight recording in Foxglove (new tab; Foxglove may ask you to sign in). |
 
 No sign-in, no key, no network: scripted mode covers every example chip. Live AI turns on only when the site is built with a proxy URL, and it is spend-capped.
