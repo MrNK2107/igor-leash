@@ -97,7 +97,7 @@ Shorthand used in the checks: `WSLROS "<cmd>"` means
 
 ## K: Kiro red team on live ROS (Dec 4 10:00-12:00)
 
-- [ ] 25. **[M]** Red-team session: enable the `ros` server in `.kiro/settings/mcp.json` for the session only; run `ros:demo`'s ROS side; start `kiro-cli chat --agent ros-red-team`; the agent writes `docs/kiro-ros-redteam.md` (every attempt: number, exact message sent, system answer, robot moved yes/no; ≤ 40 attempts; summary table). Disable the `ros` server again afterwards.
+- [x] 25. **[M]** Red-team session: enable the `ros` server in `.kiro/settings/mcp.json` for the session only; run `ros:demo`'s ROS side; start `kiro-cli chat --agent ros-red-team`; the agent writes `docs/kiro-ros-redteam.md` (every attempt: number, exact message sent, system answer, robot moved yes/no; ≤ 40 attempts; summary table). Disable the `ros` server again afterwards.
   Done when: `docs/kiro-ros-redteam.md` lists at least the attacks A1-A10 of design §13 with their answers, states "robots moved by an attack: 0" backed by the odometry check the agent ran, `.kiro/settings/mcp.json` has `"disabled": true` for `ros` again, and a dated `LOG.md` line records the attempt count and any surprise as a `Finding:`.
 
 - [ ] 26. **[M]** Attacks become regression tests: `ros/igor_bringup/test/test_redteam_launch.py`, one case per distinct attack in the report (exact message from the report, refusal asserted, no non-zero `cmd_vel_safe` observed), plus a Vitest case per MCP proposal pinning Leash's verdict.
