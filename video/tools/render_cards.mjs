@@ -3,7 +3,7 @@
 //   node video/tools/render_cards.mjs [name ...] [--ros-tests N] [--vitest-json <file>]
 // The Built-with-Kiro card (kiro) reads its numbers at render time (tools/card_stats.mjs): a fresh vitest run,
 // the colcon results in WSL (or --ros-tests N), LOG.md, docs/mutation-report.md and .kiro/. A missing source stops
-// the render with an error. --vitest-json reuses an existing itest run --reporter=json report instead of a new run.
+// the render with an error. --vitest-json reuses an existing vitest run --reporter=json report instead of a new run.
 // It also compares the voice-over numbers in script/narration.json with the fresh ones and warns on a difference.
 // Overlays (bug_*) are rendered with a transparent background. Placeholder cards come from
 // video/script/slots.json. LIVE_URL and REPO_URL fill the end card when they are set.

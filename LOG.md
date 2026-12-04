@@ -828,3 +828,9 @@ Not done: Lighthouse scores (`npx -y lighthouse` was blocked by the auto-mode pe
 - Finding (by design): an unauthenticated client can engage the fleet e-stop on `/igor/estop_request` but cannot clear it; clearing needs a signed reset with a reason.
 - Finding (minor): `/rosapi/nodes` lists internal node names. No actionable service, parameter or velocity topic is exposed.
 - Caveat recorded by the agent: without a signer it could not reach the Z3 path (a signed 2-cell diagonal) or prove `gate.replay` with a captured genuine plan; oversized messages were not sent.
+
+
+## 2026-12-04 Kiro run 58 (Sonnet 5.5): CI fixes (lint, prettierignore)
+
+- Lint: `video/tools/render_cards.mjs` line 6 held a vertical-tab control character where the `v` of `vitest` belonged (a `\v` escape written into a comment); restored the `v`. Format: added the generated `apps/igor/public/replay/` to `.prettierignore`.
+- Verified `npm run lint` and `npm run format:check` exit 0.
