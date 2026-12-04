@@ -1,6 +1,6 @@
 # Brief 48: the ROS film run — Gazebo smoke, `ros:demo` with the body, MCAP flight recorder, leash-off cold open (igor-ros2 9, 10 + igor-amr 16 finish, 19, 20, 21)
 
-You are Kiro in the `kiroween` repo, branch `frankenstein`. Read `.kiro/steering/ros2.md` and `safety-rules.md`, `.kiro/specs/igor-ros2/{requirements,design,tasks}.md` and `.kiro/specs/igor-amr/{requirements,design,tasks}.md`. Runs 40-47 built the full ROS chain: URDF robots in Gazebo, Python gate with Z3, executor, monitor, collision monitor, tower light, rosbridge allowlist and `deploy/leash-bridge` (commit 8065e67; `ros:test` 243/243, bridge 30/30).
+You are Kiro in the `kiroween` repo, branch `frankenstein`. Read `.kiro/steering/ros2.md` and `safety-rules.md`, `.kiro/specs/igor-ros2/{requirements,design,tasks}.md` and `.kiro/specs/igor-amr/{requirements,design,tasks}.md`. Runs 40-47 built the full ROS chain: URDF robots in Gazebo, Python gate with Z3, executor, monitor, collision monitor, tower light, rosbridge allowlist and `deploy/leash-bridge` (commit e85f3f7; `ros:test` 243/243, bridge 30/30).
 
 This run produces what the video films, so every beat must actually happen in Gazebo, not just pass a fake.
 

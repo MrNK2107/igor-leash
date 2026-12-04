@@ -5,7 +5,7 @@ Memory: `NODE_OPTIONS=--max-old-space-size=2048`; vitest `--maxWorkers=1`.
 
 ## Facts (verified by the orchestrator)
 - Since run 56 the Python gate re-checks **S1, S2, S4, S6 and S9** (`ros/igor_gate`; `ros/README.md` lines 10 and 33 are already correct; use them as the reference wording).
-- Since runs 59/59b/62 (commit 306475a) the camera, walking worker and dynamic person zones have shipped:
+- Since runs 59/59b/62 (commit 41e6fd2) the camera, walking worker and dynamic person zones have shipped:
   `igor_perception` -> `/igor/dynamic_zones` -> relay -> bridge adds `human` zones -> Leash S6. Headless
   ros:demo beat 7 passes (48/48 overall), and beat 2 got a real S6 rejection while the worker was in view.
 

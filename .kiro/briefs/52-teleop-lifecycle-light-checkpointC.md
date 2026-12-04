@@ -1,6 +1,6 @@
 # Brief 52: teleop launch test, lifecycle nodes, a visible tower light, then Checkpoint C (igor-amr 10, 11, 16, 24)
 
-You are Kiro in the `kiroween` repo, branch `frankenstein`. Read `.kiro/steering/ros2.md` and `safety-rules.md`, `.kiro/specs/igor-amr/{requirements,design,tasks}.md`, `docs/ros-demo-run.md` and the last `LOG.md` sections (runs 45-48). Commit 69b4474 has the full ROS film run (`ros:demo` 6 beats, 38 assertions).
+You are Kiro in the `kiroween` repo, branch `frankenstein`. Read `.kiro/steering/ros2.md` and `safety-rules.md`, `.kiro/specs/igor-amr/{requirements,design,tasks}.md`, `docs/ros-demo-run.md` and the last `LOG.md` sections (runs 45-48). Commit 0a6bbc8 has the full ROS film run (`ros:demo` 6 beats, 38 assertions).
 
 Do, in this order:
 1. **Fix the leash-off isolation test allowlist.** `npm run ros:test` currently fails one case: `test_leash_off_isolation.py` flags `DESIGN.md` because the docs (now being rewritten by Kiro run 51) name the leash-off launch. The test's purpose is that no *launch file, node, config or product code path* can reach the leash-off demo. Documentation (`*.md` anywhere, `docs/**`) may name it. Narrow the scan to code and launch/config files (keep it failing on the scratch-line check in `sim.launch.py`), and keep the DEMO ONLY allowlist for code.

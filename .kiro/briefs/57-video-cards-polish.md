@@ -1,6 +1,6 @@
 # Brief 57: video card polish — organ diagram animation and numbers that cannot go stale
 
-You are Kiro in the `kiroween` repo, branch `frankenstein`. Read `video/README.md`, `video/cards/`, the card render script, `video/tools/edit.py` and `docs/video-script.md` (Kiro run 54 built them, commit c977bf7).
+You are Kiro in the `kiroween` repo, branch `frankenstein`. Read `video/README.md`, `video/cards/`, the card render script, `video/tools/edit.py` and `docs/video-script.md` (Kiro run 54 built them, commit d9a5c40).
 
 Fix:
 1. **Organ diagram animation.** In the 0:19.7-0:29.2 cut (`organs_01 .. organs_10`), frame `organs_0x` at about 0:20 shows a single tall, narrow card ("SPINE · one seeded world file") alone in the middle of an empty frame, with its text rotated vertically. It reads as broken. Redesign the sequence so every frame looks finished: the full ten-organ layout is visible from the first frame (dimmed), and each step lights up one organ with its technology and a stitch line to the centre ("Leash"), ending on all ten lit. Horizontal text only, 1920 × 1080, PACT console palette, legible on a phone screen (minimum ~28 px body text).

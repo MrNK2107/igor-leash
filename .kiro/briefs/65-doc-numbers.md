@@ -2,7 +2,7 @@
 
 Budget: text-only. Edit only number lines. Memory: `NODE_OPTIONS=--max-old-space-size=2048`. Do not rerun the full vitest suite.
 
-## Fresh numbers (orchestrator, fresh clone of 8f49222, 2026-12-04 ~18:50 IST)
+## Fresh numbers (orchestrator, fresh clone of f3c5a3f, 2026-12-04 ~18:50 IST)
 - Vitest: **1,110 passed + 3 known-gap markers** (1,113), 106 files. Property tests: **101**.
 - Mutants: 21/21. Differential plans: **255**. ROS colcon: **315 tests** (6 suites), 0 failures.
 - `ros:demo` (headless software render): **7 beats, 48 assertions**, all passed. `ros:smoke` 4/4.

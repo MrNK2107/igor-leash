@@ -1,6 +1,6 @@
 # Brief 47: the ROS nerves — leash-bridge, collision monitor, tower light, rosbridge allowlist (igor-ros2 8 + igor-amr 15-18)
 
-You are Kiro in the `kiroween` repo, branch `frankenstein`. Read `.kiro/steering/ros2.md` and `safety-rules.md`, `.kiro/specs/igor-ros2/{requirements,design,tasks}.md` and `.kiro/specs/igor-amr/{requirements,design,tasks}.md`. Runs 40-45 built the URDF, exporter, Gazebo bring-up, the Python gate with Z3, executor and monitor (`ros:test` 213/213, commit 0f37993).
+You are Kiro in the `kiroween` repo, branch `frankenstein`. Read `.kiro/steering/ros2.md` and `safety-rules.md`, `.kiro/specs/igor-ros2/{requirements,design,tasks}.md` and `.kiro/specs/igor-amr/{requirements,design,tasks}.md`. Runs 40-45 built the URDF, exporter, Gazebo bring-up, the Python gate with Z3, executor and monitor (`ros:test` 213/213, commit c33a98d).
 
 Implement, in this order, ticking each when its "Done when" check passes:
 1. **igor-ros2 8** the `deploy/leash-bridge` workspace. Read the signing goldens from `ros/igor_gate/test/golden.json` (run 45 put them there); do not make a second copy.

@@ -1,6 +1,6 @@
 # Brief 49: task board, people and forklifts, ROS pill, signage, layout fixes (igor-world 18, 19, 20 + igor-ros2 12)
 
-You are Kiro in the `kiroween` repo, branch `frankenstein`. Read `.kiro/steering/*.md` (especially `ui-theme.md`) and `.kiro/specs/igor-world/{requirements,design,tasks}.md`, `.kiro/specs/igor-ros2/{design,tasks}.md`. Runs 44 and 46 built the PACT-grade scene and console (commit a71e72b; screenshots in `docs/img/igor-console.png` and `igor-fulfilment*.png`).
+You are Kiro in the `kiroween` repo, branch `frankenstein`. Read `.kiro/steering/*.md` (especially `ui-theme.md`) and `.kiro/specs/igor-world/{requirements,design,tasks}.md`, `.kiro/specs/igor-ros2/{design,tasks}.md`. Runs 44 and 46 built the PACT-grade scene and console (commit 16a5834; screenshots in `docs/img/igor-console.png` and `igor-fulfilment*.png`).
 
 Implement, ticking each when its "Done when" check passes:
 1. **igor-world 18** task board (`tasks.ts`, `TaskBoard.tsx`).

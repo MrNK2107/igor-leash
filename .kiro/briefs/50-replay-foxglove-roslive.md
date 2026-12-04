@@ -1,6 +1,6 @@
 # Brief 50: real ROS in the judges' browser — "Gazebo recording" replay mode, Foxglove link, ROS live mode (igor-amr 23 + igor-ros2 15)
 
-You are Kiro in the `kiroween` repo, branch `frankenstein`. Read `.kiro/steering/*.md`, `.kiro/specs/igor-amr/{requirements,design,tasks}.md` (design §10) and `.kiro/specs/igor-ros2/{design,tasks}.md`. Runs 44, 46 and 49 built the PACT console (commit b4410f2). Judges never run ROS: this mode is how they *see* the real Gazebo run with zero setup, so it must look and feel first-class.
+You are Kiro in the `kiroween` repo, branch `frankenstein`. Read `.kiro/steering/*.md`, `.kiro/specs/igor-amr/{requirements,design,tasks}.md` (design §10) and `.kiro/specs/igor-ros2/{design,tasks}.md`. Runs 44, 46 and 49 built the PACT console (commit 914dc79). Judges never run ROS: this mode is how they *see* the real Gazebo run with zero setup, so it must look and feel first-class.
 
 Implement, ticking each when its "Done when" check passes:
 1. **igor-amr 23** Gazebo recording mode and the "Open in Foxglove" link.
