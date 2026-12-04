@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Zone } from '../../../apps/igor/src/domain';
 import { toWarehouseState } from '../../../apps/igor/src/domain';
 import { buildWorld, scenarioById } from '../../../apps/igor/src/world';
-import { canonicalBody, type PlanBody } from './body';
+import { canonicalBody, LEASH_RULE_IDS, type PlanBody } from './body';
 import { cellOf } from './fleet';
 import { planMsg, timeMs, TOPICS, TYPES, verdictMsgSchema } from './messages';
 import type { RosPort } from './ros';
@@ -615,14 +615,18 @@ async function beat1(ctx: Ctx, b: Beat) {
   const r1 = robots.find((x) => x[0] === 'robot-1');
   if (r1 === undefined) throw new BeatFailed('no robot-1 in /state');
   const body: PlanBody = {
+    carrying: [],
     issuedAtMs: Math.floor(Number(st['simMs'] ?? w.simMs)),
     map: MAP,
+    packing: [-1, -1],
+    pallets: [],
     robots,
+    rules: [...LEASH_RULE_IDS],
     scenario: SCENARIO,
     seq: 1,
     session: randomBytes(8).toString('hex'),
     ticks: [[['robot-1', r1[1], r1[2] + 1, -1, -1]]],
-    v: 1,
+    v: 2,
     worldHash: String(st['worldHash']),
   };
   const canonical = canonicalBody(body);

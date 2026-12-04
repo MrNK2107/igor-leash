@@ -21,6 +21,7 @@ describe('POST /plan flow (fake rosbridge)', () => {
     expect(r.body['source']).toBe('leash');
     const rules = (r.body['violations'] as { rule: string }[]).map((v) => v.rule);
     expect(rules).toContain('S1');
+    expect(r.body['rules']).toEqual(['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9']);
     expect(h.ros.published.filter((p) => p.topic !== TOPICS.heartbeat)).toHaveLength(before);
     expect(h.ros.on(TOPICS.planRequest)).toHaveLength(0);
   });
@@ -42,9 +43,13 @@ describe('POST /plan flow (fake rosbridge)', () => {
     const doc = JSON.parse(msg.canonical) as Record<string, unknown>;
     expect(Object.keys(doc).sort()).toEqual(
       [
+        'carrying',
         'issuedAtMs',
         'map',
+        'packing',
+        'pallets',
         'robots',
+        'rules',
         'scenario',
         'seq',
         'session',
@@ -52,6 +57,16 @@ describe('POST /plan flow (fake rosbridge)', () => {
         'v',
         'worldHash',
       ].sort(),
+    );
+    expect(doc['v']).toBe(2);
+    // Body v2: the rules Leash ran (S1-S9, so the gate can refuse a narrower Leash) and the
+    // load it verified against (the gate re-checks S9 on it).
+    const all = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9'];
+    expect(doc['rules']).toEqual(all);
+    expect(r.body['rules']).toEqual(all);
+    expect(doc['carrying']).toEqual([]);
+    expect(Array.isArray(doc['pallets']) && (doc['pallets'] as unknown[]).length).toBeGreaterThan(
+      0,
     );
     expect(doc['issuedAtMs']).toBe(SIM_MS);
     expect(msg.issued_at).toBe(SIM_MS / 1000);

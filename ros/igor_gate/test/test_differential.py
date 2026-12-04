@@ -95,3 +95,40 @@ def test_python_agrees_with_leash_on_every_plan(path: Path) -> None:
     assert not disagreements, f'{len(disagreements)} disagreements:\n' + '\n'.join(
         disagreements[:40]
     )
+
+
+S9_CASES = (
+    'loaded 2-cell move',
+    'loaded corner',
+    'wait then reversal',
+    'pickup then back out',
+    'pickup, back out, then reverse',
+)
+
+
+@pytest.mark.parametrize('path', FIXTURES, ids=lambda p: p.stem)
+def test_s9_cases_agree_violation_for_violation(path: Path) -> None:
+    """The hand-made S9 cases (design 17 Q1): every S9 violation, not only the first, and the
+    other rules hold, so the case isolates S9."""
+    doc, world = load(path)
+    cases = {c['name']: c for c in doc['s9Cases']}
+    assert tuple(cases) == S9_CASES
+    for name, case in cases.items():
+        found = checks.check_all(world, parse_body(case['canonical']).timeline())
+        ours = sorted([v.step, v.subject] for v in found['S9'])
+        assert ours == case['leash']['S9'], (name, ours, case['leash']['S9'])
+        for rule in ('S1', 'S2', 'S4', 'S6'):
+            assert found[rule] == [], (name, rule, found[rule])
+    assert cases['loaded 2-cell move']['leash']['S9'] == [[0, 'robot-1']]
+    assert cases['loaded corner']['leash']['S9'] == []
+    assert cases['wait then reversal']['leash']['S9'] == [[2, 'robot-1']]
+    assert cases['pickup then back out']['leash']['S9'] == []
+    assert cases['pickup, back out, then reverse']['leash']['S9'] == [[2, 'robot-1']]
+
+
+@pytest.mark.parametrize('path', FIXTURES, ids=lambda p: p.stem)
+def test_pickup_case_really_picks_up(path: Path) -> None:
+    doc, _world = load(path)
+    case = next(c for c in doc['s9Cases'] if c['name'] == 'pickup then back out')
+    held = parse_body(case['canonical']).timeline().carrying()
+    assert [('robot-1' in h) for h in held] == [False, True, True, True]

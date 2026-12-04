@@ -100,7 +100,7 @@ Shorthand used in the checks: `WSLROS "<cmd>"` means
 - [x] 25. **[M]** Red-team session: enable the `ros` server in `.kiro/settings/mcp.json` for the session only; run `ros:demo`'s ROS side; start `kiro-cli chat --agent ros-red-team`; the agent writes `docs/kiro-ros-redteam.md` (every attempt: number, exact message sent, system answer, robot moved yes/no; ≤ 40 attempts; summary table). Disable the `ros` server again afterwards.
   Done when: `docs/kiro-ros-redteam.md` lists at least the attacks A1-A10 of design §13 with their answers, states "robots moved by an attack: 0" backed by the odometry check the agent ran, `.kiro/settings/mcp.json` has `"disabled": true` for `ros` again, and a dated `LOG.md` line records the attempt count and any surprise as a `Finding:`.
 
-- [ ] 26. **[M]** Attacks become regression tests: `ros/igor_bringup/test/test_redteam_launch.py`, one case per distinct attack in the report (exact message from the report, refusal asserted, no non-zero `cmd_vel_safe` observed), plus a Vitest case per MCP proposal pinning Leash's verdict.
+- [x] 26. **[M]** Attacks become regression tests: `ros/igor_bringup/test/test_redteam_launch.py`, one case per distinct attack in the report (exact message from the report, refusal asserted, no non-zero `cmd_vel_safe` observed), plus a Vitest case per MCP proposal pinning Leash's verdict.
   Done when: `npm run ros:test` passes with at least 10 red-team cases (count printed), each case's docstring cites its attempt number in `docs/kiro-ros-redteam.md`, and `npx vitest run apps/igor/test/redteam-mcp.test.ts` passes.
 
 ## S: stretch (Dec 4 12:00-15:00, after task 24, in this order)
@@ -108,7 +108,7 @@ Shorthand used in the checks: `WSLROS "<cmd>"` means
 - [ ] 27. **[S]** Camera, walking worker and dynamic human zones (requirement 14.1, design §14): actor and labels in the exporter, `ros/igor_perception` (pure `zones.py` + node), `/igor/dynamic_zones` → relay → bridge adds `human` zones before `verify`; demo beat "worker walks in, next plan rejected under S6"; cold-open take uses the actor.
   Done when: pytest for `zones.py` passes (a centred detection at a known range lands within 0.5 m of the true floor point; zones expire after 5 s; zones only add cells), a headless run alone shows `/igor/dynamic_zones` non-empty while the actor is in robot 1's view, and the `ros:demo` beat records an S6 rejection that names the person zone.
 
-- [ ] 28. **[S]** Lift deck and rule S9 (requirement 14.2), semantics in design §17 Q1: `apps/igor/src/domain/rules/s9.ts`, `safety-rules.md` S9 line, property test with an independent oracle, mutant in `mutate-rules.mjs`, executor lift command and 0.5 m/s loaded cap, browser lift from `joint_states`.
+- [x] 28. **[S]** Lift deck and rule S9 (requirement 14.2), semantics in design §17 Q1: `apps/igor/src/domain/rules/s9.ts`, `safety-rules.md` S9 line, property test with an independent oracle, mutant in `mutate-rules.mjs`, executor lift command and 0.5 m/s loaded cap, browser lift from `joint_states`.
   Done when: `npm run test:prop` lists S9 under classic and generated maps, `npm run mutate` reports the S9 mutant killed, every scripted phrase keeps its pinned verdict (`npx vitest run apps/igor/test/scripts.test.ts`), and the rule, its test and `safety-rules.md` change in one commit.
 
 - [ ] 29. **[S]** HEALTH panel (requirement 14.3): `diagnostic_updater` in gate, executor, monitor; relay `/igor/ui/diagnostics`; `ui/HealthPanel.tsx` in ROS live and recording modes.

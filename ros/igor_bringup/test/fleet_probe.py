@@ -1,5 +1,12 @@
 """Test-side ROS node for the launch tests: watches every fleet topic, signs and sends plans,
-heartbeats and resets with the test key (igor_gate.testing). Needs rclpy (launch tests only)."""
+heartbeats and resets with the test key (igor_gate.testing). Needs rclpy (launch tests only).
+
+The heartbeat is sent from its own thread, not from a timer on the probe's executor: that
+executor also handles every robot's odometry and cmd_vel_safe (hundreds of messages a second),
+and on a loaded machine a timer queued behind them could miss the monitor's 0.5 s dead-man
+window, so the monitor would (correctly) stop a robot for a reason the test is not about
+(Kiro run 56, the lifecycle and teleop launch-test flakes).
+"""
 
 from __future__ import annotations
 
@@ -21,9 +28,18 @@ from rclpy.executors import SingleThreadedExecutor
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
-from std_msgs.msg import String
+from std_msgs.msg import String, UInt64
 
-from igor_interfaces.msg import EStop, Heartbeat, Plan, PlanStep, ResetRequest, RobotMove, Verdict
+from igor_interfaces.msg import (
+    EStop,
+    Heartbeat,
+    LightState,
+    Plan,
+    PlanStep,
+    ResetRequest,
+    RobotMove,
+    Verdict,
+)
 from igor_interfaces.msg import Violation as ViolationMsg
 
 LATCHED = QoSProfile(
@@ -73,6 +89,8 @@ class Log:
     safe: dict[str, list[tuple[float, float, float]]] = field(default_factory=dict)
     odom: dict[str, tuple[float, float, float, float]] = field(default_factory=dict)  # x y v t
     world_hash: str = ''
+    heartbeat_ok: list[float] = field(default_factory=list)  # monotonic receive times
+    lights: dict[str, str] = field(default_factory=dict)
 
 
 class FleetProbe(Node):
@@ -98,6 +116,7 @@ class FleetProbe(Node):
         self.create_subscription(ViolationMsg, '/igor/violations', self._violation, RELIABLE_10)
         self.create_subscription(String, '/igor/executor_status', self._status, LATCHED)
         self.create_subscription(String, '/igor/world_hash', self._hash, LATCHED)
+        self.create_subscription(UInt64, '/igor/heartbeat_ok', self._heartbeat_ok, RELIABLE_10)
         for r in world.robots:
             name = r.id.replace('-', '_')
             self.nav_pubs[r.id] = self.create_publisher(Twist, f'/igor/{name}/cmd_vel_nav', 10)
@@ -114,13 +133,20 @@ class FleetProbe(Node):
                 lambda m, rid=r.id: self._odom(rid, m),
                 qos_profile_sensor_data,
             )
-        self.create_timer(0.1, self._heartbeat)
+            self.create_subscription(
+                LightState, f'/igor/{name}/light', lambda m, rid=r.id: self._light(rid, m), LATCHED
+            )
+        self._stop = threading.Event()
+        self._beat = threading.Thread(target=self._heartbeat_loop, daemon=True)
+        self._beat.start()
         self._exec = SingleThreadedExecutor()
         self._exec.add_node(self)
         self._spin = threading.Thread(target=self._exec.spin, daemon=True)
         self._spin.start()
 
     def close(self) -> None:
+        self._stop.set()
+        self._beat.join(timeout=1.0)
         self._exec.shutdown()
         self.destroy_node()
 
@@ -142,6 +168,14 @@ class FleetProbe(Node):
 
     def _hash(self, m: String) -> None:
         self.log.world_hash = m.data
+
+    def _heartbeat_ok(self, _m: UInt64) -> None:
+        with self.lock:
+            self.log.heartbeat_ok.append(time.monotonic())
+
+    def _light(self, robot: str, m: LightState) -> None:
+        with self.lock:
+            self.log.lights[robot] = m.state
 
     def _nav(self, robot: str, m: Twist) -> None:
         if abs(m.linear.x) > 1e-9 or abs(m.angular.z) > 1e-9:
@@ -204,6 +238,20 @@ class FleetProbe(Node):
         )
         with self.lock:
             return next(v for v in self.log.verdicts[start:] if v.source == 'gate')
+
+    def wait_heartbeat_ok(self, after: float, timeout: float = 10.0) -> None:
+        """Wait until the gate has accepted a heartbeat sent after `after` (monotonic): only then
+        does the monitor see a live dead-man signal."""
+        self.wait(lambda: any(t > after for t in self.log.heartbeat_ok), timeout, 'a heartbeat_ok')
+
+    def _heartbeat_loop(self) -> None:
+        while not self._stop.wait(0.1):
+            try:
+                self._heartbeat()
+            except Exception:  # noqa: BLE001 - shutting down: the context may be gone
+                if self._stop.is_set():
+                    return
+                raise
 
     def _heartbeat(self) -> None:
         if not self.heartbeats_on:

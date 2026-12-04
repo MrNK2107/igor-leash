@@ -19,6 +19,9 @@ from .world import canonical_json
 
 TEST_KEY = 'igor-test-key-not-secret-0123456789'
 TEST_SESSION = '9f2c4a1b7e3d5c60'
+# What the bridge's Leash checks (igorRules); the gate refuses a body that lists fewer.
+LEASH_RULES = ('S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9')
+NO_PACKING: Cell = (-1, -1)
 
 # One tick: (robot, to cell) or (robot, to cell, goal cell).
 TickSpec = Sequence[tuple[Any, ...]]
@@ -34,11 +37,20 @@ def body(
     session: str = TEST_SESSION,
     seq: int = 1,
     issued_at_ms: int = 0,
+    carrying: Sequence[str] = (),
+    pallets: Sequence[tuple[Cell, int]] = (),
+    packing: Cell = NO_PACKING,
+    rules: Sequence[str] = LEASH_RULES,
 ) -> dict[str, Any]:
+    order = [r for r, _c in starts]
     return {
+        'carrying': [r for r in order if r in set(carrying)],
         'issuedAtMs': issued_at_ms,
         'map': map_id,
+        'packing': [packing[0], packing[1]],
+        'pallets': [[c[0], c[1], n] for c, n in pallets],
         'robots': [[r, c[0], c[1]] for r, c in starts],
+        'rules': list(rules),
         'scenario': scenario_id,
         'seq': seq,
         'session': session,
@@ -46,7 +58,7 @@ def body(
             [[m[0], m[1][0], m[1][1], *(m[2] if len(m) > 2 and m[2] else (-1, -1))] for m in tick]
             for tick in ticks
         ],
-        'v': 1,
+        'v': 2,
         'worldHash': world_hash,
     }
 

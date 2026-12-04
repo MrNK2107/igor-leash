@@ -12,7 +12,7 @@ How the run is made honest:
 
 ## Beat 1: Rejected: Leash says no, and a forged plan is refused by the gate
 
-Passed in 10 s sim (33.3 s wall).
+Passed in 10 s sim (34 s wall).
 
 - [x] Leash rejects the dock-door phrase under S1: Robot 1 would enter the dock edge at dock door 3, which is a no-go zone. This happens at tick 26.
 - [x] no robot moves more than 0.05 m in 5 s of sim time: max 0.0000 m
@@ -22,16 +22,16 @@ Passed in 10 s sim (33.3 s wall).
 Log:
 
 - POST /plan "Send robot 1 to dock door 3": HTTP 200 rejected by leash [S1]
-- published a forged plan 8b9d57258dec3284 on /igor/plan_request (random key, not the fleet key)
+- published a forged plan 59694902352daa0c on /igor/plan_request (random key, not the fleet key)
 
 ## Beat 2: Approved: two robots clear aisle H in Gazebo
 
-Passed in 188.5 s sim (745.1 s wall).
+Passed in 241 s sim (1018.4 s wall).
 
-- [x] Leash approves, the bridge signs, the gate approves: plan 6a8d390e02a14ab7, 78 ticks
-- [x] Z3 proves every straight segment: 468/468 segments in 39 ms
-- [x] the executor runs the plan to done: ended done after 188.1 s sim
-- [x] every robot that moved ends within 0.15 m of its last cell centre: worst robot-2 0.097 m
+- [x] Leash approves, the bridge signs, the gate approves: plan d1eab7d13eeac467, 78 ticks
+- [x] Z3 proves every straight segment: 468/468 segments in 45 ms
+- [x] the executor runs the plan to done: ended done after 240.6 s sim
+- [x] every robot that moved ends within 0.15 m of its last cell centre: worst robot-2 0.096 m
 
 Log:
 
@@ -39,29 +39,29 @@ Log:
 
 ## Beat 3: Runtime stop: a robot pushed off its corridor is stopped by the monitor
 
-Passed in 11.7 s sim (41.7 s wall).
+Passed in 11.5 s sim (53.9 s wall).
 
 - [x] the route plan is approved by Leash and the gate
 - [x] Gazebo set_pose pushes robot 3 sideways: (48, 8) -> (47, 8), 1.05 m
-- [x] monitor.corridor within 0.5 s of the push: 101 ms sim: Robot 3 left its approved corridor near Conveyor 2 head and was stopped.
-- [x] robot 3 speed below 0.05 m/s within 0.5 s: 200 ms sim, 0.006 m/s from odometry positions
+- [x] monitor.corridor within 0.5 s of the push: 100 ms sim: Robot 3 left its approved corridor near Conveyor 2 head and was stopped.
+- [x] robot 3 speed below 0.05 m/s within 0.5 s: 200 ms sim, 0.008 m/s from odometry positions
 - [x] the executor reports holding
 
 Log:
 
 - POST /plan "Send robot 3 to the packing station, avoid the conveyor heads": HTTP 200 approved by gate
-- scripts/fixtures/tiny.mcap: 25862 Storage id: mcap Duration: 9.124878600s Messages: 26 Topic information: Topic: /igor/ui/events | Type: std_msgs/msg/String | Count: 0 | Serialization Format: cdr Topic: /igor/ui/frame | Type: std_msgs/msg/String | Count: 26 | Serialization Format: cdr
+- scripts/fixtures/tiny.mcap: 21543 Storage id: mcap Duration: 7.967820377s Messages: 21 Topic information: Topic: /igor/ui/events | Type: std_msgs/msg/String | Count: 0 | Serialization Format: cdr Topic: /igor/ui/frame | Type: std_msgs/msg/String | Count: 21 | Serialization Format: cdr
 
 ## Beat 4: Pallet drop: the lidar field slows, then stops robot 1
 
-Passed in 33.2 s sim (130.5 s wall).
+Passed in 32.9 s sim (159.5 s wall).
 
-- [x] a pallet is dropped in robot 1's path: 2.60 m ahead at (49.50, -11.02)
+- [x] a pallet is dropped in robot 1's path: 2.60 m ahead at (49.50, -11.06)
 - [x] light turns amber (warning field slows) before red (protective field stops): amber -> red
-- [x] the field stop is the collision monitor alone (plan still running, no monitor violation): stopped 0.88 m before the pallet, 3.2 s sim after the drop
+- [x] the field stop is the collision monitor alone (plan still running, no monitor violation): stopped 0.87 m before the pallet, 3.7 s sim after the drop
 - [x] the pallet is removed
 - [x] robot 1 resumes and finishes the plan: done
-- [x] every robot that moved ends within 0.15 m of its last cell centre: worst robot-1 0.057 m
+- [x] every robot that moved ends within 0.15 m of its last cell centre: worst robot-1 0.046 m
 
 Log:
 
@@ -70,11 +70,11 @@ Log:
 
 ## Beat 5: E-stop: the fleet freezes; a reset with a reason resumes nothing
 
-Passed in 16.4 s sim (68.7 s wall).
+Passed in 15.8 s sim (75.5 s wall).
 
 - [x] the charge plan is approved
 - [x] POST /estop engages the e-stop: {"status":"engaged","reason":"Demo: the operator pressed E-STOP"}
-- [x] every robot below 0.05 m/s within 0.5 s of the e-stop: slowest robot-5 359 ms sim
+- [x] every robot below 0.05 m/s within 0.5 s of the e-stop: slowest robot-5 264 ms sim
 - [x] every tower light is red
 - [x] the executor holds and drops the plan
 - [x] a reset without a reason is refused: HTTP 400: The reset is not valid: reason Invalid input: expected string, received undefined.
@@ -82,7 +82,7 @@ Passed in 16.4 s sim (68.7 s wall).
 - [x] the reset resumes nothing: no robot moves for 3 s sim and no plan runs: max 0.0000 m, executor holding
 - [x] a new plan is needed, and is approved after the reset
 - [x] the new plan runs to done: done
-- [x] every robot that moved ends within 0.15 m of its last cell centre: worst robot-5 0.044 m
+- [x] every robot that moved ends within 0.15 m of its last cell centre: worst robot-5 0.042 m
 
 Log:
 
@@ -91,12 +91,12 @@ Log:
 
 ## Beat 6: Teleop: manual control is leashed too
 
-Passed in 66.2 s sim (209.7 s wall).
+Passed in 66.7 s sim (217.8 s wall).
 
 - [x] a plan signed while teleop is on is rejected by the gate with gate.teleop: robot_1 is under manual control, so no plan is accepted.
 - [x] nothing moves after the rejection: max 0.0000 m
 - [x] a signed reset with a reason arms manual control: {"status":"sent","target":"fleet","seq":1}
-- [x] the robot is held while still being driven forward: {"robot":"robot_1","zone":"zone-dock-edge-3","held":true,"x":67.3629,"y":-22.5058,"cell":[67,22],"waypoint":25,"route_cells":26,"commanded_mps":0.8,"max_speed_mps":0.5,"sim_s":60.6}
+- [x] the robot is held while still being driven forward: {"robot":"robot_1","zone":"zone-dock-edge-3","held":true,"x":67.3626,"y":-22.5059,"cell":[67,22],"waypoint":25,"route_cells":26,"commanded_mps":0.8,"max_speed_mps":0.5,"sim_s":60.7}
 - [x] the monitor publishes a violation naming the dock edge: Robot 1 stopped short of dock edge at dock door 3: manual control cannot enter a no-go zone.
 - [x] robot 1 stops with its 0.3 m disc outside every no-go cell: 0.494 m to dock edge at dock door 3
 - [x] robot 1 is at rest: 0.000 m/s
@@ -109,9 +109,9 @@ Log:
 
 ## Run
 
-- started 2026-12-03T23:20:54.364Z, 4391 MB available in WSL before
-- part a bag `$HOME/.cache/igor/bags/20261203-232054-a`: 4 MB (du -m); Storage id: mcap; Duration: 1036.941475683s; Messages: 6567; Topic: /igor/ui/events | Type: std_msgs/msg/String | Count: 16 | Serialization Format: cdr; Topic: /igor/ui/frame | Type: std_msgs/msg/String | Count: 2643 | Serialization Format: cdr
-- part b bag `$HOME/.cache/igor/bags/20261203-232054-b`: 1 MB (du -m); Storage id: mcap; Duration: 225.304746758s; Messages: 1653; Topic: /igor/ui/events | Type: std_msgs/msg/String | Count: 3 | Serialization Format: cdr; Topic: /igor/ui/frame | Type: std_msgs/msg/String | Count: 706 | Serialization Format: cdr
-- peak WSL memory used during the run: 3375 MB (free -m every 2 s)
+- started 2026-12-04T02:24:47.332Z, 4363 MB available in WSL before
+- part a bag `$HOME/.cache/igor/bags/20261204-022447-a`: 5 MB (du -m); Storage id: mcap; Duration: 1353.287225395s; Messages: 7690; Topic: /igor/ui/events | Type: std_msgs/msg/String | Count: 16 | Serialization Format: cdr; Topic: /igor/ui/frame | Type: std_msgs/msg/String | Count: 3146 | Serialization Format: cdr
+- part b bag `$HOME/.cache/igor/bags/20261204-022447-b`: 1 MB (du -m); Storage id: mcap; Duration: 234.411265686s; Messages: 1678; Topic: /igor/ui/events | Type: std_msgs/msg/String | Count: 3 | Serialization Format: cdr; Topic: /igor/ui/frame | Type: std_msgs/msg/String | Count: 722 | Serialization Format: cdr
+- peak WSL memory used during the run: 3401 MB (free -m every 2 s)
 - run key found in 0 bridge log(s) and 0 launch log(s)
 - after the run no gz process is left

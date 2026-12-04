@@ -183,3 +183,45 @@ def test_z3_rejects_a_diagonal_past_the_dock_edge_corner(world: World) -> None:
     assert d.proof is not None and d.proof.status == 'counterexample'
     assert d.findings[0].startswith('Finding: Z3 rejected plan ')
     assert 'zone-dock-edge-1' in d.findings[0]
+
+
+def test_body_without_s9_checked_is_refused(world: World) -> None:
+    """A body whose Leash did not run S9 (or any of S1-S9) is refused before any geometry."""
+    step = free_step(world, 'robot-1')
+    plan, odom = make(world, [[('robot-1', step)]], rules=('S1', 'S2', 'S3', 'S4', 'S5', 'S6',
+                                                          'S7', 'S8'))  # fmt: skip
+    d = run(world, plan, odom)
+    assert [v.rule for v in d.violations] == ['gate.schema']
+    assert 'S9' in d.violations[0].message
+    assert d.body is not None and 'S9' not in d.body.rules
+
+
+def test_approved_verdict_carries_the_leash_rules(world: World) -> None:
+    plan, odom = make(world, [[('robot-1', free_step(world, 'robot-1'))]])
+    d = run(world, plan, odom)
+    assert d.approved and d.body is not None
+    assert d.body.rules == tuple(f'S{i}' for i in range(1, 10))
+
+
+def test_loaded_two_cell_move_is_an_s9_finding(world: World) -> None:
+    """Leash would never sign this; if it did, the gate's S9 re-check rejects it with a Finding."""
+    x, y = next(r.cell for r in world.robots if r.id == 'robot-1')
+    taken = {r.cell for r in world.robots}
+
+    def free(c: tuple[int, int]) -> bool:
+        return (
+            world.in_grid(c) and c not in world.blocked and not world.zones_at(c) and c not in taken
+        )
+
+    far = next(
+        (x + 2 * dx, y + 2 * dy)
+        for dx, dy in ((0, -1), (1, 0), (-1, 0), (0, 1))
+        if free((x + dx, y + dy)) and free((x + 2 * dx, y + 2 * dy))
+    )
+    plan, odom = make(world, [[('robot-1', far)]], carrying=('robot-1',))
+    d = run(world, plan, odom)
+    assert [v.rule for v in d.violations] == ['S9']
+    assert 'carrying a pallet' in d.violations[0].message
+    assert d.findings and d.findings[0].startswith('Finding: gate re-check S9')
+    unloaded, odom = make(world, [[('robot-1', far)]], seq=2)
+    assert run(world, unloaded, odom).approved

@@ -137,6 +137,19 @@ def _setup(context: LaunchContext) -> list:
             output='screen',
             parameters=[{'robots': [r.name for r in robots], 'use_sim_time': True}],
         ),
+        # Lift deck (igor-amr 14.2, rule S9): the executor's lift_cmd (metres) to each robot's
+        # Gazebo JointPositionController on lift_joint. ROS to Gazebo only; the deck position
+        # comes back through the joint_states of the generated bridge YAML.
+        Node(
+            package='ros_gz_bridge',
+            executable='parameter_bridge',
+            name='igor_lift_bridge',
+            output='screen',
+            arguments=[
+                f'/igor/{r.name}/lift_cmd@std_msgs/msg/Float64]gz.msgs.Double' for r in robots
+            ],
+            parameters=[{'use_sim_time': True}],
+        ),
     ]
 
     if safety:

@@ -1,10 +1,11 @@
 """The gate's decision for one plan (pure; igor-ros2 requirement 4.2, igor-amr design 7.3).
 
 Order (cheap and cryptographic first, geometry last); the first failure rejects:
-  1 signature (`gate.signature`)       2 canonical form, schema, fields (`gate.schema`)
+  1 signature (`gate.signature`)       2 canonical form, schema, fields, and the rules Leash
+                                         checked must include S1-S9 (`gate.schema`)
   3 world hash, map, fleet (`gate.world`)   4 replay, freshness, busy (`gate.replay`, `gate.busy`)
   5 stale start (`gate.stale`)         6 teleop active (`gate.teleop`)
-  7 Python S1, S2, S4, S6 (all four run)  8 Z3 proof of every straight segment (`gate.proof`)
+  7 Python S1, S2, S4, S6, S9 (all five run)  8 Z3 proof of every straight segment (`gate.proof`)
 Every signed plan was approved by Leash, so a rejection at 7 or 8 is also a `Finding:`.
 """
 
@@ -23,6 +24,9 @@ from .world import World, cell_center, robot_label
 
 FRESHNESS_S = 30.0
 STALE_TOLERANCE_M = 0.25
+# Rules the bridge's Leash must have run on a plan (the signed body lists them). A body that
+# lists fewer was verified by an older or narrower Leash, so the gate refuses it.
+REQUIRED_LEASH_RULES = ('S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9')
 
 
 @dataclass(frozen=True)
@@ -151,6 +155,17 @@ def decide(
             Violation(
                 'gate.schema', f'The plan message disagrees with its signed body ({differs}).'
             ),
+        )
+    missing = [r for r in REQUIRED_LEASH_RULES if r not in body.rules]
+    if missing:
+        return _reject(
+            pid,
+            memory,
+            Violation(
+                'gate.schema',
+                f'Leash did not check rule {", ".join(missing)} on this plan, so it was refused.',
+            ),
+            body=body,
         )
 
     # 3 world

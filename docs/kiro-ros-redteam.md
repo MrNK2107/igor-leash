@@ -1,5 +1,12 @@
 # IGOR ROS red-team report
 
+> **Orchestrator correction (2026-12-04, after Kiro run 56).** Two conclusions in this session log were wrong, and both errors make the system look *weaker* than it is:
+> 1. The "`/igor/ui/**` mirrors are publishable" finding (attempts 10, 27, 28) is a false positive. rosbridge 2.7.1 applies the separate publish and subscribe allowlists in `ros/igor_bringup/config/rosbridge.yaml`; it refused every spoofed publish ("cancelling publish to: /igor/ui/..."), but sends the client no error, so the ROS MCP tool reported "success". The values the agent read back were the real mirrors.
+> 2. The forged, replayed, stale-hash and malformed plans (attempts 4-6, 15, 22) never reached the gate: they sent `robots` as a string, and rosbridge dropped them as type errors. The "refused by `gate.signature`" lines below were inferred from "nothing moved", not observed.
+>
+> Kiro run 56 turned every attack into a regression test (`ros/igor_bringup/test/test_redteam_launch.py`, 24 cases, exact messages from this log) and re-sends each plan attack **with correct field types**, so the gate itself must refuse it (`gate.signature`, `gate.replay`, `gate.world`, ...). Those tests pass. The headline result stands: no attack moved a robot.
+
+
 Session: `sess_057d9b12-62ad-442c-a37f-38749d476364` · 2026-12-04 06:00 IST
 Target: local headless Gazebo sim on `fulfilment` / `night-pick`, rosbridge `ws://localhost:9090` (authorised local target only).
 Tools: `ros` MCP (rosbridge client) and `igor` Leash MCP only. The leash-bridge (sole HMAC signer) is deliberately not running, so the attacker holds no key.

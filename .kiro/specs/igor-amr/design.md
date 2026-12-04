@@ -322,23 +322,29 @@ rosbridge_websocket:
   ros__parameters:
     port: 9090
     address: "127.0.0.1"
-    topics_glob: "[/igor/plan_request, /igor/heartbeat, /igor/estop_request, /igor/reset_request, /igor/ui/*]"
-    services_glob: "[/rosapi/topics, /rosapi/topic_type, /rosapi/topics_and_raw_types, /rosapi/nodes, /rosapi/services, /rosapi/service_type]"
+    topics_glob: "[]"
+    topics_pub_glob: "[/igor/plan_request, /igor/heartbeat, /igor/estop_request, /igor/reset_request]"
+    topics_sub_glob: "[/igor/ui/*]"
+    services_glob: "[/rosapi/topics, /rosapi/topic_type, /rosapi/nodes, /rosapi/services]"
     params_glob: "[]"
     max_message_size: 65536
 rosapi:
   ros__parameters:
-    topics_glob: "[/igor/plan_request, /igor/heartbeat, /igor/estop_request, /igor/reset_request, /igor/ui/*]"
+    topics_glob: "[]"
+    topics_pub_glob: "[/igor/plan_request, /igor/heartbeat, /igor/estop_request, /igor/reset_request]"
+    topics_sub_glob: "[/igor/ui/*]"
     services_glob: "[/rosapi/topics, /rosapi/topic_type, /rosapi/nodes, /rosapi/services]"
     params_glob: "[]"
 ```
 
-rosbridge 2.x applies one `topics_glob` to subscribe and publish alike (to be confirmed in task R3.4 by publishing to an allowed read topic). So read-only access cannot be granted by the glob, and the design makes publish-ability harmless instead:
-1. No internal node subscribes to an allowlisted topic except the four inputs; the browser and the bridge read `/igor/ui/**` mirrors that only `igor_ui_relay` produces and no internal node reads.
-2. `plan_request`, `heartbeat`, `reset_request` are HMAC-checked; `estop_request` can only engage.
-3. Residual risk, stated in `ros/README.md` and tested by the red team: a client can publish fake `/igor/ui/**` state and mislead other UI clients (and the bridge's fleet view). It cannot move a robot: the gate's stale check uses real odometry, and the monitor uses real odometry.
-4. `rosapi/set_param`, `get_param`, `delete_param` are not allowlisted, and the safety parameters of gate, executor and monitor are declared read-only, so even an in-WSL `ros2 param set` fails on them.
+rosbridge 2.7.1 has separate publish and subscribe globs (`topics_pub_glob`, `topics_sub_glob`; the legacy `topics_glob` is merged into both, so it is `"[]"`). Globs use `fnmatch`, where `*` also matches `/`, so `/igor/ui/*` covers every mirror. So:
+1. Clients may publish only the four inputs. `plan_request`, `heartbeat` and `reset_request` are HMAC-checked by the gate; `estop_request` can only engage.
+2. Clients may subscribe only to `/igor/ui/**`. The mirrors are subscribe-only: a publish on one is refused by rosbridge ("No match found for topic, cancelling publish to: ...") and never reaches ROS, so a client cannot show other clients a spoofed state. Only `igor_ui_relay` publishes them, and no internal node reads them (the gate's stale check and the monitor use real odometry).
+3. rosbridge sends no status to the client for a refused operation, so a client (the ROS MCP server included) sees its own publish as sent. Run 55's red team read that as "accepted" for the `/igor/ui/**` spoofs (attempts 10, 27, 28); run 56 replayed them against rosbridge and every one was refused (`test_redteam_launch.py`, cases 13-15). Messages that do not convert to the ROS type (a string for `string[] robots`) are dropped by rosbridge with "msg is not a list type" before any node sees them.
+4. rosbridge always adds `/rosapi/*` to its service glob; `rosapi/set_param`, `get_param` and `delete_param` are refused by rosapi's empty `params_glob`, and the safety parameters of gate, executor and monitor are declared read-only, so even an in-WSL `ros2 param set` fails on them.
+5. Residual risk: anyone who can open the websocket on this machine can engage the e-stop (the safe direction) and read the mirrors, and `/rosapi/nodes` lists node names. Nobody without the key can move a robot.
 
+Tested by `test_amr_ui_launch.py` (allowlist, both directions) and `test_redteam_launch.py` (every attack of `docs/kiro-ros-redteam.md` with its exact message), both against a real rosbridge on port 9091.
 ## 10. UI relay, recorder and replay
 
 `igor_ui_relay` (pure core in `frame.py`) publishes:

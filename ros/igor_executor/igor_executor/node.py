@@ -7,6 +7,13 @@ that moves in the current tick towards the tick's cell centre on /igor/robot_<n>
 dropped and a new gated plan is needed. While idle it publishes nothing on cmd_vel_nav, so a
 leashed teleop on the same topic is never overridden.
 
+Lift deck (igor-amr requirement 14.2, rule S9; pure logic in `lift.py`): who carries at each tick
+comes from the plan's signed body. A robot that is carrying turns to face its first loaded move
+before it raises the deck on /igor/robot_<n>/lift_cmd (std_msgs/Float64, metres; bridged to the
+Gazebo JointPositionController by sim.launch.py), a robot that delivered lowers the deck before it
+turns, nothing moves while a deck moves, and loaded robots drive at most 0.5 m/s and 0.5 rad/s.
+The plan is done only when every deck has settled.
+
 A managed (lifecycle) node (igor-amr requirement 8.1): it builds everything in `configure` and
 acts only while `active`. Deactivated mid-plan it publishes zero once and holds the plan, so a
 new gated plan is needed after reactivation. `map` and `world_file` are read-only parameters.
@@ -22,16 +29,18 @@ import rclpy
 from ament_index_python.packages import get_package_share_directory
 from geometry_msgs.msg import Twist
 from igor_gate.managed import READ_ONLY, Managed
+from igor_gate.signing import BodyError, parse_body
 from igor_gate.world import cell_center
 from nav_msgs.msg import Odometry
 from rclpy.executors import ExternalShutdownException
 from rclpy.lifecycle import State, TransitionCallbackReturn
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
-from std_msgs.msg import String
+from std_msgs.msg import Float64, String
 
 from igor_interfaces.msg import EStop, Plan, RobotState, Violation
 
-from .controller import Gains, GatedTick, Pose, barrier_ready, command, tick_targets
+from .controller import Gains, GatedTick, Pose, barrier_ready, tick_targets
+from .lift import Deck, deck_settled, lift_step
 
 RATE_HZ = 20.0
 STATE_HZ = 10.0
@@ -83,8 +92,14 @@ class Executor(Managed):
         self.cells: dict[str, tuple[int, int]] = {}
         self.starts: dict[str, tuple[int, int]] = {}
         self.settle_since: float | None = None
+        self.carrying: list[frozenset[str]] = [frozenset()]
+        self.decks: dict[str, Deck] = {r: Deck() for r in self.robots}
         self.cmd_pubs = {
             r: self.create_publisher(Twist, f'/igor/{topic_name(r)}/cmd_vel_nav', 10)
+            for r in self.robots
+        }
+        self.lift_pubs = {
+            r: self.create_publisher(Float64, f'/igor/{topic_name(r)}/lift_cmd', LATCHED)
             for r in self.robots
         }
         self.state_pubs = {
@@ -144,6 +159,15 @@ class Executor(Managed):
                     f'ignoring gated plan {msg.plan_id}: {robot} is not at its start cell'
                 )
                 return
+        try:
+            carrying = parse_body(msg.canonical).timeline().carrying()
+        except BodyError as exc:  # the gate parsed it; if this ever fails, never run it
+            self.get_logger().error(f'ignoring gated plan {msg.plan_id}: {exc}')
+            return
+        if len(carrying) != len(msg.steps) + 1:
+            self.get_logger().error(f'ignoring gated plan {msg.plan_id}: body and steps differ')
+            return
+        self.carrying = carrying
         self.plan_id = msg.plan_id
         self.cells = {r: (int(x), int(y)) for r, (x, y) in starts.items()}
         self.starts = dict(self.cells)
@@ -184,21 +208,36 @@ class Executor(Managed):
             return
         tick = self.ticks[self.tick]
         targets = tick_targets(tick, self.cells)
+        # Who carries now: at the start of this tick, or after the last one while settling.
+        loaded = self.carrying[len(self.ticks) if self.settle_since is not None else self.tick]
         if self.settle_since is not None:
             # Final settle: every robot that moved during the plan, onto its last cell centre.
             final = {**self.cells, **tick.moves}
             targets = {r: cell_center(c) for r, c in final.items() if c != self.starts.get(r)}
+        now = self.get_clock().now().nanoseconds * 1e-9
         for robot in self.robots:
+            out = lift_step(
+                pose=self.poses.get(robot),
+                target=targets.get(robot),
+                loaded=robot in loaded,
+                deck=self.decks[robot],
+                now=now,
+                gains=self.gains,
+            )
+            self.decks[robot] = out.deck
+            if out.command_deck is not None:
+                self.lift_pubs[robot].publish(Float64(data=out.command_deck))
+                self.get_logger().info(f'{robot}: {out.phase} deck ({out.command_deck:.2f} m)')
             twist = Twist()
-            pose = self.poses.get(robot)
-            if robot in targets and pose is not None:
-                v, w = command(pose, targets[robot], self.gains)
-                twist.linear.x = v
-                twist.angular.z = w
+            twist.linear.x = out.v
+            twist.angular.z = out.w
             self.cmd_pubs[robot].publish(twist)
         if barrier_ready(targets, self.poses, self.gains.barrier_tolerance):
-            if self.tick == len(self.ticks) - 1 and not self.settled(targets):
-                return  # last tick: keep driving onto the final cell centres
+            if self.tick == len(self.ticks) - 1 and not (
+                self.settled(targets)
+                and all(deck_settled(self.decks[r], r in loaded, now) for r in self.robots)
+            ):
+                return  # last tick: keep driving onto the final cell centres, decks settling
             self.cells.update(tick.moves)
             self.tick += 1
             if self.tick >= len(self.ticks):

@@ -2,9 +2,9 @@
   "generatedBy": "npm run ros:fixtures (scripts/ros-fixtures.mjs). Do not edit.",
   "key": "igor-test-key-not-secret-0123456789",
   "plan": {
-    "canonical": "{\"issuedAtMs\":1000,\"map\":\"fulfilment\",\"robots\":[[\"robot-1\",50,14],[\"robot-2\",52,14],[\"robot-3\",52,9],[\"robot-4\",65,3],[\"robot-5\",64,4],[\"robot-6\",65,2]],\"scenario\":\"night-pick\",\"seq\":1,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-1\",51,14,49,15],[\"robot-2\",54,14,55,12],[\"robot-3\",54,8,54,8],[\"robot-5\",63,4,64,5],[\"robot-6\",64,0,64,0]],[[\"robot-1\",49,15,49,15],[\"robot-2\",55,13,55,12],[\"robot-5\",64,5,64,5]],[[\"robot-2\",55,12,55,12],[\"robot-4\",63,3,63,3]]],\"v\":1,\"worldHash\":\"fc9ef371e303d818\"}",
-    "planId": "0e393124fd9b0058",
-    "signature": "c6343da77fa84b175518417af3d1fcde5b0e7e419a26993ab9c25f4d52ea0bcd"
+    "canonical": "{\"carrying\":[\"robot-2\",\"robot-3\",\"robot-4\"],\"issuedAtMs\":2000,\"map\":\"fulfilment\",\"packing\":[48,7],\"pallets\":[[5,30,3],[10,30,3],[15,30,4],[20,30,2],[25,30,3],[30,30,2],[35,30,2],[40,30,2]],\"robots\":[[\"robot-1\",34,2],[\"robot-2\",30,2],[\"robot-3\",29,9],[\"robot-4\",24,33],[\"robot-5\",62,3],[\"robot-6\",35,4]],\"rules\":[\"S1\",\"S2\",\"S3\",\"S4\",\"S5\",\"S6\",\"S7\",\"S8\",\"S9\"],\"scenario\":\"night-pick\",\"seq\":2,\"session\":\"9f2c4a1b7e3d5c60\",\"ticks\":[[[\"robot-3\",30,9,31,8],[\"robot-4\",21,34,23,31],[\"robot-6\",35,4,35,6]],[[\"robot-4\",21,33,23,31],[\"robot-5\",63,1,61,1],[\"robot-6\",36,4,35,6]],[[\"robot-1\",32,2,36,2],[\"robot-2\",30,3,30,3],[\"robot-3\",31,8,31,8],[\"robot-4\",22,32,23,31],[\"robot-6\",35,5,35,6]],[[\"robot-1\",36,2,36,2],[\"robot-3\",31,8,31,8],[\"robot-4\",23,31,23,31],[\"robot-5\",61,1,61,1],[\"robot-6\",35,6,35,6]]],\"v\":2,\"worldHash\":\"fc9ef371e303d818\"}",
+    "planId": "7fbf77c294e8f724",
+    "signature": "31674295cb33ad32e96847e329922d1492c8310467220f55da72a1e6dab35fbd"
   },
   "heartbeat": {
     "fields": { "seq": 7, "session": "9f2c4a1b7e3d5c60", "stampMs": 123456 },

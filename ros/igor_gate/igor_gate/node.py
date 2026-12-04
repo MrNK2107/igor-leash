@@ -10,7 +10,8 @@ While active:
 * publishes the world hash on /igor/world_hash (transient-local);
 * /igor/plan_request (anyone may publish) -> `gate.decide` -> /igor/verdict, and on approval
   /igor/plan_gated (this node is its only publisher). Re-check and proof rejections of a signed
-  plan are logged as `Finding:` lines.
+  plan are logged as `Finding:` lines. Every verdict on a parsed body carries `leash_rules`, the
+  rule ids the bridge's Leash checked (from the signed body), so recordings show S1-S9.
 * /igor/heartbeat (signed) -> /igor/heartbeat_ok (seq) for the monitor's dead-man check.
 * /igor/estop_request engaged -> latched /igor/estop; /igor/reset_request (signed, with a reason)
   -> /igor/reset and, for the fleet, /igor/estop released. Anything else is refused with an
@@ -227,6 +228,7 @@ class Gate(Managed):
         msg.status = d.status
         msg.source = 'gate'
         msg.violations = [violation_msg(v) for v in d.violations]
+        msg.leash_rules = list(d.body.rules) if d.body is not None else []
         msg.stamp = self.get_clock().now().to_msg()
         proofs = ProofSummary()
         if d.proof is None:

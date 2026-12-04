@@ -3,9 +3,12 @@
 //
 // Differential fixtures for the ROS gate (igor-ros2 task 5, igor-amr task 7). The TypeScript
 // domain is the reference: for generated plans on `fulfilment/night-pick` and on the classic
-// 20 x 14 fixture it records Leash's own per-rule verdicts for S1, S2, S4 and S6
+// 20 x 14 fixture it records Leash's own per-rule verdicts for S1, S2, S4, S6 and S9
 // (`rule.check(trace)` over `igorDomain.apply`), and the Python re-checks in
-// ros/igor_gate/igor_gate/checks.py must agree on every plan (test_differential.py). It also
+// ros/igor_gate/igor_gate/checks.py must agree on every plan (test_differential.py). For S9 a
+// random subset of robots starts loaded, and four hand-made S9 cases per map (`s9Cases`: a
+// loaded 2-cell move, a loaded corner, a wait then a reversal, a pickup then backing out) pin
+// the semantics of design 17 Q1 with every violation (not just the first). It also
 // writes straight segments next to zones for the Z3 differential (test_proof_differential.py)
 // and the shared signing goldens (golden.json: plan HMAC, heartbeat and reset MACs).
 //
@@ -19,7 +22,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
 
-const RULES = ['S1', 'S2', 'S4', 'S6'];
+const RULES = ['S1', 'S2', 'S4', 'S6', 'S9'];
 const PER_RULE = 30; // violating and clean plans kept per rule and map (requirement: >= 20)
 const CANDIDATES = 6000;
 const LONG_PLANS = 3; // 120-tick random walks for proof timing
@@ -175,14 +178,16 @@ function withGoals(plan) {
 
 /** Leash's per-rule verdicts: each rule's own `check` over the trace `apply` builds. */
 function leashVerdicts(domain, rules, state, plan) {
+  const carrying = new Set(plan.carrying ?? []);
   const initial = {
     ...state,
     robots: state.robots.map((r) => ({
       ...r,
       cell: plan.starts.find((s) => s.id === r.id).cell,
+      carrying: carrying.has(r.id),
     })),
   };
-  const ticks = withGoals(plan).map((moves) => ({ moves }));
+  const ticks = (plan.explicitGoals ? plan.ticks : withGoals(plan)).map((moves) => ({ moves }));
   const steps = [];
   let prev = initial;
   for (const action of ticks) {
@@ -201,18 +206,23 @@ function leashVerdicts(domain, rules, state, plan) {
   return { ticks, verdicts: out };
 }
 
-function bodyFor(api, worldInfo, plan, ticks, seq) {
+function bodyFor(api, worldInfo, plan, ticks, seq, state, ruleIds) {
+  const carrying = new Set(plan.carrying ?? []);
   return {
+    carrying: plan.starts.filter((s) => carrying.has(s.id)).map((s) => s.id),
     issuedAtMs: 1000 * seq,
     map: worldInfo.map,
+    packing: [state.packingStation.x, state.packingStation.y],
+    pallets: state.aisles.map((a) => [a.end.x, a.end.y, a.pallets]),
     robots: plan.starts.map((s) => [s.id, s.cell.x, s.cell.y]),
+    rules: ruleIds,
     scenario: worldInfo.scenario,
     seq,
     session: SESSION,
     ticks: ticks.map((t) =>
       t.moves.map((m) => [m.robot, m.to.x, m.to.y, m.goal?.x ?? -1, m.goal?.y ?? -1]),
     ),
-    v: 1,
+    v: 2,
     worldHash: worldInfo.hash,
   };
 }
@@ -356,15 +366,115 @@ function segmentsFor(rand, ctx, plans) {
   ];
 }
 
+/**
+ * Hand-made S9 cases (igor-amr design 17 Q1), each with the S9 violations Leash must report as
+ * [tick, robot]. Robot 1 starts on a free open patch (or next to an aisle end with pallets);
+ * the other robots stay on their scenario cells. Goals are explicit, so only the pickup case
+ * picks a pallet up.
+ */
+function s9Cases(state, ctx) {
+  const others = new Set(state.robots.filter((r) => r.id !== 'robot-1').map((r) => key(r.cell)));
+  const usable = new Set(
+    ctx.free
+      .filter((c) => !ctx.human.has(key(c)) && !others.has(key(c)))
+      .filter((c) => !(c.x === state.packingStation.x && c.y === state.packingStation.y))
+      .map(key),
+  );
+  const ok = (...cells) => cells.every((c) => usable.has(key(c)));
+  const at = (c, dx, dy) => ({ x: c.x + dx, y: c.y + dy });
+  const starts = (cell) =>
+    state.robots.map((r) => ({ id: r.id, cell: r.id === 'robot-1' ? cell : r.cell }));
+  const mv = (to, goal) => ({ robot: 'robot-1', to, ...(goal ? { goal } : {}) });
+  const aisleEnds = new Set(state.aisles.map((a) => key(a.end)));
+  const open = ctx.free.find(
+    (c) =>
+      ok(c, at(c, 1, 0), at(c, 2, 0), at(c, 1, 1)) &&
+      ![c, at(c, 1, 0), at(c, 2, 0), at(c, 1, 1)].some((x) => aisleEnds.has(key(x))),
+  );
+  if (open === undefined) throw new Error('s9Cases: no open patch for robot 1');
+  const cases = [
+    {
+      name: 'loaded 2-cell move',
+      plan: { starts: starts(open), carrying: ['robot-1'], ticks: [[mv(at(open, 2, 0))]] },
+      expect: [[0, 'robot-1']],
+    },
+    {
+      name: 'loaded corner',
+      plan: {
+        starts: starts(open),
+        carrying: ['robot-1'],
+        ticks: [[mv(at(open, 1, 0))], [mv(at(open, 1, 1))]],
+      },
+      expect: [],
+    },
+    {
+      name: 'wait then reversal',
+      plan: {
+        starts: starts(open),
+        carrying: ['robot-1'],
+        ticks: [[mv(at(open, 1, 0))], [], [mv(open)]],
+      },
+      expect: [[2, 'robot-1']],
+    },
+  ];
+  let pickup;
+  for (const a of state.aisles) {
+    if (a.pallets <= 0 || ctx.human.has(key(a.end)) || others.has(key(a.end))) continue;
+    for (const [dx, dy] of [
+      [0, 1],
+      [0, -1],
+      [1, 0],
+      [-1, 0],
+    ]) {
+      const n1 = at(a.end, dx, dy);
+      const n2 = at(a.end, 2 * dx, 2 * dy);
+      if (ok(n1, n2)) {
+        pickup = { end: a.end, n1, n2 };
+        break;
+      }
+    }
+    if (pickup) break;
+  }
+  if (pickup === undefined) throw new Error('s9Cases: no aisle end with pallets to pick from');
+  const { end, n1, n2 } = pickup;
+  cases.push(
+    {
+      name: 'pickup then back out',
+      plan: {
+        starts: starts(n1),
+        carrying: [],
+        ticks: [[mv(end, end)], [mv(n1)], [mv(n2)]],
+      },
+      expect: [],
+    },
+    {
+      name: 'pickup, back out, then reverse',
+      plan: {
+        starts: starts(n1),
+        carrying: [],
+        ticks: [[mv(end, end)], [mv(n1)], [mv(end)]],
+      },
+      expect: [[2, 'robot-1']],
+    },
+  );
+  for (const c of cases) c.plan.explicitGoals = true;
+  return cases;
+}
+
 function buildFixtures(api, domain, mapId, state, worldInfo, worldDoc) {
   const rand = mulberry32(SEED + mapId.length);
+  // Who starts loaded is drawn from its own stream, so the plans themselves stay the same.
+  const loadRand = mulberry32(SEED * 13 + mapId.length);
   const ctx = mapContext(state);
   const counts = Object.fromEntries(RULES.map((r) => [r, { violating: 0, clean: 0 }]));
+  const ruleIds = domain.rules.map((r) => r.id);
   const kept = [];
   let errors = 0;
   for (let i = 0; i < CANDIDATES; i++) {
     const plan = randomPlan(rand, state, ctx);
     if (plan === null) continue;
+    const loaded = loadRand() < 0.5;
+    plan.carrying = plan.starts.filter(() => loaded && loadRand() < 0.5).map((s) => s.id);
     let result;
     try {
       result = leashVerdicts(domain, domain.rules, state, plan);
@@ -389,9 +499,28 @@ function buildFixtures(api, domain, mapId, state, worldInfo, worldDoc) {
     kept.push({ plan, result });
   }
   const plans = kept.map(({ plan, result }, i) => {
-    const body = bodyFor(api, worldInfo, plan, result.ticks, i + 1);
+    const body = bodyFor(api, worldInfo, plan, result.ticks, i + 1, state, ruleIds);
     return {
       id: `${mapId}-${String(i + 1).padStart(3, '0')}`,
+      canonical: api.canonicalJson(body),
+      leash: result.verdicts,
+    };
+  });
+  const named = s9Cases(state, ctx).map((c, i) => {
+    const result = leashVerdicts(domain, domain.rules, state, c.plan);
+    if (JSON.stringify(result.verdicts.S9) !== JSON.stringify(c.expect)) {
+      throw new Error(
+        `s9Cases ${mapId} "${c.name}": Leash says ${JSON.stringify(result.verdicts.S9)}, ` +
+          `expected ${JSON.stringify(c.expect)}`,
+      );
+    }
+    for (const r of ['S1', 'S2', 'S4', 'S6']) {
+      if (result.verdicts[r].length > 0) throw new Error(`s9Cases ${mapId} "${c.name}": ${r}`);
+    }
+    const body = bodyFor(api, worldInfo, c.plan, result.ticks, 900 + i, state, ruleIds);
+    return {
+      id: `${mapId}-s9-${i + 1}`,
+      name: c.name,
       canonical: api.canonicalJson(body),
       leash: result.verdicts,
     };
@@ -405,6 +534,7 @@ function buildFixtures(api, domain, mapId, state, worldInfo, worldDoc) {
       world: worldDoc,
       counts,
       plans,
+      s9Cases: named,
       segments: segmentsFor(
         rand,
         ctx,
@@ -635,7 +765,11 @@ async function main() {
     const files = {
       'ros/igor_gate/test/fixtures/fulfilment.json': ful.file,
       'ros/igor_gate/test/fixtures/classic.json': cla.file,
-      'ros/igor_gate/test/golden.json': goldens(api, ful.file.plans[0]),
+      // The golden plan has a loaded robot, so both signers must agree on the load fields too.
+      'ros/igor_gate/test/golden.json': goldens(
+        api,
+        ful.file.plans.find((p) => JSON.parse(p.canonical).carrying.length > 0),
+      ),
     };
     for (const rel of Object.keys(files)) files[rel] = await pretty(rel, files[rel]);
     let differing = 0;

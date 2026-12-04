@@ -11,7 +11,8 @@ PYTHONPATH without the venv. Nobody manages it; the test asks it to configure.
  02  setting a safety parameter (`corridor_tolerance` 5.0 on igor_monitor) is refused, and the
      value stays 0.35
  03  with the gate deactivated, a validly signed plan produces no /igor/plan_gated, no verdict
-     and no motion; reactivated, the same kind of plan is gated again
+     and no motion; reactivated, the same kind of plan is gated again and runs to done (sent
+     only once the gate answers heartbeats again; see the comment in the test)
  04  the gate without z3 fails `configure` with "z3-solver is not installed"
 """
 
@@ -22,6 +23,7 @@ import pytest
 pytest.importorskip('launch_testing')
 pytest.importorskip('rclpy')
 
+import math  # noqa: E402
 import os  # noqa: E402
 import time  # noqa: E402
 import unittest  # noqa: E402
@@ -32,6 +34,7 @@ import launch_testing.actions  # noqa: E402
 from ament_index_python.packages import get_package_share_directory  # noqa: E402
 from fleet_probe import LATCHED, FleetProbe, init, installed_world, plan_msg, shutdown  # noqa: E402
 from igor_gate.testing import TEST_KEY  # noqa: E402
+from igor_gate.world import cell_center, cell_of  # noqa: E402
 from launch import LaunchDescription  # noqa: E402
 from launch.actions import IncludeLaunchDescription  # noqa: E402
 from launch.launch_description_sources import PythonLaunchDescriptionSource  # noqa: E402
@@ -47,6 +50,11 @@ from igor_interfaces.msg import Plan  # noqa: E402
 pytestmark = pytest.mark.ros
 
 NODES = ('igor_monitor', 'leash_gate', 'igor_executor')
+# Monitor stops that mean the test machine starved a process for 0.5 s (no odometry from the
+# fake robots, no heartbeat), not a lifecycle failure. A plan held by one of these alone is sent
+# again (a new signed plan), at most this often.
+STARVATION_RULES = frozenset({'monitor.watchdog', 'monitor.heartbeat'})
+STARVED_RETRIES = 2
 
 
 @pytest.mark.launch_test
@@ -121,6 +129,25 @@ class TestLifecycle(unittest.TestCase):
         req.transition.id = transition_id
         return self.call(ChangeState, f'/{node}/change_state', req).success
 
+    def recentre(self) -> None:
+        """Put every fake robot back on its cell centre (a held plan may stop one between
+        cells, and the gate refuses a start more than 0.25 m off)."""
+
+        def off(x: float, y: float) -> float:
+            cx, cy = cell_center(cell_of(x, y))
+            return math.hypot(x - cx, y - cy)
+
+        with self.probe.lock:
+            poses = {r: self.probe.log.odom[r][:2] for r in self.probe.log.odom}
+        for robot, (x, y) in poses.items():
+            if off(x, y) > 0.05:
+                self.probe.teleport(robot, *cell_center(cell_of(x, y)))
+        self.probe.wait(
+            lambda: all(off(o[0], o[1]) <= 0.05 for o in self.probe.log.odom.values()),
+            5.0,
+            'every robot on a cell centre',
+        )
+
     def one_cell_plan(self):
         cells = dict(self.probe.cells())
         taken = set(cells.values())
@@ -182,20 +209,45 @@ class TestLifecycle(unittest.TestCase):
             moved = [t for t, _r in probe.log.nonzero_nav if t >= since]
         self.assertEqual(moved, [], 'nothing moved')
 
+        activated = time.monotonic()
         self.assertTrue(self.transition('leash_gate', Transition.TRANSITION_ACTIVATE))
         self.assertEqual(self.state('leash_gate'), 'active')
-        _robot, plan = self.one_cell_plan()
-        verdict = probe.send(plan)
-        self.assertEqual(verdict.status, 'approved', [v.message for v in verdict.violations])
-        probe.wait(lambda: any(p.plan_id == plan.plan_id for p in self.gated), 5.0, 'plan_gated')
-        probe.wait(
-            lambda: (
-                probe.log.status.get('plan_id') == plan.plan_id
-                and probe.log.status.get('status') == 'done'
-            ),
-            20.0,
-            'the plan done after reactivation',
-        )
+        # The race behind the intermittent "plan done after reactivation" timeout: an inactive
+        # gate answers no heartbeat, so right after activation the monitor's last heartbeat_ok
+        # is seconds old. A plan gated before the next heartbeat_ok arrives starts the executor
+        # and the monitor stops it at once (monitor.heartbeat, correctly), so the plan holds.
+        # Wait for the dead-man signal to be live again before sending the plan.
+        probe.wait_heartbeat_ok(after=activated)
+        for attempt in range(1, STARVED_RETRIES + 2):
+            since = time.monotonic()
+            _robot, plan = self.one_cell_plan()
+            verdict = probe.send(plan)
+            self.assertEqual(verdict.status, 'approved', [v.message for v in verdict.violations])
+            probe.wait(
+                lambda plan=plan: any(p.plan_id == plan.plan_id for p in self.gated),
+                5.0,
+                'plan_gated',
+            )
+            probe.wait(
+                lambda plan=plan: (
+                    probe.log.status.get('plan_id') == plan.plan_id
+                    and probe.log.status.get('status') in ('done', 'holding')
+                ),
+                20.0,
+                'the plan done after reactivation',
+            )
+            if probe.log.status.get('status') == 'done':
+                break
+            with probe.lock:
+                stops = sorted({v.rule for t, v in probe.log.violations if t >= since})
+            print(f'MEASURED attempt {attempt}: plan held by {stops}')
+            # Only a starved test machine (no odometry or heartbeat for 0.5 s) may be retried;
+            # any other stop is a real failure.
+            self.assertTrue(stops and set(stops) <= STARVATION_RULES, stops)
+            self.assertLess(attempt, STARVED_RETRIES + 1, 'starved on every attempt')
+            self.recentre()
+            probe.wait_heartbeat_ok(after=time.monotonic())
+        self.assertEqual(probe.log.status.get('status'), 'done')
 
     def test_04_gate_without_z3_fails_configure(self, proc_output, no_z3) -> None:
         self.assertEqual(self.state('leash_gate_no_z3'), 'unconfigured')

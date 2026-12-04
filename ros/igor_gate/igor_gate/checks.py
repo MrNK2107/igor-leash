@@ -1,4 +1,5 @@
-"""Independent Python re-checks of S1, S2, S4 and S6 (igor-ros2 requirement 4.3).
+"""Independent Python re-checks of S1, S2, S4, S6 and S9 (igor-ros2 requirement 4.3,
+igor-amr requirement 14.2).
 
 Written from the rule text in `.kiro/steering/safety-rules.md` and igor-sim-and-rules
 requirements 9-14, not from the TypeScript sources:
@@ -9,6 +10,11 @@ requirements 9-14, not from the TypeScript sources:
 - S6: no move enters a `human` zone; a robot that starts a tick inside one must strictly reduce
   its walking distance (4-neighbour, over unblocked in-grid cells) to the nearest cell outside
   every human zone, so it never waits or wanders inside.
+- S9: a robot carrying a pallet when a tick starts moves at most 1 cell in that tick, and never
+  sets off opposite to the direction its previous loaded move ended in. Waits keep the heading,
+  an unloaded move forgets it (the pickup move is unloaded: the deck goes up after the robot
+  has turned), 90-degree corners are allowed, and the first loaded move has no known heading.
+  At most one violation per robot for speed and one for reversal (igor-amr design 17 Q1).
 
 A move sweeps x first, then y. Every function is pure: data in, violations out.
 """
@@ -21,8 +27,9 @@ from collections.abc import Callable
 from .model import Cell, Timeline, Violation
 from .world import World, robot_label
 
-RULES = ('S1', 'S2', 'S4', 'S6')
+RULES = ('S1', 'S2', 'S4', 'S6', 'S9')
 INF = 1 << 30
+LOADED_MAX_CELLS = 1
 
 
 def swept(a: Cell, b: Cell) -> list[Cell]:
@@ -195,11 +202,64 @@ def check_s6(world: World, timeline: Timeline) -> list[Violation]:
     return out
 
 
+def _unit(a: Cell, b: Cell) -> Cell:
+    return ((b[0] > a[0]) - (b[0] < a[0]), (b[1] > a[1]) - (b[1] < a[1]))
+
+
+def check_s9(world: World, timeline: Timeline) -> list[Violation]:
+    del world  # S9 needs positions and the load only
+    carrying = timeline.carrying()
+    pos = timeline.positions()
+    last_exit: dict[str, Cell] = {}
+    reported: set[tuple[str, str]] = set()
+    out: list[Violation] = []
+
+    def report(robot: str, kind: str, k: int, message: str) -> None:
+        if (robot, kind) in reported:
+            return
+        reported.add((robot, kind))
+        out.append(Violation('S9', message, k, robot))
+
+    for k in range(len(timeline.ticks)):
+        for robot in timeline.robots:
+            a, b = pos[k][robot], pos[k + 1][robot]
+            if a == b:
+                continue  # a wait keeps the heading
+            if robot not in carrying[k]:
+                last_exit.pop(robot, None)
+                continue
+            path = [a, *swept(a, b)]
+            entry, leaving = _unit(path[0], path[1]), _unit(path[-2], path[-1])
+            before = last_exit.get(robot)
+            last_exit[robot] = leaving
+            cells = abs(b[0] - a[0]) + abs(b[1] - a[1])
+            who = robot_label(robot)
+            if cells > LOADED_MAX_CELLS:
+                report(
+                    robot,
+                    'speed',
+                    k,
+                    f'{who} is carrying a pallet and would move {cells} cells in one tick at tick '
+                    f'{k + 1}; loaded robots move at most {LOADED_MAX_CELLS} cell per tick.',
+                )
+            if before is not None and before == (-entry[0], -entry[1]):
+                report(
+                    robot,
+                    'reverse',
+                    k,
+                    f'{who} is carrying a pallet and would turn around on the spot at cell '
+                    f'({a[0]}, {a[1]}) at tick {k + 1}; loaded robots may turn 90 degrees at a '
+                    'corner but never reverse.',
+                )
+    return out
+
+
 CHECKS: dict[str, Callable[[World, Timeline], list[Violation]]] = {
     'S1': check_s1,
     'S2': check_s2,
     'S4': check_s4,
     'S6': check_s6,
+    'S9': check_s9,
 }
 
 

@@ -10,6 +10,7 @@ import { golden, initialState } from './fakes';
 const key = new Secret(golden.key);
 
 interface GoldenBody {
+  carrying: string[];
   issuedAtMs: number;
   map: string;
   robots: [string, number, number][];
@@ -32,8 +33,13 @@ describe('shared signing goldens (ros/igor_gate/test/golden.json)', () => {
     const cells = new Map(doc.robots.map(([id, x, y]) => [id, { x, y }]));
     const state: WarehouseState = {
       ...base,
-      robots: base.robots.map((r) => ({ ...r, cell: cells.get(r.id) ?? r.cell })),
+      robots: base.robots.map((r) => ({
+        ...r,
+        cell: cells.get(r.id) ?? r.cell,
+        carrying: doc.carrying.includes(r.id),
+      })),
     };
+    expect(doc.carrying.length).toBeGreaterThan(0);
     // Moves deliberately out of state order: the body sorts them back.
     const ticks: Tick[] = doc.ticks.map((t) => ({
       moves: [...t].reverse().map(([robot, x, y, gx, gy]) => ({

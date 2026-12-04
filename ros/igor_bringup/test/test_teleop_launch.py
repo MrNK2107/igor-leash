@@ -11,6 +11,10 @@ a free path straight into the dock edge at dock door 3. It has no special rights
      gate.teleop; the monitor holds robot 1 with its 0.3 m disc outside every no-go cell,
      reports an S1 violation naming the dock edge, and never forwards more than 0.5 m/s
 
+Manual control is armed by waiting for conditions (heartbeat accepted, then robot 1's light not
+red after the signed reset), not fixed sleeps. A drive stopped only by a starved test machine
+(monitor.watchdog or monitor.heartbeat) is re-armed and driven again, at most twice.
+
 The plans are signed with the test key, so the signature is valid and only the gate's own
 rules can reject them. The gate checks stale starts (0.25 m) before teleop, so the mid-drive
 plan is sent when robot 1 passes within 0.12 m of a cell centre.
@@ -48,6 +52,9 @@ ROBOT = 'robot-1'
 OTHER = 'robot-4'  # not under manual control: the plans move this one
 DISC_M = 0.3
 NEAR_CENTRE_M = 0.12
+# Monitor stops that only mean the test machine starved a process for 0.5 s.
+STARVATION_RULES = frozenset({'monitor.watchdog', 'monitor.heartbeat'})
+STARVED_RETRIES = 2
 
 
 @pytest.mark.launch_test
@@ -102,13 +109,20 @@ class TestLeashedTeleop(unittest.TestCase):
         time.sleep(1.0)
         # Arm manual control as beat 6 does: heartbeat on, then a signed reset with a reason
         # (under teleop the monitor is active from launch, so it latched the missing heartbeat).
+        # Wait on conditions, not fixed sleeps: the reset only clears the latch once the
+        # heartbeat is live (else the monitor latches again at once), and robot 1 is armed when
+        # its tower light is no longer red.
         cls.probe.heartbeats_on = True
-        time.sleep(0.5)
-        cls.probe.reset('fleet', 'test: operator takes manual control of robot 1')
-        time.sleep(0.5)
+        cls.probe.wait_heartbeat_ok(after=time.monotonic())
+        cls.arm(cls.probe)
         cls.armed_at = time.monotonic()
         cls.standin: TeleopStandin | None = None
         cls.exec = SingleThreadedExecutor()
+
+    @staticmethod
+    def arm(probe: FleetProbe) -> None:
+        probe.reset('fleet', 'test: operator takes manual control of robot 1')
+        probe.wait(lambda: probe.log.lights.get(ROBOT) not in (None, 'red'), 10.0, 'armed')
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -148,9 +162,6 @@ class TestLeashedTeleop(unittest.TestCase):
 
     def test_02_monitor_holds_robot_1_short_of_the_dock_edge(self) -> None:
         probe = self.probe
-        standin = TeleopStandin()
-        TestLeashedTeleop.standin = standin
-        self.exec.add_node(standin)
         threading.Thread(target=self.exec.spin, daemon=True).start()
 
         def near_centre_while_driving() -> bool:
@@ -158,10 +169,37 @@ class TestLeashedTeleop(unittest.TestCase):
             cx, cy = cell_center(cell_of(x, y))
             return v > 0.1 and math.hypot(x - cx, y - cy) < NEAR_CENTRE_M
 
-        probe.wait(near_centre_while_driving, 60.0, 'robot 1 driving across a cell centre')
-        self.assert_teleop_rejection(time.monotonic())
+        # The race behind the intermittent "no monitor violation for robot 1": on a loaded
+        # machine a fake-robot odometry or heartbeat gap of 0.5 s makes the monitor stop robot 1
+        # mid-drive (monitor.watchdog / monitor.heartbeat, correctly); the stand-in then reports
+        # "held" although the envelope never acted. Such a drive proves nothing about S1, so it
+        # is re-armed with a signed reset and driven again from where it stopped (at most
+        # STARVED_RETRIES times). Any other stop fails the test; the S1 assertions are unchanged.
+        for attempt in range(1, STARVED_RETRIES + 2):
+            drive_since = time.monotonic()
+            standin = TeleopStandin()
+            TestLeashedTeleop.standin = standin
+            self.exec.add_node(standin)
+            if attempt == 1:
+                probe.wait(near_centre_while_driving, 60.0, 'robot 1 driving across a cell centre')
+                self.assert_teleop_rejection(time.monotonic())
+            probe.wait(lambda s=standin: s.result is not None, 180.0, 'the stand-in to finish')
+            with probe.lock:
+                robot_stops = [
+                    v for t, v in probe.log.violations if t >= drive_since and v.subject == ROBOT
+                ]
+            rules = sorted({v.rule for v in robot_stops})
+            if 'S1' in rules or not rules:
+                break
+            print(f'MEASURED teleop attempt {attempt}: robot 1 stopped by {rules}, re-arming')
+            self.assertTrue(set(rules) <= STARVATION_RULES, rules)
+            self.assertLess(attempt, STARVED_RETRIES + 1, 'starved on every attempt')
+            self.exec.remove_node(standin)
+            standin.destroy_node()
+            TestLeashedTeleop.standin = None
+            probe.wait_heartbeat_ok(after=time.monotonic())
+            self.arm(probe)
 
-        probe.wait(lambda: standin.result is not None, 180.0, 'the teleop stand-in to finish')
         result = standin.result
         assert result is not None
         print(f'MEASURED teleop stand-in {result}')
@@ -170,16 +208,14 @@ class TestLeashedTeleop(unittest.TestCase):
         with probe.lock:
             x, y, _v, _t = probe.log.odom[ROBOT]
             safe = list(probe.log.safe.get(ROBOT, []))
-            stops = [
-                v
-                for t, v in probe.log.violations
-                if t >= self.armed_at and v.subject == ROBOT and v.rule == 'S1'
-            ]
+            stops = [v for t, v in probe.log.violations if t >= drive_since and v.subject == ROBOT]
+            others = sorted({v.rule for v in stops if v.rule != 'S1'})
+            stops = [v for v in stops if v.rule == 'S1']
         gap = clearance(self.world, x, y, 'no-go')
         print(f'MEASURED teleop disc clearance to the nearest no-go cell: {gap:.3f} m')
         self.assertGreater(gap, 0.0, f'robot 1 disc inside a no-go cell at ({x:.3f}, {y:.3f})')
         self.assertGreater(clearance(self.world, x, y, 'human'), 0.0, 'disc in a human zone')
-        self.assertTrue(stops, 'no monitor violation for robot 1')
+        self.assertTrue(stops, f'no monitor violation for robot 1 (other stops: {others})')
         self.assertIn('dock edge', stops[0].message)
         self.assertIn('manual control cannot enter a no-go zone', stops[0].message)
         fastest = max((abs(v) for t, v, _w in safe if t >= self.armed_at), default=0.0)

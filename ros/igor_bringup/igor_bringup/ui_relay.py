@@ -160,6 +160,10 @@ class UiRelay(Node):
 
     def on_verdict(self, m: Verdict) -> None:
         p = m.proofs
+        # `rules`: the ids the bridge's Leash checked, from the signed body (absent when the
+        # gate could not read one, e.g. a forged signature): the console never ticks a rule
+        # nobody checked.
+        extra = {'rules': list(m.leash_rules)} if len(m.leash_rules) > 0 else {}
         self.event(
             'verdict',
             plan_id=m.plan_id,
@@ -168,6 +172,7 @@ class UiRelay(Node):
             violations=[self._violation(v) for v in m.violations],
             proofs={'status': p.status, 'checked': int(p.checked), 'proved': int(p.proved),
                     'ms': int(p.ms), 'z3_version': p.z3_version},
+            **extra,
         )  # fmt: skip
 
     def on_violation(self, m: Violation) -> None:

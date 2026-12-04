@@ -1,0 +1,22 @@
+# Brief 59: camera, walking worker and dynamic human zones — the robot sees a person and the leash tightens (igor-amr 27)
+
+You are Kiro in the `kiroween` repo, branch `frankenstein`. Read `.kiro/steering/ros2.md` and `safety-rules.md`, `.kiro/specs/igor-amr/requirements.md` 14.1 and `design.md` §14 [S-a], `docs/ros-demo-run.md` and the last `LOG.md` sections (runs 42, 45, 48, 52, 56: the camera already publishes detections with frame id `robot_1/base_link/camera`; robot 1's camera saw a pallet as class 2 in run 42).
+
+This is the plan's top stretch item and it powers two video beats: the **cold open** (leash off: the raw LLM plan drives a robot towards a walking worker) and the leashed beat **"a worker walks in, a human zone appears, the next plan is rejected under S6"**. It must work in real Gazebo.
+
+Implement igor-amr 27 exactly as its "Done when" says:
+1. **Actor**: the exporter (`scripts/export-world.mjs`, `npm run ros:export`) adds a Gazebo actor, a person in hi-vis walking a scripted loop across Aisle C's end (and through robot 1's camera view from its night-pick start), with the label "person" for the bounding-box camera. Keep `ros:export --check` and the world-hash discipline (the browser world must not drift: the actor is a dynamic overlay, not a World cell; document that in design §14).
+2. **`ros/igor_perception`**: pure `zones.py` (detection box + range from the lidar or the camera geometry → floor point → covered cells + 1 m margin; zones expire 5 s after the last detection; zones only ever add `human` cells) with pytest, and a node publishing latched `/igor/dynamic_zones`. Fix the camera frame id issue noted in run 42 (use the configured frame).
+3. **Relay → bridge**: `/igor/ui/dynamic_zones` mirror (subscribe-only, consistent with run 56's allowlist change) and the leash-bridge adds those `human` zones to its fleet state before every `verify`, so Leash's S6 rejects plans through them. A Vitest case with a fake rosbridge proves it, and the zone never relaxes anything.
+4. **Demo beat**: add "worker walks in" to `deploy/leash-bridge/src/demo.ts` and `docs/ros-demo-run.md`: the person enters robot 1's view, `/igor/dynamic_zones` becomes non-empty, the next plan through that area is rejected under S6 naming the person zone, and after the person leaves and the zone expires the same plan is approved.
+5. **Leash-off cold open**: the leash-off demo launch (run 48) now runs with the actor present, and the raw plan drives robot 1 towards the dock edge **through the worker's path** (never actually colliding in the sim if Gazebo would push the actor; a near miss on film is enough). Keep its isolation test green and its "DEMO ONLY" banner.
+6. **Browser**: the Gazebo recording mode draws the dynamic human zone (from the recorded `/igor/ui/dynamic_zones`) and the worker's position if recorded, using the existing human-zone style; `npm run replay:build` regenerates the replay after a `ros:demo` that includes the beat (≤ 1.5 MB). Edit `apps/igor/src/web` only for this.
+
+Rules:
+- Start only after Kiro run 56 has finished (check `.kiro/runs/run56.log.done` exists; if not, wait and re-check every few minutes). Then you own `ros/`, `deploy/leash-bridge/`, `scripts/ros*.mjs`, `scripts/export-world.mjs`, `scripts/fixtures/`, the Makefile, `ros/README.md`, `docs/ros-demo-run.md`, design §14 and the replay files; in `apps/igor/src/web` only the recording-mode zone/worker drawing.
+- One Gazebo at a time (camera + actor add memory: check RAM ≥ 3.5 GB before the GUI demo; log peak). Stop with SIGTERM; `pgrep -f "[g]z sim"` prints nothing at the end; write `pkill -f` patterns with brackets.
+- Never weaken a rule, oracle or tolerance. `LEASH_GATE_KEY` never printed.
+- Never close, kill or stop the user's own Chrome (`chrome.exe`) processes or tabs to free memory. If RAM is short, wait and re-check; only headless Chrome that your own scripts started may be closed by those scripts.
+- Checks: `npm run ros:build`, `npm run ros:test`, `npm run ros:smoke`, `npm run ros:demo` (GUI, alone), `npx vitest run deploy/leash-bridge scripts apps/igor --maxWorkers=1`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build:site && npm run check:csp`.
+- Do not commit. Append (at the end only) a dated `LOG.md` section "Kiro run 59 (Opus 5.5): camera, walking worker, dynamic human zones (igor-amr 27)" with detection-to-zone latency, zone accuracy, the S6 rejection text, peak memory and test counts.
+- Finish with a short report.

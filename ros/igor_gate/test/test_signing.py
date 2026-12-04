@@ -49,7 +49,7 @@ def test_wrong_key_fails() -> None:
     [
         CANONICAL.replace(',', ', ', 1),  # whitespace
         json.dumps(json.loads(CANONICAL)),  # default separators
-        '{"v":1,' + CANONICAL[1:].replace(',"v":1', ''),  # keys out of order
+        '{"v":2,' + CANONICAL[1:].replace(',"v":2', ''),  # keys out of order
     ],
 )
 def test_non_canonical_body_is_refused(text: str) -> None:
@@ -67,8 +67,18 @@ def _doc(**changes: object) -> str:
 @pytest.mark.parametrize(
     'text',
     [
-        _doc(v=2),
+        _doc(v=1),  # version 1 has no load and no rules: S9 cannot be re-checked
+        _doc(v=3),
         _doc(seq=-1),
+        _doc(carrying=['robot-9']),
+        _doc(carrying=['robot-1', 'robot-1']),
+        _doc(carrying='robot-1'),
+        _doc(pallets=[[1, 2]]),
+        _doc(pallets=[[1, 2, -1]]),
+        _doc(packing=[1]),
+        _doc(rules=[]),
+        _doc(rules=['S1', 'S1']),
+        _doc(rules=['S 1']),
         _doc(session='XYZ'),
         _doc(worldHash='abc'),
         _doc(robots=[]),

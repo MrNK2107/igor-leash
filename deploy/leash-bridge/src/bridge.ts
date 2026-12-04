@@ -4,7 +4,7 @@ import { applyEvents, buildWorld, scenarioById, worldHash } from '../../../apps/
 import { igorDomain, toWarehouseState } from '../../../apps/igor/src/domain';
 import { scriptsFor } from '../../../apps/igor/src/scripted/scripts';
 import { applyBattery, batteryPercent, type BatteryReading } from './battery';
-import { canonicalBody, planBody } from './body';
+import { canonicalBody, LEASH_RULE_IDS, planBody } from './body';
 import type { BridgeConfig } from './config';
 import { Fleet } from './fleet';
 import { startHeartbeat, type Timers } from './heartbeat';
@@ -262,6 +262,7 @@ export function createBridge(deps: BridgeDeps): Bridge {
           status: 'rejected',
           source: 'leash',
           violations: verdict.violations.map(leashViolation),
+          rules: [...LEASH_RULE_IDS],
         },
       };
     }
@@ -316,6 +317,9 @@ export function createBridge(deps: BridgeDeps): Bridge {
           planId: id,
           violations: gate.violations,
           proofs: gate.proofs ?? null,
+          // The rules this bridge's Leash ran before signing (also in the signed body, so the
+          // gate's recorded verdict carries them too): the console shows S1-S9, never a guess.
+          rules: [...LEASH_RULE_IDS],
           ticks: verdict.verified.actions.length,
           // What the robots were sent to do, for the operator and the demo driver.
           starts: state.robots.map((r) => [r.id, r.cell.x, r.cell.y]),
