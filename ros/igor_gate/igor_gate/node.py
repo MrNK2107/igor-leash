@@ -1,29 +1,38 @@
-"""leash_gate: the only way from a plan to the executor (igor-ros2 req. 4, igor-amr req. 5-6).
+"""leash_gate: the only way from a plan to the executor (igor-ros2 req. 4, igor-amr req. 5-6, 8).
 
-* Loads `<map>.world.json`, recomputes its hash and refuses to start on a mismatch or without
-  `LEASH_GATE_KEY` (and without z3, which `proof.py` imports); publishes the hash on
-  /igor/world_hash (transient-local).
+A managed (lifecycle) node. `configure` loads `<map>.world.json`, recomputes its hash and fails
+on a mismatch, and fails with "z3-solver is not installed" when `proof.py` cannot import z3.
+Only while `active` does it act; inactive, every input is ignored, so no plan can be gated.
+`map`, `world_file` and `teleop_robot` are read-only parameters. Without `LEASH_GATE_KEY` the
+process refuses to start at all.
+
+While active:
+* publishes the world hash on /igor/world_hash (transient-local);
 * /igor/plan_request (anyone may publish) -> `gate.decide` -> /igor/verdict, and on approval
   /igor/plan_gated (this node is its only publisher). Re-check and proof rejections of a signed
   plan are logged as `Finding:` lines.
 * /igor/heartbeat (signed) -> /igor/heartbeat_ok (seq) for the monitor's dead-man check.
 * /igor/estop_request engaged -> latched /igor/estop; /igor/reset_request (signed, with a reason)
   -> /igor/reset and, for the fleet, /igor/estop released. Anything else is refused with an
-  `estop.reset` violation.
+  `estop.reset` violation. (The monitor engages an e-stop from /igor/estop_request by itself,
+  so an inactive gate never blocks a stop.)
 """
 
 from __future__ import annotations
 
+import importlib
 import json
 import os
 import sys
 from pathlib import Path
+from types import ModuleType
+from typing import TYPE_CHECKING
 
 import rclpy
 from ament_index_python.packages import get_package_share_directory
 from nav_msgs.msg import Odometry
 from rclpy.executors import ExternalShutdownException
-from rclpy.node import Node
+from rclpy.lifecycle import State, TransitionCallbackReturn
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from std_msgs.msg import String, UInt64
 
@@ -38,11 +47,15 @@ from igor_interfaces.msg import (
 from igor_interfaces.msg import Violation as ViolationMsg
 
 from .auth import AuthMemory, check_heartbeat, check_reset
-from .gate import Decision, GateMemory, MoveData, PlanData, decide
+from .managed import READ_ONLY, Managed
 from .model import Violation
-from .world import WorldError, load_world
+from .world import load_world
+
+if TYPE_CHECKING:  # gate.py imports proof.py, which imports z3: loaded in configure only
+    from .gate import Decision, PlanData
 
 MIN_KEY_CHARS = 16
+Z3_MISSING = 'z3-solver is not installed (make ros-deps installs z3-solver==4.15.4.0)'
 
 LATCHED = QoSProfile(
     depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL
@@ -51,8 +64,17 @@ RELIABLE_5 = QoSProfile(depth=5, reliability=ReliabilityPolicy.RELIABLE)
 RELIABLE_10 = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE)
 
 
-def plan_data(msg: Plan) -> PlanData:
-    return PlanData(
+def load_gate() -> ModuleType:
+    """igor_gate.gate, or a RuntimeError naming the missing z3 (the gate never runs unproved)."""
+    try:
+        importlib.import_module('z3')
+    except ImportError as exc:
+        raise RuntimeError(Z3_MISSING) from exc
+    return importlib.import_module('igor_gate.gate')
+
+
+def plan_data(gate: ModuleType, msg: Plan) -> PlanData:
+    return gate.PlanData(
         plan_id=msg.plan_id,
         map_id=msg.map_id,
         scenario_id=msg.scenario_id,
@@ -67,7 +89,7 @@ def plan_data(msg: Plan) -> PlanData:
             (
                 int(s.tick),
                 tuple(
-                    MoveData(m.robot, m.to_x, m.to_y, bool(m.has_goal), m.goal_x, m.goal_y)
+                    gate.MoveData(m.robot, m.to_x, m.to_y, bool(m.has_goal), m.goal_x, m.goal_y)
                     for m in s.moves
                 ),
             )
@@ -85,33 +107,38 @@ def violation_msg(v: Violation) -> ViolationMsg:
     return out
 
 
-class Gate(Node):
+class Gate(Managed):
     def __init__(self, key: bytes) -> None:
         super().__init__('leash_gate')
         self.key = key
-        map_id = self.declare_parameter('map', 'fulfilment').value
-        world_file = self.declare_parameter('world_file', '').value
-        teleop = self.declare_parameter('teleop_robot', '').value
-        self.teleop_robot = teleop or None
+        self.declare_parameter('map', 'fulfilment', READ_ONLY)
+        self.declare_parameter('world_file', '', READ_ONLY)
+        self.declare_parameter('teleop_robot', '', READ_ONLY)
+        self.estop_engaged = False
+        self.estop_reason = 'gate started'
+        self.estop_source = 'leash_gate'
+
+    def build(self) -> None:
+        self.gate = load_gate()
+        map_id = self.get_parameter('map').value
+        world_file = self.get_parameter('world_file').value
+        self.teleop_robot = self.get_parameter('teleop_robot').value or None
         if not world_file:
             share = Path(get_package_share_directory('igor_gazebo'))
             world_file = str(share / 'worlds' / f'{map_id}.world.json')
-        self.world = load_world(world_file)
-        self.memory = GateMemory()
+        self.world = load_world(world_file)  # WorldError on a hash mismatch: configure fails
+        self.memory = self.gate.GateMemory()
         self.auth = AuthMemory()
         self.odom: dict[str, tuple[float, float]] = {}
         self.executor_status = 'idle'
 
-        hash_pub = self.create_publisher(String, '/igor/world_hash', LATCHED)
-        hash_pub.publish(String(data=self.world.world_hash))
+        self.hash_pub = self.create_publisher(String, '/igor/world_hash', LATCHED)
         self.gated_pub = self.create_publisher(Plan, '/igor/plan_gated', LATCHED)
         self.verdict_pub = self.create_publisher(Verdict, '/igor/verdict', RELIABLE_10)
         self.violation_pub = self.create_publisher(ViolationMsg, '/igor/violations', RELIABLE_10)
         self.heartbeat_ok_pub = self.create_publisher(UInt64, '/igor/heartbeat_ok', RELIABLE_10)
         self.estop_pub = self.create_publisher(EStop, '/igor/estop', LATCHED)
         self.reset_pub = self.create_publisher(ResetRequest, '/igor/reset', RELIABLE_10)
-        self.estop_engaged = False
-        self.publish_estop(False, 'gate started', 'leash_gate')
 
         self.create_subscription(Plan, '/igor/plan_request', self.on_plan, RELIABLE_5)
         self.create_subscription(String, '/igor/executor_status', self.on_status, LATCHED)
@@ -126,9 +153,15 @@ class Gate(Node):
                 qos_profile_sensor_data,
             )
         self.get_logger().info(
-            f'leash_gate ready: world {self.world.map_id} {self.world.world_hash}, '
+            f'leash_gate configured: world {self.world.map_id} {self.world.world_hash}, '
             f'{len(self.world.robots)} robots'
         )
+
+    def on_activate(self, state: State) -> TransitionCallbackReturn:
+        result = super().on_activate(state)
+        self.hash_pub.publish(String(data=self.world.world_hash))
+        self.publish_estop(self.estop_engaged, self.estop_reason, self.estop_source)
+        return result
 
     def now_s(self) -> float:
         return self.get_clock().now().nanoseconds * 1e-9
@@ -148,9 +181,14 @@ class Gate(Node):
             self.executor_status = status
 
     def on_plan(self, msg: Plan) -> None:
+        if not self.acting:
+            self.get_logger().warning(
+                f'plan {msg.plan_id or "?"} ignored: leash_gate is not active'
+            )
+            return
         try:
-            data = plan_data(msg)
-            decision = decide(
+            data = plan_data(self.gate, msg)
+            decision = self.gate.decide(
                 data,
                 self.world,
                 self.memory,
@@ -162,7 +200,7 @@ class Gate(Node):
             )
         except Exception as exc:  # noqa: BLE001 - a crash must be a rejection, never a pass
             self.get_logger().error(f'gate check failed: {exc!r}')
-            decision = Decision(
+            decision = self.gate.Decision(
                 'rejected',
                 '',
                 (
@@ -205,6 +243,8 @@ class Gate(Node):
     # -- heartbeat, e-stop, reset -------------------------------------------------------------
 
     def on_heartbeat(self, msg: Heartbeat) -> None:
+        if not self.acting:
+            return  # no heartbeat_ok: the monitor's dead-man check stops a running plan
         ok, self.auth = check_heartbeat(
             self.key,
             self.auth,
@@ -218,13 +258,15 @@ class Gate(Node):
             self.heartbeat_ok_pub.publish(UInt64(data=int(msg.seq)))
 
     def publish_estop(self, engaged: bool, reason: str, source: str) -> None:
-        self.estop_engaged = engaged
+        self.estop_engaged, self.estop_reason, self.estop_source = engaged, reason, source
         msg = EStop()
         msg.engaged, msg.reason, msg.source = engaged, reason, source
         msg.stamp = self.get_clock().now().to_msg()
         self.estop_pub.publish(msg)
 
     def on_estop_request(self, msg: EStop) -> None:
+        if not self.acting:
+            return
         if msg.engaged:
             reason = msg.reason or 'no reason given'
             self.get_logger().warning(f'e-stop engaged by {msg.source or "?"}: {reason}')
@@ -242,6 +284,8 @@ class Gate(Node):
         )
 
     def on_reset(self, msg: ResetRequest) -> None:
+        if not self.acting:
+            return
         refusal, self.auth = check_reset(
             self.key,
             self.auth,
@@ -272,12 +316,7 @@ def main() -> None:
         )
         rclpy.try_shutdown()
         sys.exit(1)
-    try:
-        node = Gate(raw.encode('utf-8'))
-    except WorldError as exc:
-        print(f'leash_gate: refusing to start: {exc}', file=sys.stderr)
-        rclpy.try_shutdown()
-        sys.exit(1)
+    node = Gate(raw.encode('utf-8'))
     try:
         rclpy.spin(node)
     except (KeyboardInterrupt, ExternalShutdownException):

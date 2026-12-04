@@ -6,6 +6,10 @@ that moves in the current tick towards the tick's cell centre on /igor/robot_<n>
 0.15 m (tick barrier). Any monitor violation or an engaged e-stop holds the whole plan; it is
 dropped and a new gated plan is needed. While idle it publishes nothing on cmd_vel_nav, so a
 leashed teleop on the same topic is never overridden.
+
+A managed (lifecycle) node (igor-amr requirement 8.1): it builds everything in `configure` and
+acts only while `active`. Deactivated mid-plan it publishes zero once and holds the plan, so a
+new gated plan is needed after reactivation. `map` and `world_file` are read-only parameters.
 """
 
 from __future__ import annotations
@@ -17,10 +21,11 @@ from pathlib import Path
 import rclpy
 from ament_index_python.packages import get_package_share_directory
 from geometry_msgs.msg import Twist
+from igor_gate.managed import READ_ONLY, Managed
 from igor_gate.world import cell_center
 from nav_msgs.msg import Odometry
 from rclpy.executors import ExternalShutdownException
-from rclpy.node import Node
+from rclpy.lifecycle import State, TransitionCallbackReturn
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from std_msgs.msg import String
 
@@ -54,11 +59,16 @@ def load_robot_ids(path: Path) -> list[str]:
     return [r['id'] for r in doc['robots']]
 
 
-class Executor(Node):
+class Executor(Managed):
     def __init__(self) -> None:
         super().__init__('igor_executor')
-        map_id = self.declare_parameter('map', 'fulfilment').value
-        world_file = self.declare_parameter('world_file', '').value
+        self.declare_parameter('map', 'fulfilment', READ_ONLY)
+        self.declare_parameter('world_file', '', READ_ONLY)
+        self.status = 'idle'
+
+    def build(self) -> None:
+        map_id = self.get_parameter('map').value
+        world_file = self.get_parameter('world_file').value
         if not world_file:
             share = Path(get_package_share_directory('igor_gazebo'))
             world_file = str(share / 'worlds' / f'{map_id}.world.json')
@@ -95,8 +105,15 @@ class Executor(Node):
         self.create_timer(1.0 / RATE_HZ, self.step)
         self.create_timer(1.0 / STATE_HZ, self.publish_states)
         self.create_timer(1.0, self.publish_status)
+        self.get_logger().info(f'igor_executor configured for {len(self.robots)} robots')
+
+    def on_activate(self, state: State) -> TransitionCallbackReturn:
+        result = super().on_activate(state)
         self.publish_status()
-        self.get_logger().info(f'igor_executor ready for {len(self.robots)} robots')
+        return result
+
+    def stop_all(self) -> None:
+        self.hold('igor_executor deactivated')
 
     # -- inputs -------------------------------------------------------------------------------
 
@@ -105,6 +122,8 @@ class Executor(Node):
         self.poses[robot] = Pose(p.position.x, p.position.y, yaw_of(p.orientation))
 
     def on_plan(self, msg: Plan) -> None:
+        if not self.acting:
+            return  # a plan gated while inactive is never run (a new one is needed)
         if msg.plan_id == self.plan_id:
             return
         if self.status == 'running':
@@ -161,7 +180,7 @@ class Executor(Node):
             pub.publish(Twist())
 
     def step(self) -> None:
-        if self.status != 'running':
+        if not self.acting or self.status != 'running':
             return
         tick = self.ticks[self.tick]
         targets = tick_targets(tick, self.cells)
@@ -211,6 +230,8 @@ class Executor(Node):
         self.publish_status()
 
     def publish_status(self) -> None:
+        if not self.acting:
+            return
         msg = String()
         msg.data = json.dumps(
             {'status': self.status, 'plan_id': self.plan_id, 'tick': self.tick}, sort_keys=True
@@ -218,6 +239,8 @@ class Executor(Node):
         self.status_pub.publish(msg)
 
     def publish_states(self) -> None:
+        if not self.acting:
+            return
         state_of = {'running': 'following', 'holding': 'holding'}.get(self.status, 'idle')
         for robot in self.robots:
             pose = self.poses.get(robot)

@@ -10,3 +10,8 @@ ros/igor_gazebo/worlds/
 ros/igor_gazebo/config/
 ros/igor_bringup/config/collision_monitor.yaml
 ros/igor_description/config/sensors.yaml
+# Rendered demo-video media (local only, see video/.gitignore)
+video/out/
+video/takes/
+video/audio/
+video/cards/png/

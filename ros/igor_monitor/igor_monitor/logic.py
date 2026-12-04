@@ -30,6 +30,31 @@ TELEOP_LOOKAHEAD_S = 0.25
 # 0.10 m is BRAKE.margin of safetyFields.ts). Stricter only: it stops earlier, never later.
 TELEOP_MARGIN_M = 0.10
 
+# Exposed by igor_monitor as read-only parameters (igor-amr requirement 8.1) so an operator can
+# see them; `ros2 param set` is refused, and a launch override that differs makes `configure`
+# fail (`safety_parameter_errors`): the numbers live here, next to their tests, and nowhere else.
+SAFETY_PARAMETERS: Mapping[str, float] = {
+    'footprint_radius': FOOTPRINT_RADIUS_M,
+    'corridor_tolerance': CORRIDOR_TOLERANCE_M,
+    'watchdog_timeout': WATCHDOG_S,
+    'heartbeat_timeout': HEARTBEAT_S,
+    'teleop_max_speed': TELEOP_MAX_V,
+    'teleop_max_turn': TELEOP_MAX_W,
+    'teleop_lookahead': TELEOP_LOOKAHEAD_S,
+    'teleop_margin': TELEOP_MARGIN_M,
+}
+
+
+def safety_parameter_errors(values: Mapping[str, Any]) -> list[str]:
+    """Plain-English refusals for safety parameters that differ from the tested constants."""
+    errors = []
+    for name, expected in SAFETY_PARAMETERS.items():
+        got = values.get(name, expected)
+        if not isinstance(got, (int, float)) or float(got) != expected:
+            errors.append(f'Safety parameter {name} is fixed at {expected}; it was set to {got!r}.')
+    return errors
+
+
 _ROBOT_ID = re.compile(r'^robot[-_]([1-9][0-9]*)$')
 
 

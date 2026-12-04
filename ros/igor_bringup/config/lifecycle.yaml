@@ -1,0 +1,12 @@
+# The one nav2_lifecycle_manager of the IGOR stack (igor-amr requirement 8.2, design 2).
+# node_names is set by the launch file from igor_bringup/lifecycle.py (order: igor_monitor,
+# the collision monitors of the full robots, leash_gate, igor_executor), because which nodes
+# exist depends on the launch arguments and robots.yaml.
+# bond_timeout 0.0: no bond. rclpy lifecycle nodes have no bond client, and a lost bond would
+# make the manager reset the leash itself. A node that dies is reported by the bridge's
+# lifecycle check instead (/igor/ui/lifecycle -> "The gate is not active (state: ...)").
+igor_lifecycle_manager:
+  ros__parameters:
+    autostart: true
+    bond_timeout: 0.0
+    attempt_respawn_reconnection: false

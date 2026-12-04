@@ -103,6 +103,22 @@ def _setup(context: LaunchContext) -> list:
             output='screen',
             parameters=[{'use_sim_time': True}],
         ),
+        # The executor is a lifecycle node: this demo's own manager activates it (it manages
+        # nothing else; there is no gate or monitor here to manage).
+        Node(
+            package='nav2_lifecycle_manager',
+            executable='lifecycle_manager',
+            name='igor_lifecycle_manager_leash_off_demo',
+            output='screen',
+            parameters=[
+                {
+                    'use_sim_time': True,
+                    'autostart': True,
+                    'bond_timeout': 0.0,
+                    'node_names': ['/igor_executor_leash_off_demo'],
+                }
+            ],
+        ),
     ]
     for index, robot in enumerate(robots):
         description = xacro.process_file(str(xacro_file), mappings=robot.xacro_mappings()).toxml()

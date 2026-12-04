@@ -5,12 +5,15 @@ For every robot marked `full: true` in the generated robots.yaml: a `collision_m
 `cmd_vel_safe` (written only by igor_monitor) and `scan`, writing `cmd_vel` (bridged to Gazebo).
 Basic robots get none: their `cmd_vel_safe` is bridged straight to Gazebo.
 
-One nav2_lifecycle_manager (`igor_lifecycle_manager`, autostart, bond_timeout 0) configures and
-activates them. Nav2 is used for this node only: no planner, controller, AMCL or map server.
+One nav2_lifecycle_manager (`igor_lifecycle_manager`, config/lifecycle.yaml: autostart,
+bond_timeout 0) configures and activates them when this file runs on its own (launch tests).
+sim.launch.py passes manager:=false and runs the one manager of the whole stack itself, in the
+order igor_monitor, collision monitors, leash_gate, igor_executor (igor_bringup/lifecycle.py).
+Nav2 is used for this node only: no planner, controller, AMCL or map server.
 
 Included by sim.launch.py; the launch tests include it with use_sim_time:=false.
 Usage: ros2 launch igor_bringup collision.launch.py [map:=fulfilment] [scenario:=night-pick]
-       [use_sim_time:=true]
+       [use_sim_time:=true] [manager:=true]
 """
 
 from __future__ import annotations
@@ -20,6 +23,7 @@ from pathlib import Path
 import yaml
 from ament_index_python.packages import get_package_share_directory
 from igor_bringup.collision import collision_params
+from igor_bringup.lifecycle import MANAGER, managed_nodes
 from igor_bringup.robots import parse_robots
 from launch import LaunchContext, LaunchDescription
 from launch.actions import DeclareLaunchArgument, LogInfo, OpaqueFunction
@@ -31,6 +35,7 @@ def _setup(context: LaunchContext) -> list:
     map_id = LaunchConfiguration('map').perform(context)
     scenario = LaunchConfiguration('scenario').perform(context)
     sim_time = LaunchConfiguration('use_sim_time').perform(context).lower() == 'true'
+    manage = LaunchConfiguration('manager').perform(context).lower() == 'true'
     gazebo_share = Path(get_package_share_directory('igor_gazebo'))
     bringup_share = Path(get_package_share_directory('igor_bringup'))
     robots_yaml = gazebo_share / 'config' / f'{map_id}.{scenario}.robots.yaml'
@@ -49,20 +54,21 @@ def _setup(context: LaunchContext) -> list:
         )
         for r in full
     ]
-    if full:
+    if full and manage:
         actions.append(
             Node(
                 package='nav2_lifecycle_manager',
                 executable='lifecycle_manager',
-                name='igor_lifecycle_manager',
+                name=MANAGER,
                 output='screen',
                 parameters=[
+                    str(bringup_share / 'config' / 'lifecycle.yaml'),
                     {
                         'use_sim_time': sim_time,
-                        'autostart': True,
-                        'bond_timeout': 0.0,
-                        'node_names': [f'{r.namespace}/collision_monitor' for r in full],
-                    }
+                        'node_names': managed_nodes(
+                            safety=False, collision_namespaces=[r.namespace for r in full]
+                        ),
+                    },
                 ],
             )
         )
@@ -82,6 +88,11 @@ def generate_launch_description() -> LaunchDescription:
             ),
             DeclareLaunchArgument(
                 'use_sim_time', default_value='true', description='false in launch tests'
+            ),
+            DeclareLaunchArgument(
+                'manager',
+                default_value='true',
+                description='false: the including launch runs the one lifecycle manager',
             ),
             OpaqueFunction(function=_setup),
         ]

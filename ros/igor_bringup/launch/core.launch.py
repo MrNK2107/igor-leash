@@ -2,14 +2,19 @@
 igor_monitor and the kinematic fake_robots, for launch_testing.
 
 The gate reads LEASH_GATE_KEY from the environment and refuses to start without it. No node
-uses sim time here (there is no /clock).
+uses sim time here (there is no /clock). The three safety nodes are lifecycle nodes; one
+nav2_lifecycle_manager (`igor_lifecycle_manager`) activates monitor, gate, executor in order.
 
 Usage: ros2 launch igor_bringup core.launch.py [map:=fulfilment] [teleop:=robot_<n>]
-       [fake_robots:=true]
+       [fake_robots:=true] [gate:=true]
 """
 
 from __future__ import annotations
 
+from pathlib import Path
+
+from ament_index_python.packages import get_package_share_directory
+from igor_bringup.lifecycle import MANAGER, managed_nodes
 from launch import LaunchContext, LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
@@ -59,6 +64,20 @@ def _setup(context: LaunchContext) -> list:
                 parameters=[common],
             )
         )
+    # The one lifecycle manager (no collision monitors here: fake robots have no lidar).
+    share = Path(get_package_share_directory('igor_bringup'))
+    actions.append(
+        Node(
+            package='nav2_lifecycle_manager',
+            executable='lifecycle_manager',
+            name=MANAGER,
+            output='screen',
+            parameters=[
+                str(share / 'config' / 'lifecycle.yaml'),
+                {'use_sim_time': False, 'node_names': managed_nodes(safety=True, gate=gate)},
+            ],
+        )
+    )
     return actions
 
 

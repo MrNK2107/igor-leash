@@ -10,6 +10,13 @@ from the moment the gate publishes it; the current cell when none runs). A stop 
 Violation on /igor/violations and latches: monitor stops until the next gated plan, e-stop and
 bumper until a verified reset from the gate (/igor/reset) while the footprint is clear. The
 e-stop engages directly from /igor/estop_request, so a dead gate cannot block a stop.
+
+A managed (lifecycle) node (igor-amr requirement 8.1). `configure` builds everything; only while
+`active` does it publish cmd_vel_safe, lights and violations. Inputs are still recorded while
+inactive (an e-stop or bumper latched then still holds after activation). Deactivating
+publishes zero to every robot once, so no wheel keeps a stale command. The safety numbers of
+`logic.SAFETY_PARAMETERS` plus `map`, `world_file` and `teleop_robot` are read-only parameters;
+`configure` fails if a launch override changes one.
 """
 
 from __future__ import annotations
@@ -23,7 +30,6 @@ from ament_index_python.packages import get_package_share_directory
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
 from rclpy.executors import ExternalShutdownException
-from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from ros_gz_interfaces.msg import Contacts
 from sensor_msgs.msg import BatteryState
@@ -34,6 +40,7 @@ from igor_interfaces.msg import EStop, LightState, Plan, ResetRequest, Violation
 from .lights import light_state
 from .logic import (
     COMMAND_TIMEOUT_S,
+    SAFETY_PARAMETERS,
     Assessment,
     Latch,
     Pose,
@@ -41,9 +48,11 @@ from .logic import (
     corridor,
     monitor_world,
     plan_corridors,
+    safety_parameter_errors,
     teleop_command,
     to_cell,
 )
+from .managed import READ_ONLY, Managed
 
 RATE_HZ = 20.0
 LIGHT_HZ = 2.0
@@ -76,12 +85,24 @@ class RobotWatch:
         self.field_stop = False
 
 
-class Monitor(Node):
+class Monitor(Managed):
     def __init__(self) -> None:
         super().__init__('igor_monitor')
-        map_id = self.declare_parameter('map', 'fulfilment').value
-        world_file = self.declare_parameter('world_file', '').value
-        self.teleop = self.declare_parameter('teleop_robot', '').value or None
+        self.declare_parameter('map', 'fulfilment', READ_ONLY)
+        self.declare_parameter('world_file', '', READ_ONLY)
+        self.declare_parameter('teleop_robot', '', READ_ONLY)
+        for name, value in SAFETY_PARAMETERS.items():
+            self.declare_parameter(name, value, READ_ONLY)
+
+    def build(self) -> None:
+        errors = safety_parameter_errors(
+            {name: self.get_parameter(name).value for name in SAFETY_PARAMETERS}
+        )
+        if errors:
+            raise ValueError(' '.join(errors))
+        map_id = self.get_parameter('map').value
+        world_file = self.get_parameter('world_file').value
+        self.teleop = self.get_parameter('teleop_robot').value or None
         if not world_file:
             share = Path(get_package_share_directory('igor_gazebo'))
             world_file = str(share / 'worlds' / f'{map_id}.world.json')
@@ -134,9 +155,14 @@ class Monitor(Node):
         self.create_timer(1.0 / RATE_HZ, self.tick)
         self.create_timer(1.0 / LIGHT_HZ, self.publish_lights)
         self.get_logger().info(
-            f'igor_monitor guarding {len(self.robots)} robots'
+            f'igor_monitor configured for {len(self.robots)} robots'
             + (f', teleop {self.teleop}' if self.teleop else '')
         )
+
+    def stop_all(self) -> None:
+        """Zero on every cmd_vel_safe before the monitor stops publishing."""
+        for pub in self.safe_pubs.values():
+            pub.publish(Twist())
 
     def _collision_state(self, robot: str, topic: str) -> None:
         try:
@@ -238,6 +264,8 @@ class Monitor(Node):
             self.corridors = None
 
     def on_reset(self, msg: ResetRequest) -> None:
+        if not self.acting:
+            return
         targets = list(self.robots) if msg.target == 'fleet' else [msg.target.replace('_', '-')]
         for robot in targets:
             w = self.robots.get(robot)
@@ -257,6 +285,8 @@ class Monitor(Node):
 
     def evaluate(self, robot: str) -> tuple[float, float]:
         """Decide one robot now; publish its cmd_vel_safe; latch and report a new stop."""
+        if not self.acting:
+            return (0.0, 0.0)  # inactive: publishes nothing (stop_all sent zero on the way out)
         w = self.robots[robot]
         now = self.now_s()
         is_teleop = self.teleop is not None and robot == self.teleop.replace('_', '-')
@@ -314,6 +344,8 @@ class Monitor(Node):
             self.evaluate(robot)
 
     def publish_lights(self) -> None:
+        if not self.acting:
+            return
         holding = self.executor_status == 'holding'
         for robot, w in self.robots.items():
             charging = False
