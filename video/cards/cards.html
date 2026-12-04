@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Leash x IGOR video cards</title>
+    <!--
+  Cards for the demo video, 1920 x 1080. Rendered by video/tools/render_cards.mjs (headless Chrome).
+  Select a card with the query string: ?card=title | organs&n=0..10 | kiro | end | ph&slot=..&title=..&beat=..
+  | bug&text=..&sub=.. (transparent overlay). Palette: the IGOR / PACT ops console tokens (theme.css),
+  no Halloween styling. Every number here is sourced in docs/video-script.md.
+-->
+    <style>
+      :root {
+        --bg: #0b0d14;
+        --bg2: #10131c;
+        --panel: #141826;
+        --panel2: #1a1f2e;
+        --line: #232a3d;
+        --text: #e6e6ef;
+        --muted: #9aa3b8;
+        --accent: #ffb454;
+        --ok: #7bd88f;
+        --bad: #ff6b6b;
+        --warn: #ffcc33;
+        --info: #4d9fff;
+        --sans: Inter, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+        --mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: var(--sans);
+        color: var(--text);
+        -webkit-font-smoothing: antialiased;
+      }
+      .card {
+        display: none;
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        background: var(--bg);
+        overflow: hidden;
+      }
+      .card.on {
+        display: block;
+      }
+      .mono {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .grid-bg {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(var(--line) 1px, transparent 1px),
+          linear-gradient(90deg, var(--line) 1px, transparent 1px);
+        background-size: 48px 48px;
+        opacity: 0.28;
+      }
+      .top {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 64px;
+        border-bottom: 1px solid var(--line);
+        background: var(--panel);
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 0 56px;
+      }
+      .mark {
+        width: 26px;
+        height: 26px;
+      }
+      .word {
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        font-size: 22px;
+      }
+      .top .sub {
+        color: var(--muted);
+        font-size: 17px;
+      }
+      .top .right {
+        margin-left: auto;
+        font-family: var(--mono);
+        font-size: 15px;
+        color: var(--accent);
+        border: 1px solid var(--accent);
+        border-radius: 4px;
+        padding: 4px 12px;
+        letter-spacing: 0.06em;
+      }
+      .eyebrow {
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .foot {
+        position: absolute;
+        left: 56px;
+        right: 56px;
+        bottom: 34px;
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 16px;
+        border-top: 1px solid var(--line);
+        padding-top: 14px;
+      }
+
+      /* title */
+      #title .shot {
+        position: absolute;
+        right: 0;
+        top: 64px;
+        bottom: 0;
+        width: 1060px;
+        background: url('../../docs/img/igor-fulfilment-playback.png') 58% 50% / cover;
+        -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 38%);
+        mask-image: linear-gradient(90deg, transparent 0, #000 38%);
+        opacity: 0.55;
+      }
+      #title .col {
+        position: absolute;
+        left: 120px;
+        top: 250px;
+        width: 1100px;
+      }
+      #title h1 {
+        font-size: 128px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1;
+        margin-top: 26px;
+      }
+      #title h1 .x {
+        color: var(--accent);
+        font-weight: 500;
+        padding: 0 0.08em;
+      }
+      #title .tag {
+        font-size: 50px;
+        font-weight: 500;
+        margin-top: 30px;
+        line-height: 1.2;
+      }
+      #title .tag b {
+        color: var(--accent);
+        font-weight: 600;
+      }
+      #title .lede {
+        font-size: 26px;
+        color: var(--muted);
+        margin-top: 34px;
+        line-height: 1.5;
+        max-width: 900px;
+      }
+      .pills {
+        display: flex;
+        gap: 12px;
+        margin-top: 44px;
+        flex-wrap: wrap;
+      }
+      .pill {
+        font-family: var(--mono);
+        font-size: 17px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        border-radius: 4px;
+        padding: 8px 14px;
+        color: var(--text);
+      }
+      .pill i {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--ok);
+        margin-right: 9px;
+        vertical-align: 1px;
+      }
+
+      /* organs */
+      #organs h2 {
+        position: absolute;
+        left: 120px;
+        top: 108px;
+        font-size: 44px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      #organs h2 span {
+        color: var(--muted);
+        font-weight: 400;
+      }
+      #organs svg.stitch {
+        position: absolute;
+        inset: 0;
+      }
+      .spine {
+        position: absolute;
+        left: 900px;
+        width: 120px;
+        top: 220px;
+        height: 760px;
+        border-radius: 10px;
+        background: var(--panel2);
+        border: 2px solid var(--accent);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        transition: none;
+      }
+      .spine .n {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        font-size: 30px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      .spine .t {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        font-size: 19px;
+        color: var(--text);
+        font-family: var(--mono);
+      }
+      .organ {
+        position: absolute;
+        width: 660px;
+        height: 124px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 18px 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+      }
+      .organ .n {
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      .organ .t {
+        font-size: 23px;
+        line-height: 1.3;
+      }
+      .organ .t em {
+        font-style: normal;
+        color: var(--muted);
+      }
+      .organ.new {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px var(--accent);
+      }
+      .hidden {
+        visibility: hidden;
+      }
+
+      /* kiro */
+      #kiro h2 {
+        position: absolute;
+        left: 120px;
+        top: 110px;
+        font-size: 60px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      #kiro .lede {
+        position: absolute;
+        left: 120px;
+        top: 200px;
+        font-size: 25px;
+        color: var(--muted);
+      }
+      .tiles {
+        position: absolute;
+        left: 120px;
+        right: 120px;
+        top: 270px;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 22px;
+      }
+      .tile {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 20px 26px 18px;
+      }
+      .tile .v {
+        font-family: var(--mono);
+        font-size: 56px;
+        font-weight: 600;
+        color: var(--text);
+        line-height: 1.05;
+      }
+      .tile .v small {
+        font-size: 30px;
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .tile.ok .v {
+        color: var(--ok);
+      }
+      .tile .l {
+        font-size: 21px;
+        margin-top: 10px;
+      }
+      .tile .s {
+        font-family: var(--mono);
+        font-size: 14px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+
+      /* end */
+      #end .wrap {
+        position: absolute;
+        left: 120px;
+        right: 120px;
+        top: 240px;
+      }
+      #end .line {
+        font-size: 86px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.12;
+      }
+      #end .line b {
+        color: var(--accent);
+      }
+      #end .meta {
+        margin-top: 70px;
+        display: flex;
+        gap: 90px;
+      }
+      #end .meta div span {
+        display: block;
+        font-size: 15px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 10px;
+      }
+      #end .meta div p {
+        font-family: var(--mono);
+        font-size: 32px;
+      }
+      #end .fine {
+        position: absolute;
+        left: 120px;
+        right: 120px;
+        bottom: 56px;
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 19px;
+        border-top: 1px solid var(--line);
+        padding-top: 18px;
+      }
+
+      /* placeholder slot */
+      #ph {
+        background: #07080d;
+      }
+      #ph .box {
+        position: absolute;
+        left: 160px;
+        right: 160px;
+        top: 170px;
+        bottom: 170px;
+        border: 2px dashed #3a4460;
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        text-align: center;
+      }
+      #ph .k {
+        font-family: var(--mono);
+        font-size: 20px;
+        letter-spacing: 0.16em;
+        color: var(--warn);
+        border: 1px solid var(--warn);
+        border-radius: 4px;
+        padding: 6px 14px;
+      }
+      #ph .t {
+        font-size: 64px;
+        font-weight: 700;
+        max-width: 1400px;
+        line-height: 1.12;
+      }
+      #ph .f {
+        font-family: var(--mono);
+        font-size: 28px;
+        color: var(--accent);
+      }
+      #ph .b {
+        font-size: 24px;
+        color: var(--muted);
+        max-width: 1300px;
+        line-height: 1.45;
+      }
+
+      /* split-screen frame (transparent panes at y 270-810) */
+      .sp-band {
+        position: absolute;
+        left: 0;
+        right: 0;
+        background: var(--bg);
+      }
+      .sp-head {
+        position: absolute;
+        left: 60px;
+        right: 60px;
+        top: 48px;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .sp-head span {
+        font-family: var(--mono);
+        color: var(--accent);
+        font-size: 18px;
+        letter-spacing: 0.16em;
+      }
+      .sp-head b {
+        font-size: 30px;
+        font-weight: 600;
+      }
+      .sp-l,
+      .sp-r {
+        position: absolute;
+        bottom: 26px;
+      }
+      .sp-l {
+        left: 60px;
+      }
+      .sp-r {
+        left: 1020px;
+      }
+      .sp-l span,
+      .sp-r span {
+        display: block;
+        font-size: 15px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .sp-l b,
+      .sp-r b {
+        font-size: 40px;
+        font-weight: 700;
+      }
+      .sp-r b {
+        color: var(--ok);
+      }
+      .sp-mid {
+        position: absolute;
+        top: 270px;
+        bottom: 270px;
+        left: 958px;
+        width: 4px;
+        background: var(--bg);
+      }
+      /* transparent overlay: source bug, top-left of the stage */
+      body.clear .card {
+        background: transparent;
+      }
+      #bug .b {
+        position: absolute;
+        left: 248px;
+        top: 66px;
+        background: rgba(11, 13, 20, 0.9);
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--accent);
+        border-radius: 4px;
+        padding: 10px 16px;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        font-size: 19px;
+        font-weight: 600;
+      }
+      #bug .b span {
+        color: var(--muted);
+        font-weight: 400;
+        font-family: var(--mono);
+        font-size: 16px;
+      }
+      #bug.right .b {
+        left: auto;
+        right: 56px;
+        top: 56px;
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute">
+      <symbol id="m" viewBox="0 0 26 26">
+        <rect
+          x="2"
+          y="2"
+          width="22"
+          height="22"
+          rx="5"
+          fill="none"
+          stroke="#ffb454"
+          stroke-width="2.4"
+        />
+        <path d="M8 13h10M13 8v10" stroke="#ffb454" stroke-width="2.4" stroke-linecap="round" />
+      </symbol>
+    </svg>
+
+    <section class="card" id="title">
+      <div class="grid-bg"></div>
+      <div class="shot"></div>
+      <div class="top">
+        <svg class="mark"><use href="#m" /></svg><span class="word">LEASH × IGOR</span
+        ><span class="sub">Kiroween 2026 · Frankenstein</span>
+      </div>
+      <div class="col">
+        <div class="eyebrow">Plain-English robot fleet · deterministic safety verifier</div>
+        <h1>Leash<span class="x">×</span>IGOR</h1>
+        <div class="tag">It's alive, <b>and it's on a leash.</b></div>
+        <div class="lede">
+          A language model plans. Three verifiers in three languages check the plan. Only an
+          approved plan moves a robot, in the browser and in ROS 2 + Gazebo.
+        </div>
+        <div class="pills">
+          <span class="pill"><i></i>TypeScript rules S1-S9</span
+          ><span class="pill"><i></i>Python gate</span><span class="pill"><i></i>Z3 proof</span
+          ><span class="pill"><i></i>ROS 2 Jazzy · Gazebo Harmonic</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="organs">
+      <div class="grid-bg"></div>
+      <div class="top">
+        <svg class="mark"><use href="#m" /></svg><span class="word">LEASH × IGOR</span
+        ><span class="sub">One creature, stitched from parts that should not fit</span>
+      </div>
+      <h2>The creature <span>· ten organs, one world file</span></h2>
+      <svg class="stitch" width="1920" height="1080" id="stitches"></svg>
+      <div class="spine" id="o-spine">
+        <span class="n">Spine</span><span class="t">one seeded world file</span>
+      </div>
+      <div id="olist"></div>
+    </section>
+
+    <section class="card" id="kiro">
+      <div class="grid-bg"></div>
+      <div class="top">
+        <svg class="mark"><use href="#m" /></svg><span class="word">LEASH × IGOR</span
+        ><span class="sub">Built with Kiro</span><span class="right">.kiro/ is in the repo</span>
+      </div>
+      <h2>Built with Kiro</h2>
+      <div class="lede">
+        Claude Code wrote the specs and briefs. Kiro CLI wrote all of the code, one run per brief.
+      </div>
+      <div class="tiles">
+        <div class="tile">
+          <div class="v">10</div>
+          <div class="l">Specs</div>
+          <div class="s">requirements · design · tasks</div>
+        </div>
+        <div class="tile">
+          <div class="v">7</div>
+          <div class="l">Steering files</div>
+          <div class="s">product · safety rules · ROS 2 …</div>
+        </div>
+        <div class="tile">
+          <div class="v">6</div>
+          <div class="l">Hooks</div>
+          <div class="s">property tests when a rule changes</div>
+        </div>
+        <div class="tile">
+          <div class="v">3</div>
+          <div class="l">Custom agents</div>
+          <div class="s">builder · rule auditor · ROS red team</div>
+        </div>
+        <div class="tile">
+          <div class="v">53</div>
+          <div class="l">Kiro runs in LOG.md</div>
+          <div class="s">model chosen per run</div>
+        </div>
+        <div class="tile">
+          <div class="v">S1-S9</div>
+          <div class="l">Safety rules</div>
+          <div class="s">each with an independent oracle</div>
+        </div>
+        <div class="tile ok">
+          <div class="v">21<small>/21</small></div>
+          <div class="l">Rule mutants killed</div>
+          <div class="s">npm run mutate</div>
+        </div>
+        <div class="tile ok">
+          <div class="v">246<small>/246</small></div>
+          <div class="l">Python = Leash</div>
+          <div class="s">differential fixtures</div>
+        </div>
+      </div>
+      <div class="tiles" style="top: 644px; grid-template-columns: repeat(3, 1fr)">
+        <div class="tile">
+          <div class="v">1,089<small> +3</small></div>
+          <div class="l">Unit and component tests passing</div>
+          <div class="s">plus 3 known-gap markers</div>
+        </div>
+        <div class="tile">
+          <div class="v">101</div>
+          <div class="l">Property tests (fast-check)</div>
+          <div class="s">classic grid + generated maps</div>
+        </div>
+        <div class="tile">
+          <div class="v">260</div>
+          <div class="l">ROS 2 tests (colcon)</div>
+          <div class="s">npm run ros:test</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="end">
+      <div class="grid-bg"></div>
+      <div class="top">
+        <svg class="mark"><use href="#m" /></svg><span class="word">LEASH × IGOR</span
+        ><span class="sub">Kiroween 2026 · Frankenstein</span>
+      </div>
+      <div class="wrap">
+        <div class="line">
+          Rejecting is always fine.<br /><b>Approving something unsafe never is.</b>
+        </div>
+        <div class="meta">
+          <div>
+            <span>Try it (no setup)</span>
+            <p id="live">https://&lt;live-url&gt;</p>
+          </div>
+          <div>
+            <span>Code</span>
+            <p id="repo">github.com/&lt;owner&gt;/&lt;repo&gt;</p>
+          </div>
+        </div>
+      </div>
+      <div class="fine">
+        <span>Simulation only. Not a certified robot controller.</span
+        ><span>Voice: ElevenLabs · Built with Kiro</span>
+      </div>
+    </section>
+
+    <section class="card" id="ph">
+      <div class="box">
+        <div class="k">TAKE PENDING</div>
+        <div class="t" id="ph-t"></div>
+        <div class="f" id="ph-f"></div>
+        <div class="b" id="ph-b"></div>
+      </div>
+    </section>
+
+    <section class="card" id="split">
+      <div class="sp-band" style="top: 0; height: 270px">
+        <div class="sp-head"><span id="sp-e"></span><b id="sp-t"></b></div>
+        <div class="sp-l"><span>ROS 2 side</span><b id="sp-l"></b></div>
+        <div class="sp-r"><span>Browser side · recorded run</span><b id="sp-r"></b></div>
+      </div>
+      <div class="sp-band" style="bottom: 0; height: 270px"></div>
+      <div class="sp-mid"></div>
+    </section>
+
+    <section class="card" id="bug">
+      <div class="b">
+        <span
+          id="bug-dot"
+          style="width: 9px; height: 9px; border-radius: 50%; background: #7bd88f"
+        ></span
+        ><b id="bug-t"></b><span id="bug-s"></span>
+      </div>
+    </section>
+
+    <script>
+      const q = new URLSearchParams(location.search);
+      const id = q.get('card') || 'title';
+      const el = document.getElementById(id);
+      el.classList.add('on');
+      if (q.get('clear')) document.body.classList.add('clear');
+      const set = (k, v) => {
+        if (v !== null) document.getElementById(k).textContent = v;
+      };
+
+      if (id === 'end') {
+        set('live', q.get('live'));
+        set('repo', q.get('repo'));
+      }
+      if (id === 'ph') {
+        set('ph-t', q.get('title'));
+        set('ph-f', q.get('slot'));
+        set('ph-b', q.get('beat'));
+      }
+      if (id === 'split') {
+        set('sp-e', q.get('e'));
+        set('sp-t', q.get('t'));
+        set('sp-l', q.get('l'));
+        set('sp-r', q.get('r'));
+      }
+      if (id === 'bug') {
+        set('bug-t', q.get('text'));
+        set('bug-s', q.get('sub'));
+        if (q.get('pos') === 'right') el.classList.add('right');
+      }
+
+      if (id === 'organs') {
+        // reveal order: spine first, then the command path, then the body
+        const organs = [
+          ['Voice', 'Web Speech push-to-talk', 'L', 0],
+          ['Brain', 'LLM: scripted offline, live via a spend-capped Cloudflare proxy', 'L', 1],
+          ['Conscience', 'Leash S1-S9 in TypeScript · Python gate · Z3 proof', 'L', 2],
+          ['Nerves', 'Allowlisted rosbridge · HMAC-signed plans · lifecycle nodes', 'L', 3],
+          ['Body', 'One URDF AMR in Gazebo and in the browser', 'R', 0],
+          ['Senses', 'Lidar → Nav2 collision monitor · bumper · battery', 'R', 1],
+          ['Reflexes', 'Runtime monitor · e-stop · dead-man heartbeat · leashed teleop', 'R', 2],
+          ['Memory', 'MCAP flight recorder → Foxglove → browser replay', 'R', 3],
+          [
+            'Outside agents',
+            'Kiro over MCP and ROS MCP: can propose and attack, never bypass',
+            'L',
+            4,
+          ],
+        ];
+        const n = Number(q.get('n') ?? 10); // 0 = nothing, 1 = spine, 10 = all
+        const list = document.getElementById('olist');
+        const svg = document.getElementById('stitches');
+        const spine = document.getElementById('o-spine');
+        if (n < 1) spine.classList.add('hidden');
+        const ns = 'http://www.w3.org/2000/svg';
+        const rowsL = 5,
+          rowsR = 4,
+          top = 236,
+          gap = 148;
+        organs.forEach(([name, tech, side, row], i) => {
+          const d = document.createElement('div');
+          d.className = 'organ';
+          const y = side === 'L' ? top + row * gap : top + gap / 2 + row * gap;
+          const x = side === 'L' ? 120 : 1140;
+          d.style.left = x + 'px';
+          d.style.top = y + 'px';
+          d.innerHTML = `<div class="n">${name}</div><div class="t">${tech}</div>`;
+          const shown = n >= i + 2;
+          if (!shown) d.classList.add('hidden');
+          if (n === i + 2) d.classList.add('new');
+          list.append(d);
+          if (!shown) return;
+          // the stitch: a seam from the organ to the spine, with cross stitches
+          const cy = y + 62;
+          const x1 = side === 'L' ? x + 660 : 1020,
+            x2 = side === 'L' ? 900 : x;
+          const seam = document.createElementNS(ns, 'line');
+          Object.entries({
+            x1,
+            y1: cy,
+            x2,
+            y2: cy,
+            stroke: '#ffb454',
+            'stroke-width': 2.5,
+            'stroke-dasharray': '2 0',
+          }).forEach(([k, v]) => seam.setAttribute(k, v));
+          svg.append(seam);
+          for (let sx = Math.min(x1, x2) + 14; sx < Math.max(x1, x2) - 8; sx += 22) {
+            const s = document.createElementNS(ns, 'line');
+            Object.entries({
+              x1: sx - 5,
+              y1: cy - 9,
+              x2: sx + 5,
+              y2: cy + 9,
+              stroke: '#e6e6ef',
+              'stroke-width': 2.2,
+              'stroke-linecap': 'round',
+            }).forEach(([k, v]) => s.setAttribute(k, v));
+            svg.append(s);
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,49 @@
+{
+  "voice_id": "iP95p4xoKVk53GoZ742B",
+  "voice_name": "Chris (ElevenLabs premade)",
+  "model_id": "eleven_multilingual_v2",
+  "voice_settings": {
+    "stability": 0.38,
+    "similarity_boost": 0.75,
+    "style": 0.0,
+    "use_speaker_boost": true
+  },
+  "segments": [
+    {
+      "id": "s1_leashoff",
+      "text": "This is a language model driving a warehouse robot, with nothing checking it. I asked for dock door three, and it drove straight onto the dock edge, a no-go zone. This is what happens when you let a language model drive."
+    },
+    {
+      "id": "s2_title",
+      "text": "So I built a leash. IGOR is a robot fleet you command in plain English, and Leash checks every plan before anything moves. It's stitched from parts that shouldn't fit, all grown from one world file."
+    },
+    {
+      "id": "s3_browser",
+      "text": "Same sentence, leash on. Rejected under rule S1: robot one would enter the dock edge at tick twenty-six, and the ring marks the exact spot. Nothing moves. Now a real job: clear aisle H with two robots. All nine rules pass, so it runs."
+    },
+    {
+      "id": "s4_twin",
+      "text": "Here's that plan on ROS 2, in Gazebo, with the browser twin beside it. Same robot file, same safety fields. A Python gate checks it again, and Z3 proves all four hundred sixty-eight path segments. Then I drop a pallet in robot one's way. The warning field slows it, the light goes amber, and the protective field stops it eighty-six centimetres short."
+    },
+    {
+      "id": "s5_teleop",
+      "text": "People are leashed too. When I drive robot one by hand towards the dock, it stops at the line. And when I press e-stop, all six robots stop in about a third of a second. A reset needs a reason, and it never restarts the old plan."
+    },
+    {
+      "id": "s6_redteam",
+      "text": "Then I let Kiro attack the robots through the ROS MCP server. Raw velocity commands? The rosbridge allowlist refuses them. A forged plan isn't signed by Leash, so the gate refuses it. A replayed plan is refused too. Even an AI agent with a socket to the robots stays on the leash."
+    },
+    {
+      "id": "s7_memory",
+      "text": "Every run is recorded to MCAP, and the console replays the real Gazebo run: the pallet stop, the e-stop, all three checks. Foxglove opens the same file. You can watch it in your browser right now."
+    },
+    {
+      "id": "s8_kiro",
+      "text": "Kiro built all of this from specs, steering, hooks and custom agents, over fifty-three logged runs. One thousand and eighty-nine tests pass, plus a hundred and one property tests. All twenty-one rule mutants get caught, and Python and Leash agree on all two hundred forty-six differential plans."
+    },
+    {
+      "id": "s9_end",
+      "text": "Rejecting is always fine. Approving something unsafe never is. Try it at the link below."
+    }
+  ]
+}

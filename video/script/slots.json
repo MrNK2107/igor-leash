@@ -1,0 +1,30 @@
+{
+  "_comment": "Takes the orchestrator films on the ROS side. Until video/takes/<file> exists, edit.py shows the placeholder card for it (rendered by tools/render_cards.mjs).",
+  "slots": [
+    {
+      "file": "gazebo_leashoff.mp4",
+      "title": "Leash off: the raw LLM plan drives in Gazebo",
+      "beat": "0:00-0:15 · make ros-leash-off-demo (DEMO ONLY). Robot 1 drives the raw 26-tick plan onto the dock edge at dock door 3. Gazebo GUI, top-down over the dock."
+    },
+    {
+      "file": "gazebo_twin.mp4",
+      "title": "Gazebo and the browser twin, side by side",
+      "beat": "0:55-1:10 · npm run ros:demo beat 2, \"Clear aisle H ...\": Gazebo left, console (?ros=1) right, same URDF robots and safety fields."
+    },
+    {
+      "file": "gazebo_pallet.mp4",
+      "title": "Pallet drop: warning field slows, protective field stops",
+      "beat": "1:10-1:25 · ros:demo beat 4: a pallet 2.6 m ahead of robot 1, light amber then red, stop 0.86 m short, pallet removed, plan done."
+    },
+    {
+      "file": "gazebo_teleop_estop.mp4",
+      "title": "Leashed teleop and the e-stop",
+      "beat": "1:25-1:45 · ros:demo beats 6 and 5: robot 1 driven by hand stops at the dock edge line; POST /estop freezes all six robots."
+    },
+    {
+      "file": "kiro_redteam.mp4",
+      "title": "Kiro red-teams the live robots",
+      "beat": "1:45-2:10 · ros-red-team agent over the ROS MCP server: raw cmd_vel refused by the allowlist, forged plan gate.signature, replay gate.replay."
+    }
+  ]
+}

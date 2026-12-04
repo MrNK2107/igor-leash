@@ -1,0 +1,6 @@
+# Rendered media stays local. Committed: tools/, script/, cards/cards.html, README.md.
+out/
+takes/
+audio/
+cards/png/
+__pycache__/
