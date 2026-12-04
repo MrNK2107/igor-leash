@@ -13,7 +13,7 @@ Browser takes are recorded from the real built site (`npm run build:site`, scrip
 | 5 | 1:24-1:44 | **Teleop + e-stop.** I drive robot 1 by hand towards the dock, and it stops at the line. Then E-STOP: all six robots freeze. A reset without a reason is refused. | `gazebo_teleop_estop.mp4` (pending) | "People are leashed too. When I drive robot one by hand towards the dock, it stops at the line. And when I press e-stop, all six robots stop in about a third of a second. A reset needs a reason, and it never restarts the old plan." |
 | 6 | 1:44-2:09 | **Kiro red team.** The `ros-red-team` agent attacks the live robots over the ROS MCP server: raw `cmd_vel`, a forged plan, a replayed plan. | `kiro_redteam.mp4` (pending) | "Then I let Kiro attack the robots through the ROS MCP server. Raw velocity commands? The rosbridge allowlist refuses them. A forged plan isn't signed by Leash, so the gate refuses it. A replayed plan is refused too. Even an AI agent with a socket to the robots stays on the leash." |
 | 7 | 2:09-2:24 | **Memory.** Gazebo recording mode in the browser: the pallet-drop plan with three green ticks, the e-stop markers and runtime monitor, a hover on "Open in Foxglove", then the landing page. | `browser_recording.mp4`, `landing.mp4` | "Every run is recorded to MCAP, and the console replays the real Gazebo run: the pallet stop, the e-stop, all three checks. Foxglove opens the same file. You can watch it in your browser right now." |
-| 8 | 2:24-2:44 | **Built with Kiro** card: specs, steering, hooks, agents, Kiro runs, S1-S9, mutants, differential fixtures, test counts. | card `kiro` (slow push-in) | "Kiro built all of this from specs, steering, hooks and custom agents, over fifty-three logged runs. One thousand and eighty-nine tests pass, plus a hundred and one property tests. All twenty-one rule mutants get caught, and Python and Leash agree on all two hundred forty-six differential plans." |
+| 8 | 2:24-2:44 | **Built with Kiro** card: specs, steering, hooks, agents, Kiro runs, S1-S9, mutants, differential fixtures, test counts. | card `kiro` (slow push-in) | "Kiro built all of this from specs, steering, hooks and custom agents, over sixty-four logged runs. One thousand one hundred and ten tests pass, plus a hundred and one property tests. All twenty-one rule mutants get caught, and Python and Leash agree on all two hundred fifty-five differential plans." |
 | 9 | 2:44-2:51 | End card: live URL, repo, "Voice: ElevenLabs". | card `end` | "Rejecting is always fine. Approving something unsafe never is. Try it at the link below." |
 
 Exact cut points per take are in `video/out/timeline.txt` after `python video/tools/edit.py`.
@@ -33,10 +33,10 @@ Exact cut points per take are in `video/out/timeline.txt` after `python video/to
 | raw `cmd_vel` refused by the allowlist | LOG.md run 47 (rosbridge refused-topic list) |
 | forged plan refused | `docs/ros-demo-run.md` beat 1 (`gate.signature`) |
 | replayed plan refused | LOG.md run 45 (launch test: replayed `seq` rejected, `gate.replay`) |
-| 53 logged Kiro runs | LOG.md (runs are numbered; run 53 is the last before this video pipeline) |
-| 1,089 tests, 101 property tests | `npm run docs:numbers:check` (README and ABOUT agree: 1,089 tests, 101 property tests); LOG.md run 53 |
+| 64 logged Kiro runs | LOG.md (runs are numbered up to 64) |
+| 1,110 tests, 101 property tests | `npm run docs:numbers:check` (README and ABOUT agree: 1,110 tests, 101 property tests); LOG.md run 53 |
 | 21/21 mutants | LOG.md run 53; `docs/mutation-report.md` |
-| 246 differential plans | LOG.md run 45 (fulfilment 125 + classic 121, all agree) |
+| 255 differential plans | LOG.md run 45 (fulfilment 131 + classic 124, all agree) |
 | card: specs, steering files, hooks, agents, tests, ROS tests, runs, mutants, differential plans | read at render time by `video/tools/card_stats.mjs` (not hard-coded); `video/out/card-stats.json` has the last values |
 
 **Before release:** the red-team beat (6) describes attacks the ROS tests already cover. When `kiro_redteam.mp4` is filmed, check the voice-over against `docs/kiro-ros-redteam.md` and change the line if the session shows different refusals.

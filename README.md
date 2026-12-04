@@ -101,13 +101,13 @@ Ubuntu 24.04 or WSL2 `Ubuntu-24.04` with ROS 2 Jazzy and Gazebo Harmonic. Instal
 
 | What | Number |
 |---|---|
-| Recorded `ros:demo` | 6 beats, 38 assertions, all passed; Gazebo with the GUI ran at about a third of real time (beat 2: 190 s of sim time in 615 s wall); peak WSL memory 3,335 MB |
+| Recorded `ros:demo` | 7 beats, 48 assertions, all passed; Gazebo with the GUI ran at about a third of real time (beat 2: 190 s of sim time in 615 s wall); peak WSL memory 3,335 MB |
 | E-stop | every robot below 0.05 m/s within 332 ms of sim time in Gazebo (slowest robot 5); all six at zero in 9-43 ms in the launch test |
 | Dead-man heartbeat | beat every 100 ms; `monitor.heartbeat` 486 ms after the last beat (0.5 s limit) |
 | Leaving the corridor | robot 3 pushed 1.07 m in Gazebo: `monitor.corridor` after 101 ms sim, below 0.05 m/s after 200 ms |
 | Collision monitor | slows to 0.32 m/s from 2.03 m ahead, stops from 0.93 m (fake scan, 0.8 m/s in); scan loss to zero in 498 ms; a dropped pallet stopped robot 1 0.86 m short, amber then red light |
 | Z3 proof | 468/468 segments of the aisle H plan in 42 ms; the largest fixture plan (720 segments) in 32-40 ms |
-| Python vs Leash | 246 differential fixture plans (125 fulfilment, 121 classic): all agree |
+| Python vs Leash | 255 differential fixture plans (131 fulfilment, 124 classic): all agree |
 | Leashed teleop | 0.8 m/s commanded, capped at 0.5 m/s; robot 1 stopped 0.493 m from the dock edge |
 | Battery | Gazebo reports 0-100 where ROS defines 0-1; a relay divides by 100, and the bridge rounds (float32 0.6399999857 is 64 %, not 63) |
 
@@ -142,16 +142,16 @@ flowchart LR
 | Hooks | 6 in [`.kiro/hooks`](.kiro/hooks): typecheck on save, property tests when a rule changes, MCP docs regenerated, skeleton-freeze reminder, `ros:export --check` when the world changes, ruff + pytest when a ROS Python file changes |
 | Custom agents | 3 in [`.kiro/agents`](.kiro/agents): `leash-builder` (the build rules), `rule-auditor` (read-only, wrote [docs/rule-audit.md](docs/rule-audit.md)), `ros-red-team` (ROS MCP + Leash MCP only, may write only its report) |
 | MCP | IGOR's own MCP server in [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) (Kiro used it for the 54-attack red team); a `ros` MCP server entry, disabled by default |
-| Runs | Kiro runs are numbered up to 51 (this docs run); 45 earlier `LOG.md` sections record Kiro runs with their numbers and every deviation as a `Finding:`. Model per run: Opus 5.5 for the world, ROS, Z3 and URDF runs (37-47, 50) and this one; Sonnet 5.5 for runs 36 and 49 |
+| Runs | Kiro runs are numbered up to 64; 45 earlier `LOG.md` sections record Kiro runs with their numbers and every deviation as a `Finding:`. Model per run: Opus 5.5 for the world, ROS, Z3 and URDF runs (37-47, 50) and this one; Sonnet 5.5 for runs 36 and 49 |
 
 ## Testing
 
 | Check | Result |
 |---|---|
-| Unit and component tests | 1,089 passing, plus 3 documented known-gap markers |
+| Unit and component tests | 1,110 passing, plus 3 documented known-gap markers |
 | Property tests (fast-check, independent oracle per rule) | 101 passing (19 files); each rule S1-S9 runs on the classic grid and on the generated fulfilment maps; non-vacuity guards fail any test that never sees a violation |
 | Mutation checks | `npm run mutate`: 21 mutants across S1-S9, 21 killed by both suites, 0 survived ([docs/mutation-report.md](docs/mutation-report.md)) |
-| ROS 2 tests | `npm run ros:test`: 260 colcon tests, 0 failures (gate 107, bringup 61, monitor 59, executor 20, description 12, `gz sdf` 1; Kiro run 48); `npm run ros:smoke` 4/4 in headless Gazebo; `ros:demo` 38/38 assertions |
+| ROS 2 tests | `npm run ros:test`: 315 colcon tests in 6 suites, 0 failures; `npm run ros:smoke` 4/4 in headless Gazebo; `ros:demo` 48/48 assertions in 7 beats |
 | Skeleton freeze | `packages/leash/src` source identical to tag `leash-v1` (one test fix since, recorded); CI fails on an unrecorded change |
 | Production headers | `npm run check:csp` loads `/`, `/igor/` and `/igor/?mode=recording` under the exact Cloudflare CSP: no violations |
 | Kiro red team over MCP | 54 attacks (25 on IGOR, 29 on the retired app), 0 unsafe plans approved ([docs/kiro-mcp-session.md](docs/kiro-mcp-session.md)) |
