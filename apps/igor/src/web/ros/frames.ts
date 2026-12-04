@@ -78,7 +78,30 @@ export type VerdictEvent = Extract<UiEvent, { kind: 'verdict' }>;
 export type ViolationEvent = Extract<UiEvent, { kind: 'violation' }>;
 export type EstopEvent = Extract<UiEvent, { kind: 'estop' }>;
 
-/** Kinds the console does not draw yet (lifecycle, dynamic zones): valid, ignored, not dropped. */
+/**
+ * `/igor/ui/dynamic_zones` (igor-amr 14.1): the person zones igor_perception derives from a full
+ * robot's camera, `{t, zones: [{id, label, kind: "human", cells, x, y}]}` (x, y: the estimated
+ * floor point in the ROS `map` frame, metres). Gazebo recordings keep a snapshot per change.
+ */
+export const dynamicZonesSchema = z.object({
+  t: int.min(0),
+  zones: z
+    .array(
+      z.object({
+        id: z.string().regex(/^dyn-person-[0-9]{1,6}$/),
+        label: z.string().max(64),
+        kind: z.literal('human'),
+        cells: z.array(z.tuple([int, int])).max(400),
+        x: z.number(),
+        y: z.number(),
+      }),
+    )
+    .max(8),
+});
+export type DynamicZonesDoc = z.infer<typeof dynamicZonesSchema>;
+export type DynamicPersonZone = DynamicZonesDoc['zones'][number];
+
+/** Kinds the console does not draw yet (lifecycle): valid, ignored, not dropped. */
 export const otherEventSchema = z.object({
   t: int.min(0),
   kind: z

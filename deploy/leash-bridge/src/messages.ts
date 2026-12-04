@@ -19,6 +19,7 @@ export const TOPICS = {
   violations: '/igor/ui/violations',
   executorStatus: '/igor/ui/executor_status',
   lifecycle: '/igor/ui/lifecycle',
+  dynamicZones: '/igor/ui/dynamic_zones',
   estop: '/igor/ui/estop',
   battery: (robot: string) => `/igor/ui/${robot.replace('-', '_')}/battery`,
   odom: (robot: string) => `/igor/ui/${robot.replace('-', '_')}/odom`,

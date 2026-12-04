@@ -22,6 +22,7 @@ import { SelectionMarker } from './SelectionMarker';
 import { applyLayers, buildStaticScene } from './staticScene';
 import { Trails } from './Trails';
 import { UrdfRobots } from './UrdfRobots';
+import { DynamicZones } from './DynamicZones';
 import { ZoneEmphasis } from './Zones';
 
 const BG = '#0d1119';
@@ -251,6 +252,7 @@ function Warehouse(props: {
       <SelectionMarker store={store} world={world} fleet={fleet} />
       <Picker store={store} world={world} fleet={fleet} />
       {layers.zones ? <ZoneEmphasis zone={zone} reducedMotion={reducedMotion} /> : null}
+      {layers.zones ? <DynamicZones store={store} /> : null}
       {focus !== null ? <RejectionMarker focus={focus} reducedMotion={reducedMotion} /> : null}
       <LabelDriver
         specs={labels}

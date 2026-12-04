@@ -253,3 +253,53 @@ describe('export-world: world.json and committed files', () => {
     }
   });
 });
+
+describe('the walking worker (igor-amr 14.1, a dynamic overlay)', () => {
+  const { workerWaypoints, workerAt, WORKERS } = mod as {
+    workerWaypoints: (spec: unknown) => { t: number; x: number; y: number; yaw: number }[];
+    workerAt: (w: unknown, t: number) => { x: number; y: number };
+    WORKERS: Record<
+      string,
+      { a: [number, number]; b: [number, number]; period: number; speed: number }
+    >;
+  };
+  const spec = WORKERS['fulfilment'];
+  if (!spec) throw new Error('no worker for fulfilment');
+  const wps = workerWaypoints(spec);
+
+  it('is an <actor> labelled person (1) in the SDF, outside every model of the World', () => {
+    const actor = doc.querySelector('world > actor[name="worker_1"]');
+    expect(actor).not.toBeNull();
+    expect(actor?.querySelector('label')?.textContent).toBe('1');
+    expect(actor?.querySelectorAll('waypoint').length).toBe(wps.length);
+  });
+
+  it('walks at 0.8 m/s between its two ends and closes its loop at the period', () => {
+    expect(wps[0]).toMatchObject({ t: 0, x: spec.a[0], y: spec.a[1] });
+    expect(wps[wps.length - 1]).toMatchObject({ t: spec.period, x: spec.a[0], y: spec.a[1] });
+    for (let i = 1; i < wps.length; i++) {
+      const p = wps[i - 1] as (typeof wps)[number];
+      const q = wps[i] as (typeof wps)[number];
+      expect(q.t).toBeGreaterThanOrEqual(p.t);
+      const v = q.t > p.t ? Math.hypot(q.x - p.x, q.y - p.y) / (q.t - p.t) : 0;
+      expect(v).toBeLessThanOrEqual(spec.speed + 1e-6);
+    }
+    const mid = workerAt(wps, 25);
+    expect(mid.x).toBeGreaterThan(spec.a[0]);
+    expect(mid.x).toBeLessThanOrEqual(spec.b[0]);
+    expect(workerAt(wps, 25 + spec.period)).toEqual(mid);
+  });
+
+  it('stands 1 m east of the leash-off plan, which drives down column 51, while robot 1 passes', () => {
+    const atB = workerAt(wps, 19.4);
+    expect(atB).toMatchObject({ x: spec.b[0], y: spec.b[1] });
+    expect(spec.b[0] - 51.5).toBe(1);
+  });
+
+  it('is not part of the World: the world JSON and its hash have no worker', () => {
+    expect(WORLD_JSON).not.toContain('worker_1');
+    expect(
+      JSON.parse(files['ros/igor_gazebo/config/fulfilment.worker.json'] as string).worldHash,
+    ).toBe(hash);
+  });
+});

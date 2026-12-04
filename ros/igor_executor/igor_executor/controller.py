@@ -33,6 +33,12 @@ class Gains:
     # is this close (or `final_settle_s` passed), so the fleet ends on cell centres.
     final_tolerance: float = 0.05
     final_settle_s: float = 3.0
+    # After final_settle_s the plan may end only once every robot that moved is within
+    # barrier_tolerance and nearly stopped (a robot still drifting would coast past the
+    # tolerance once the executor sends zero). final_settle_max_s is the hard cap (WARN).
+    stopped_v: float = 0.02  # m/s
+    stopped_w: float = 0.05  # rad/s
+    final_settle_max_s: float = 15.0
     # Field-aware approach (found in the first GUI demo run): nav2_collision_monitor picks its
     # protective field from the commanded speed, and a robot heading for a cell next to a rack
     # face sees that face 0.5 m beyond the cell centre. Commanding a speed whose field reaches
@@ -110,6 +116,41 @@ def barrier_ready(
         if pose is None or math.hypot(tx - pose.x, ty - pose.y) > tol:
             return False
     return True
+
+
+def final_settle_pending(
+    dists: Mapping[str, float],
+    speeds: Mapping[str, tuple[float, float]],
+    elapsed: float,
+    g: Gains = Gains(),
+) -> list[str]:
+    """Robots (that moved) still blocking the end of the plan; empty means the settle is over.
+
+    `dists` is each moved robot's distance to its final cell centre, `speeds` its (|v|, |w|)
+    from odometry (a robot without odometry counts as still moving). Before `final_settle_s`
+    every robot must be within `final_tolerance`; after it, within `barrier_tolerance` and
+    nearly stopped. The hard cap `final_settle_max_s` is applied by `final_settle_done`.
+    """
+    pending: list[str] = []
+    for robot, dist in dists.items():
+        if dist <= g.final_tolerance:
+            continue
+        if elapsed >= g.final_settle_s and dist <= g.barrier_tolerance:
+            v, w = speeds.get(robot, (math.inf, math.inf))
+            if abs(v) < g.stopped_v and abs(w) < g.stopped_w:
+                continue
+        pending.append(robot)
+    return pending
+
+
+def final_settle_done(
+    dists: Mapping[str, float],
+    speeds: Mapping[str, tuple[float, float]],
+    elapsed: float,
+    g: Gains = Gains(),
+) -> bool:
+    """True when the final settle may end (see `final_settle_pending`), or the hard cap passed."""
+    return elapsed >= g.final_settle_max_s or not final_settle_pending(dists, speeds, elapsed, g)
 
 
 @dataclass(frozen=True)

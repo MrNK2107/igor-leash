@@ -880,3 +880,39 @@ Not done: Lighthouse scores (`npx -y lighthouse` was blocked by the auto-mode pe
 
 - Verified run 56: `ros:test` 292/293 on my re-run (the one failure, `test_amr_launch` `test_04_no_scan_stops` "no output after the scan stopped", is a load-sensitive timing case from run 47: Kiro's three back-to-back runs were 293/293, mine ran with 2.2 GB free while the user's Ollama model was loaded; queued for a deflake). JS: typecheck clean, 1,093 passed + 3 expected fail, lint and format clean. No Gazebo left running.
 - **Correction to the red-team session (run 55):** its `/igor/ui/**` "publishable" finding was a false positive (rosbridge refuses silently; the MCP tool reports success), and its plan attacks never reached the gate (wrong field type, dropped by rosbridge). Run 56's regression tests re-send them correctly typed so the gate itself refuses them. A correction note is at the top of `docs/kiro-ros-redteam.md`. `Finding:` MCP tools over rosbridge cannot observe refusals; red-team claims need a server-side check, which the regression tests now provide.
+
+## 2026-12-04 Kiro runs 59 / 59b (Opus 5.5, then Sonnet 5.5): worker actor, camera, igor_perception, dynamic person zones, software render (igor-amr 27)
+
+- Run 59 added a walking hi-vis worker actor (`fulfilment.worker.json`, exported by `npm run ros:export`), a camera on robot 1 and `igor_perception`. While its probe ran Gazebo's ogre2 cameras through WSLg on the GPU, the laptop hit an NVIDIA TDR and had to be hard-reset (09:06 IST). Only step 1 was on disk.
+- Run 59b (brief `59b-resume-software-render.md`) resumed it with a `render:=software` launch argument (llvmpipe, the default for unattended runs). It added `igor_perception` (detections -> latched `/igor/dynamic_zones`, 5 s expiry), `DynamicZones.tsx` in the console, `deploy/leash-bridge/src/dynamic.ts` (person zones go into Leash as human zones, so S6 rejects plans that enter them) and demo beat 7. The run exited -1 with no message before its final demo. The orchestrator finished verification (below).
+- Supervised GPU probe with `.kiro/runs/gpu-watchdog.ps1` armed, after a driver update to 621.47: RTF 0.41-0.48 on the GPU vs 0.32 with llvmpipe (CPU physics is the bottleneck), 0 nvlddmkm events. Unattended runs stay on software rendering.
+
+## 2026-12-04 Kiro run 60 (Haiku 5.5): demo.ts I/O-free (lint)
+
+- `demo.ts` imported `node:fs` to read the worker loop. Now `DemoIo.workerLoop?()` supplies it and `bin/demo.mjs` reads the JSON. Beat 7 fails with "worker loop available" if the loop is missing. Verified: lint, typecheck, format, leash-bridge vitest.
+
+## 2026-12-04 Kiro run 61 (Sonnet 5.5): final settle waits for robots to stop
+
+- Evidence: the first headless software demo failed one soft check in beat 2, `every robot that moved ends within 0.15 m` (robot-2 0.157 m). Cause (orchestrator read): the last tick ended after `final_settle_s` (3 s sim) even while a robot was still moving, and it then coasted past 0.15 m after the zero command. The check was **not** loosened.
+- Fix: `final_settle_pending` / `final_settle_done` in `controller.py`. A robot is done within 0.05 m; after 3 s it is done within 0.15 m only if it has nearly stopped (|v| < 0.02 m/s, |w| < 0.05 rad/s, from odom twist or pose deltas). A hard cap at 15 s sim ends the settle with a WARN that names each robot. Unit tests cover each branch. DESIGN.md and ros/README.md updated.
+- Side effect: smoke's one-cell move now takes 2.6 s sim (it printed 2.0 s before). That line is informational; the route case stayed in budget at 11.1 s / 12 s.
+
+## 2026-12-04 Kiro run 62 (Sonnet 5.5): the demo waits for the worker only when Leash says S6
+
+- Evidence: the next demo (`.kiro/runs/demo-61-sw.log`) passed beat 2 (robot-2 0.150 m) but failed beat 3 on a timeout. `quiet()` waited 1,200 s for zero person zones, and the worker paces (44.5..52.5, -20.5) for ever, so a parked robot's camera keeps refreshing the zone. Perception was right; the demo's pre-wait was the wrong condition.
+- Fix: `submitAvoidingWorker` submits first. Only a Leash S6 rejection that names a person zone makes it wait, in sim time, for the zone to clear or the worker to move 3 m off the route, bounded by 2 x the loop period. It then resubmits once. On timeout it fails with a diagnostic (zones, camera frame, worker position). Beat 7 is unchanged. Unit tests use a fake world.
+
+## 2026-12-04 18:10 IST — Orchestrator: verification of runs 59b-62
+
+- `ros:test` **310 tests, 0 failures**, with my test_04 deflake (`test_amr_launch.py`: zero within 1.5 s, nothing non-zero after the first zero). `ros:test-py` 295 passed, 7 skipped; ruff clean.
+- Headless software `ros:demo` (`RENDER=software GUI=false`, log `.kiro/runs/demo-62-sw.log`): **7 beats, 48/48 assertions**, 461 s sim, peak WSL 2,450 MB, run key in 0 logs, no gz left. Beat 2 is now a real S6 moment: Leash rejected "Clear aisle H" because the worker was in robot 1's view, the demo waited, and the resubmit was approved. Worst goal error 0.099 m (robot-2). Beat 7: the zone names `robot_1/camera_optical_link`, floor-point error 0.52 m, detection-to-zone 33 ms sim, expiry exactly 5 s.
+- `replay:build`: 1,316,758 bytes, 1,169 frames, 21 events, 468.9 s sim, world `fc9ef371e303d818`; MCAP 5,392,124 bytes.
+- `ros:smoke` (software): exit 0, 4/4, peak WSL 2,377 MB. Two `collision_monitor` segfaults (-11) during the SIGINT teardown are nav2 shutdown noise; they come after the checks.
+- Lint, typecheck and format clean after run 60. Full vitest: 1,108 passed, 3 expected fail, **1 failed** (`recording.test.tsx` hard-codes that the recording ends with the teleop rejection; with beat 7 it now ends approved). This goes to run 63.
+- Finding: the demo's generated header and the steering docs still say the gate re-checks S1/S2/S4/S6. Since run 56 it also re-checks S9.
+- Memory: llama-server, Spotify and overlays stopped for RAM (0.2 -> 4.9 GB free). Unattended Gazebo stayed on software rendering.
+
+## 2026-12-04 Kiro run 63 (Haiku 5.5): the recording test follows the recorded data
+
+- `recording.test.tsx` now takes the expected final verdict from the last gate verdict in the recording (beat 7 ends approved, `tick-pass`). A separate test seeks to the `gate.teleop` verdict (t = 343,346 ms) and checks REJECTED and `tick-fail` there. No app code changed.
+- Orchestrator verification: lint, typecheck, format clean; full vitest via card stats **1,110 passed**, 3 known gaps; ROS 315/315 across 6 suites; mutants 21/21; 255 differential plans; `docs:numbers:check` ok.

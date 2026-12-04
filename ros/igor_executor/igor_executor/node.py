@@ -39,7 +39,16 @@ from std_msgs.msg import Float64, String
 
 from igor_interfaces.msg import EStop, Plan, RobotState, Violation
 
-from .controller import Gains, GatedTick, Pose, barrier_ready, tick_targets
+from .controller import (
+    Gains,
+    GatedTick,
+    Pose,
+    barrier_ready,
+    final_settle_done,
+    final_settle_pending,
+    tick_targets,
+    wrap,
+)
 from .lift import Deck, deck_settled, lift_step
 
 RATE_HZ = 20.0
@@ -85,6 +94,9 @@ class Executor(Managed):
         self.gains = Gains()
 
         self.poses: dict[str, Pose] = {}
+        # Latest (|v|, |w|) per robot, for the final settle; see on_odom.
+        self.speeds: dict[str, tuple[float, float]] = {}
+        self.odom_seen: dict[str, tuple[float, Pose]] = {}
         self.plan_id = ''
         self.status = 'idle'
         self.ticks: list[GatedTick] = []
@@ -134,7 +146,20 @@ class Executor(Managed):
 
     def on_odom(self, robot: str, msg: Odometry) -> None:
         p = msg.pose.pose
-        self.poses[robot] = Pose(p.position.x, p.position.y, yaw_of(p.orientation))
+        pose = Pose(p.position.x, p.position.y, yaw_of(p.orientation))
+        self.poses[robot] = pose
+        # Speed: the odom twist, and the pose delta between messages as a fallback in case the
+        # Gazebo odometry bridge leaves the twist empty. The larger of the two counts.
+        v = abs(msg.twist.twist.linear.x)
+        w = abs(msg.twist.twist.angular.z)
+        t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        prev = self.odom_seen.get(robot)
+        if prev is not None and t - prev[0] > 1e-3:
+            dt = t - prev[0]
+            v = max(v, math.hypot(pose.x - prev[1].x, pose.y - prev[1].y) / dt)
+            w = max(w, abs(wrap(pose.yaw - prev[1].yaw)) / dt)
+        self.odom_seen[robot] = (t, pose)
+        self.speeds[robot] = (v, w)
 
     def on_plan(self, msg: Plan) -> None:
         if not self.acting:
@@ -232,28 +257,48 @@ class Executor(Managed):
             twist.linear.x = out.v
             twist.angular.z = out.w
             self.cmd_pubs[robot].publish(twist)
-        if barrier_ready(targets, self.poses, self.gains.barrier_tolerance):
-            if self.tick == len(self.ticks) - 1 and not (
+        ready = barrier_ready(targets, self.poses, self.gains.barrier_tolerance)
+        last = self.tick == len(self.ticks) - 1
+        if last and (ready or self.settle_since is not None):
+            # Once settling has begun, `settled` runs every step so its hard cap can end a robot
+            # that never gets within the barrier tolerance.
+            if not (
                 self.settled(targets)
                 and all(deck_settled(self.decks[r], r in loaded, now) for r in self.robots)
             ):
-                return  # last tick: keep driving onto the final cell centres, decks settling
-            self.cells.update(tick.moves)
-            self.tick += 1
-            if self.tick >= len(self.ticks):
-                self.finish()
-            else:
-                self.publish_status()
+                return  # keep driving onto the final cell centres, decks settling
+        elif not ready:
+            return
+        self.cells.update(tick.moves)
+        self.tick += 1
+        if self.tick >= len(self.ticks):
+            self.finish()
+        else:
+            self.publish_status()
 
     def settled(self, targets: dict[str, tuple[float, float]]) -> bool:
-        """Final settle: every moving robot within `final_tolerance`, or the settle time is up."""
+        """Final settle over: robots near their centres and stopped, or the hard cap passed."""
         now = self.get_clock().now().nanoseconds * 1e-9
         if self.settle_since is None:
             self.settle_since = now
             return False  # the next steps drive every robot that moved onto its final centre
-        if now - self.settle_since >= self.gains.final_settle_s:
-            return True
-        return barrier_ready(targets, self.poses, self.gains.final_tolerance)
+        elapsed = now - self.settle_since
+        dists = {
+            r: math.hypot(tx - p.x, ty - p.y)
+            for r, (tx, ty) in targets.items()
+            if (p := self.poses.get(r)) is not None
+        }
+        for r in targets.keys() - dists.keys():
+            dists[r] = math.inf  # no odometry yet
+        if not final_settle_done(dists, self.speeds, elapsed, self.gains):
+            return False
+        pending = final_settle_pending(dists, self.speeds, elapsed, self.gains)
+        if pending:
+            late = ', '.join(f'{r} {dists[r]:.3f} m' for r in sorted(pending))
+            self.get_logger().warning(
+                f'final settle gave up after {elapsed:.1f} s sim, still not settled: {late}'
+            )
+        return True
 
     def finish(self) -> None:
         # Settle on the last waypoints before reporting done (zero is sent by the monitor's

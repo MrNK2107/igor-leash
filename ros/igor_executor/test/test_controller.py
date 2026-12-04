@@ -14,6 +14,8 @@ from igor_executor.controller import (
     barrier_ready,
     cell_center,
     command,
+    final_settle_done,
+    final_settle_pending,
     integrate,
     tick_targets,
     wrap,
@@ -146,3 +148,46 @@ def test_command_never_reaches_past_the_target_cell(dist: float) -> None:
     g = Gains()
     band_reach = next(reach for cap, reach in g.approach_bands if v <= cap + 1e-9)
     assert band_reach <= dist + 0.5, (dist, v)
+
+
+STILL = (0.0, 0.0)
+
+
+def test_final_settle_done_when_everyone_is_within_final_tolerance() -> None:
+    dists = {'robot-1': 0.04, 'robot-2': 0.0}
+    assert final_settle_done(dists, {}, 0.0)  # tolerance met: speeds do not matter
+    assert final_settle_done({}, {}, 0.0)  # nobody moved
+
+
+def test_final_settle_waits_before_the_settle_time_for_robots_between_5_and_15_cm() -> None:
+    dists = {'robot-1': 0.01, 'robot-2': 0.10}
+    speeds = {'robot-1': STILL, 'robot-2': STILL}
+    assert not final_settle_done(dists, speeds, 1.0)
+    assert final_settle_pending(dists, speeds, 1.0) == ['robot-2']
+
+
+def test_final_settle_after_the_settle_time_needs_a_stopped_robot() -> None:
+    dists = {'robot-1': 0.01, 'robot-2': 0.10}
+    assert final_settle_done(dists, {'robot-1': STILL, 'robot-2': (0.01, 0.04)}, 3.0)
+
+
+def test_final_settle_does_not_end_for_a_moving_robot_inside_15_cm() -> None:
+    dists = {'robot-1': 0.01, 'robot-2': 0.10}
+    for moving in ((0.03, 0.0), (0.0, 0.06), (-0.5, 0.0)):
+        speeds = {'robot-1': STILL, 'robot-2': moving}
+        assert not final_settle_done(dists, speeds, 3.0)
+        assert final_settle_pending(dists, speeds, 3.0) == ['robot-2']
+    assert not final_settle_done(dists, {'robot-1': STILL}, 3.0)  # no odometry: not stopped
+
+
+def test_final_settle_after_the_settle_time_still_rejects_robots_beyond_15_cm() -> None:
+    dists = {'robot-1': 0.157}
+    assert not final_settle_done(dists, {'robot-1': STILL}, 10.0)
+
+
+def test_final_settle_hard_cap_ends_it_anyway() -> None:
+    dists = {'robot-1': 0.4, 'robot-2': 0.1}
+    speeds = {'robot-1': (0.5, 1.0), 'robot-2': (0.2, 0.0)}
+    assert not final_settle_done(dists, speeds, Gains.final_settle_max_s - 0.1)
+    assert final_settle_done(dists, speeds, Gains.final_settle_max_s)
+    assert final_settle_pending(dists, speeds, Gains.final_settle_max_s) == ['robot-1', 'robot-2']

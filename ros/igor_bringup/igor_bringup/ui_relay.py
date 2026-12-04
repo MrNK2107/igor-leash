@@ -5,9 +5,10 @@ reads /igor/ui/**, so whatever a client does there cannot reach a robot. This no
 publisher of every mirror:
 
   /igor/ui/clock (10 Hz), world_hash, verdict, violations, executor_status, estop (latched
-  where the source is), lifecycle (2 Hz JSON), events (JSON per verdict, violation, e-stop
-  change), frame (10 Hz JSON, frame.py), and per robot odom and joint_states (10 Hz), battery
-  (1 Hz, original stamp), light (latched), scan (full robots, 5 Hz, every 3rd beam).
+  where the source is), dynamic_zones (latched), lifecycle (2 Hz JSON), events (JSON per
+  verdict, violation, e-stop change), frame (10 Hz JSON, frame.py), and per robot odom and
+  joint_states (10 Hz), battery (1 Hz, original
+  stamp), light (latched), scan (full robots, 5 Hz, every 3rd beam).
 
 Lifecycle: a node offering `<node>/get_state` reports its lifecycle state; a plain node that is
 running reports `active` (it always acts), a missing one `absent`.
@@ -90,6 +91,7 @@ class UiRelay(Node):
         verdict_pub = pub(Verdict, '/igor/ui/verdict', RELIABLE_10)
         violation_pub = pub(Violation, '/igor/ui/violations', RELIABLE_10)
         estop_pub = pub(EStop, '/igor/ui/estop', LATCHED)
+        zones_pub = pub(String, '/igor/ui/dynamic_zones', LATCHED)
 
         sub = self.create_subscription
         sub(String, '/igor/world_hash', hash_pub.publish, LATCHED)
@@ -106,6 +108,8 @@ class UiRelay(Node):
             lambda m: (violation_pub.publish(m), self.on_violation(m)),
             RELIABLE_10,
         )
+        # igor_perception's person zones (igor-amr 14.1), mirrored read-only.
+        sub(String, '/igor/dynamic_zones', zones_pub.publish, LATCHED)
         sub(EStop, '/igor/estop', lambda m: (estop_pub.publish(m), self.on_estop(m)), LATCHED)
 
         self.odom_pubs, self.joint_pubs, self.battery_pubs, self.scan_pubs = {}, {}, {}, {}

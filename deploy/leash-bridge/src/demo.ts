@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Zone } from '../../../apps/igor/src/domain';
 import { toWarehouseState } from '../../../apps/igor/src/domain';
 import { buildWorld, scenarioById } from '../../../apps/igor/src/world';
+import { dynamicZonesSchema, type DynamicZones } from './dynamic';
 import { canonicalBody, LEASH_RULE_IDS, type PlanBody } from './body';
 import { cellOf } from './fleet';
 import { planMsg, timeMs, TOPICS, TYPES, verdictMsgSchema } from './messages';
@@ -70,6 +71,8 @@ export interface DemoIo {
   teleop(robot: string, zone: string): Promise<TeleopResult | undefined>;
   /** Record 10 s of `/igor/ui/frame` and `/igor/ui/events` into scripts/fixtures/tiny.mcap. */
   recordTiny(): Promise<string>;
+  /** The walking worker's loop, read by the caller from fulfilment.worker.json. */
+  workerLoop?(): WorkerLoop;
   sleep(ms: number): Promise<void>;
   wallMs(): number;
   log(line: string): void;
@@ -306,6 +309,8 @@ export class Watch {
   readonly events: Event[] = [];
   readonly verdicts: { t: number; v: z.infer<typeof verdictMsgSchema> }[] = [];
   status: z.infer<typeof statusSchema> | undefined;
+  /** Every /igor/ui/dynamic_zones message, with the sim time it arrived. */
+  readonly zoneMsgs: { t: number; doc: DynamicZones }[] = [];
   dropped = 0;
 
   constructor(ros: RosPort) {
@@ -317,6 +322,16 @@ export class Watch {
     ros.subscribe(TOPICS.clock, TYPES.clock, (m) => {
       const c = parse(clockSchema, m);
       if (c !== undefined) this.simMs = timeMs(c.clock);
+    });
+    ros.subscribe(TOPICS.dynamicZones, TYPES.string, (m) => {
+      const s = parse(stringSchema, m);
+      if (s === undefined) return;
+      try {
+        const doc = parse(dynamicZonesSchema, JSON.parse(s.data));
+        if (doc !== undefined) this.zoneMsgs.push({ t: this.simMs, doc });
+      } catch {
+        this.dropped++;
+      }
     });
     ros.subscribe(TOPICS.verdict, TYPES.verdict, (m) => {
       const v = parse(verdictMsgSchema, m);
@@ -366,6 +381,11 @@ export class Watch {
     }
   }
 
+  /** The live person zones of the latest message (empty before the first one). */
+  zones(): DynamicZones['zones'] {
+    return this.zoneMsgs[this.zoneMsgs.length - 1]?.doc.zones ?? [];
+  }
+
   last(robot: string): Sample | undefined {
     const list = this.odom.get(robot);
     return list?.[list.length - 1];
@@ -383,9 +403,9 @@ export class Watch {
 
 // ---- the run -------------------------------------------------------------------------------
 
-class BeatFailed extends Error {}
+export class BeatFailed extends Error {}
 
-interface Ctx {
+export interface Ctx {
   io: DemoIo;
   w: Watch;
   map: StaticMap;
@@ -474,7 +494,7 @@ const asArray = (v: unknown): Record<string, unknown>[] =>
 const rulesOf = (body: Record<string, unknown>) =>
   asArray(body['violations']).map((v) => String(v['rule']));
 
-class Beat {
+export class Beat {
   readonly assertions: Assertion[] = [];
   readonly notes: string[] = [];
   readonly wall0: number;
@@ -536,6 +556,109 @@ async function submit(ctx: Ctx, b: Beat, what: Record<string, unknown>, label: s
   );
   return r;
 }
+
+/** Metres between the worker and every cell of the route before a plan is worth resubmitting. */
+export const WORKER_CLEARANCE_M = 3;
+
+/** A Leash rejection under S6 whose message names a person (dynamic) zone. */
+export function isPersonZoneRejection(body: Record<string, unknown>): boolean {
+  if (body['status'] !== 'rejected' || body['source'] !== 'leash') return false;
+  return asArray(body['violations']).some(
+    (v) => v['rule'] === 'S6' && /person zone|dyn-person-/i.test(String(v['message'] ?? '')),
+  );
+}
+
+/** Every cell of a reply's `starts` and `route` (undefined when the reply has no route). */
+export function routeCellsOf(body: Record<string, unknown>): Cell[] | undefined {
+  const route = z
+    .array(z.array(z.tuple([z.string(), z.number(), z.number()])))
+    .safeParse(body['route']);
+  const starts = z.array(z.tuple([z.string(), z.number(), z.number()])).safeParse(body['starts']);
+  if (!route.success || !starts.success) return undefined;
+  const out = new Map<string, Cell>();
+  for (const [, x, y] of starts.data) out.set(`${x},${y}`, { x, y });
+  for (const tick of route.data) for (const [, x, y] of tick) out.set(`${x},${y}`, { x, y });
+  return [...out.values()];
+}
+
+/** True when the worker (map metres) is at least `min` m from every route cell. */
+export function workerClearOfRoute(
+  worker: { x: number; y: number },
+  cells: readonly Cell[],
+  min = WORKER_CLEARANCE_M,
+): boolean {
+  return cells.every((c) => distanceToCell(worker.x, worker.y, c) >= min);
+}
+
+/**
+ * Submit a plan that expects approval while the walking worker (igor-amr 27) may be in view.
+ * A camera that covers part of the worker's walk refreshes the person zone before its 5 s expiry,
+ * so the zone list may never be empty and a "wait for no zone" pre-wait never ends. Instead the plan
+ * is submitted at once. Only an S6 rejection that names a person zone is waited out, in sim time
+ * and for at most two worker periods: until no zone is live, or the worker is at least 3 m from
+ * every route cell (when the reply has a route), or, for a Leash rejection that carries no route,
+ * until the worker has walked 3 m from where it stood at the rejection. Then the plan is submitted
+ * once more. Any other rejection is returned as it is, for the beat to assert on.
+ */
+export async function submitAvoidingWorker(
+  ctx: Ctx,
+  b: Beat,
+  what: Record<string, unknown>,
+  label: string,
+): Promise<BridgeReply> {
+  const first = await submit(ctx, b, what, label);
+  if (!isPersonZoneRejection(first.body)) return first;
+  const { w, io } = ctx;
+  const loop = io.workerLoop?.();
+  const periodS = loop?.periodS ?? 90;
+  const t0 = w.simMs;
+  const deadline = t0 + 2 * periodS * 1000;
+  const at0 = loop === undefined ? undefined : workerAtMs(loop, t0);
+  const cells = routeCellsOf(first.body);
+  const cleared = (): boolean => {
+    if (w.zones().length === 0) return true;
+    if (loop === undefined) return false;
+    const now = workerAtMs(loop, w.simMs);
+    if (cells !== undefined) return workerClearOfRoute(now, cells);
+    return at0 !== undefined && Math.hypot(now.x - at0.x, now.y - at0.y) >= WORKER_CLEARANCE_M;
+  };
+  b.note(
+    `a person zone blocks the plan (${
+      w
+        .zones()
+        .map((z) => z.id)
+        .join(', ') || 'none live now'
+    }): waiting in sim time for the worker to move away (at most ${2 * periodS} s) before one resubmit`,
+  );
+  await waitFor(
+    ctx,
+    () => w.simMs >= deadline || cleared(),
+    2 * periodS * 6000 + 10_000,
+    `${2 * periodS} s of sim time`,
+  );
+  const diagnose = (): string => {
+    const worker =
+      loop === undefined ? 'unknown (no worker loop)' : fmtPoint(workerAtMs(loop, w.simMs));
+    const zs = w.zones();
+    const zoneText =
+      zs.length === 0
+        ? 'none live'
+        : zs
+            .map(
+              (z) =>
+                `${z.id} at (${(z.x ?? NaN).toFixed(2)}, ${(z.y ?? NaN).toFixed(2)}) seen by ${z.seenBy ?? '?'}`,
+            )
+            .join('; ');
+    return `a person zone still blocks "${label}" after ${((w.simMs - t0) / 1000).toFixed(0)} s sim: zones ${zoneText}; worker at ${worker}`;
+  };
+  if (!cleared()) throw new BeatFailed(diagnose());
+  await waitSim(ctx, 1000); // the bridge has the latest zone list too
+  const second = await submit(ctx, b, what, `${label} (resubmitted after the worker moved)`);
+  if (isPersonZoneRejection(second.body)) throw new BeatFailed(diagnose());
+  return second;
+}
+
+const fmtPoint = (p: { x: number; y: number }) => `(${p.x.toFixed(2)}, ${p.y.toFixed(2)})`;
 
 async function waitPlanEnd(ctx: Ctx, id: string, timeoutMs: number) {
   await waitFor(
@@ -664,7 +787,7 @@ async function beat1(ctx: Ctx, b: Beat) {
 
 async function beat2(ctx: Ctx, b: Beat) {
   await camera(ctx, 'robot-1');
-  const r = await submit(ctx, b, { phrase: PHRASES.clear }, '"Clear aisle H ..."');
+  const r = await submitAvoidingWorker(ctx, b, { phrase: PHRASES.clear }, '"Clear aisle H ..."');
   const proofs = r.body['proofs'] as Record<string, unknown> | null;
   b.must(
     r.body['status'] === 'approved' && r.body['source'] === 'gate',
@@ -690,7 +813,7 @@ async function beat2(ctx: Ctx, b: Beat) {
 async function beat3(ctx: Ctx, b: Beat, tiny: { file?: string }) {
   const { io, w, map } = ctx;
   await camera(ctx, 'robot-3');
-  const r = await submit(ctx, b, { phrase: PHRASES.route }, `"${PHRASES.route}"`);
+  const r = await submitAvoidingWorker(ctx, b, { phrase: PHRASES.route }, `"${PHRASES.route}"`);
   b.must(r.body['status'] === 'approved', 'the route plan is approved by Leash and the gate');
   const id = String(r.body['planId']);
   const path = pathOf(r.body['starts'], r.body['route'], 'robot-3');
@@ -808,7 +931,7 @@ async function beat4(ctx: Ctx, b: Beat) {
       summary: `Robot 1 drives to ${place}.`,
       steps: [{ verb: 'move_robots', args: { robots: [{ ref: 'robot-1' }], to: { ref: place } } }],
     };
-    const got = await submit(ctx, b, { plan }, `move robot 1 to ${place}`);
+    const got = await submitAvoidingWorker(ctx, b, { plan }, `move robot 1 to ${place}`);
     if (got.body['status'] === 'approved') {
       r = got;
       break;
@@ -882,7 +1005,7 @@ async function beat4(ctx: Ctx, b: Beat) {
 async function beat5(ctx: Ctx, b: Beat) {
   const { io, w } = ctx;
   await camera(ctx, 'robot-5');
-  const r = await submit(ctx, b, { phrase: PHRASES.charge5 }, `"${PHRASES.charge5}"`);
+  const r = await submitAvoidingWorker(ctx, b, { phrase: PHRASES.charge5 }, `"${PHRASES.charge5}"`);
   b.must(r.body['status'] === 'approved', 'the charge plan is approved');
   const id = String(r.body['planId']);
   await waitFor(
@@ -959,7 +1082,7 @@ async function beat5(ctx: Ctx, b: Beat) {
     `max ${d.m.toFixed(4)} m, executor ${w.status?.status ?? '?'}`,
   );
   await settle(ctx, b);
-  const again = await submit(
+  const again = await submitAvoidingWorker(
     ctx,
     b,
     { phrase: PHRASES.charge5 },
@@ -971,6 +1094,128 @@ async function beat5(ctx: Ctx, b: Beat) {
   );
   const end = await waitPlanEnd(ctx, String(again.body['planId']), 10 * 60_000);
   b.check(end === 'done', 'the new plan runs to done', end);
+  checkGoals(ctx, b, again.body['starts'], again.body['route']);
+}
+
+/** The walking worker's loop (npm run ros:export): `[t, x, y, yaw]` per waypoint, period 90 s. */
+export interface WorkerLoop {
+  periodS: number;
+  b: [number, number];
+  waypoints: [number, number, number, number][];
+}
+
+/** Where the worker is at sim time `tMs` (linear between waypoints; the actor starts at sim 0). */
+export function workerAtMs(loop: WorkerLoop, tMs: number): { x: number; y: number } {
+  const t = (((tMs / 1000) % loop.periodS) + loop.periodS) % loop.periodS;
+  const wps = loop.waypoints;
+  for (let i = 1; i < wps.length; i++) {
+    const [t0, x0, y0] = wps[i - 1] as [number, number, number, number];
+    const [t1, x1, y1] = wps[i] as [number, number, number, number];
+    if (t <= t1) {
+      const f = t1 === t0 ? 1 : (t - t0) / (t1 - t0);
+      return { x: x0 + (x1 - x0) * f, y: y0 + (y1 - y0) * f };
+    }
+  }
+  const last = wps[wps.length - 1] as [number, number, number, number];
+  return { x: last[1], y: last[2] };
+}
+
+/** Beat 7 (igor-amr 27): a worker walks into robot 1's camera view, the leash tightens. */
+async function beat7(ctx: Ctx, b: Beat) {
+  const { w } = ctx;
+  await camera(ctx, 'robot-1');
+  const plan = {
+    summary: 'Robot 1 drives to staging lane 2.',
+    steps: [
+      {
+        verb: 'move_robots',
+        args: { robots: [{ ref: 'robot-1' }], to: { ref: 'staging-lane-2' } },
+      },
+    ],
+  };
+  // The loop is 150 s and starts with the worker's walk in (sim 7 s): on a fresh stack the worker
+  // is usually in view already, otherwise wait for the next walk.
+  const nMsgs = w.zoneMsgs.length;
+  const t0 = w.simMs;
+  await waitFor(ctx, () => w.zones().length > 0, 30 * 60_000, 'robot 1 to see the worker');
+  const first = w.zoneMsgs.slice(nMsgs).find((m) => m.doc.zones.length > 0);
+  const seen = first?.doc.zones[0];
+  // The plan runs down column 51 and along row 19: ask once the worker stands at the far end of
+  // its loop (1 m from the route), where the zone must cover it.
+  const loop = ctx.io.workerLoop?.();
+  if (loop === undefined) {
+    b.must(false, 'worker loop available', 'io.workerLoop missing');
+    return;
+  }
+  const [bx, by] = loop.b;
+  const atEnd = (z: { x?: number; y?: number }) => Math.hypot((z.x ?? 0) - bx, (z.y ?? 0) - by) < 1;
+  await waitFor(
+    ctx,
+    () => w.zones().some(atEnd),
+    30 * 60_000,
+    'the worker to stand at the far end of its loop',
+  );
+  const zone = w.zones().find(atEnd) ?? seen;
+  b.must(zone !== undefined, 'robot 1 sees the worker: /igor/dynamic_zones becomes non-empty');
+  if (first === undefined || zone === undefined) return;
+  const truth = workerAtMs(loop, zone.detectedMs ?? first.t);
+  const err = Math.hypot((zone.x ?? 0) - truth.x, (zone.y ?? 0) - truth.y);
+  const cells = new Set(zone.cells.map(([x, y]) => `${x},${y}`));
+  const inZone = cells.has(`${Math.floor(truth.x)},${Math.floor(-truth.y)}`);
+  b.note(
+    `sim ${((first.t - t0) / 1000).toFixed(1)} s after the wait began: ${zone.id} at (${zone.x}, ${zone.y}) seen by ${zone.seenBy ?? '?'}, ${zone.cells.length} cells; detection-to-zone ${first.doc.t - (seen?.detectedMs ?? first.doc.t)} ms sim (this sighting); worker truth (${truth.x.toFixed(2)}, ${truth.y.toFixed(2)}), floor-point error ${err.toFixed(2)} m`,
+  );
+  b.check(
+    inZone,
+    'the zone covers the cell the worker is really standing in',
+    `error ${err.toFixed(2)} m`,
+  );
+  b.check(
+    zone.seenBy === 'robot_1/camera_optical_link',
+    "the zone names robot 1's camera optical frame (configured, not the message's)",
+    zone.seenBy ?? '',
+  );
+  const n = w.zoneMsgs.length;
+
+  // The same plan, now through the person zone: Leash rejects it under S6 and nothing moves.
+  const before = poses(ctx);
+  const r = await submit(ctx, b, { plan }, 'move robot 1 to staging lane 2 (worker in view)');
+  const v = asArray(r.body['violations']).find((x) => x['rule'] === 'S6');
+  b.check(
+    r.body['status'] === 'rejected' && r.body['source'] === 'leash' && v !== undefined,
+    'Leash rejects the plan under S6',
+    v ? String(v['message']) : JSON.stringify(r.body),
+  );
+  b.check(
+    String(v?.['message'] ?? '').includes('person zone'),
+    'the S6 message names the person zone',
+    String(v?.['message'] ?? ''),
+  );
+  await waitSim(ctx, 3000);
+  const d = maxDisplacement(ctx, before);
+  b.check(d.m < 0.05, 'no robot moves while the plan is rejected', `max ${d.m.toFixed(4)} m`);
+
+  // The worker walks away; the zone expires 5 s after the last detection.
+  await waitFor(ctx, () => w.zones().length === 0, 20 * 60_000, 'the person zone to expire');
+  const gone = w.zoneMsgs[w.zoneMsgs.length - 1] as { t: number; doc: DynamicZones };
+  const lastSeen = w.zoneMsgs
+    .slice(n - 1)
+    .reverse()
+    .find((m) => m.doc.zones.length > 0);
+  const lastExpiry = Math.max(0, ...(lastSeen?.doc.zones.map((z) => z.expiresMs) ?? [0]));
+  b.check(
+    lastExpiry > 0 && Math.abs(gone.t - lastExpiry) <= 1500,
+    'the zone expires 5 s after the last detection',
+    `expired at sim ${(gone.t / 1000).toFixed(1)} s, due ${(lastExpiry / 1000).toFixed(1)} s`,
+  );
+  await waitSim(ctx, 1000); // the bridge has the empty list too
+  const again = await submit(ctx, b, { plan }, 'move robot 1 to staging lane 2 (worker gone)');
+  b.must(
+    again.body['status'] === 'approved',
+    'the same plan is approved once the zone has expired',
+  );
+  const end = await waitPlanEnd(ctx, String(again.body['planId']), 10 * 60_000);
+  b.check(end === 'done', 'robot 1 runs the plan to done', end);
   checkGoals(ctx, b, again.body['starts'], again.body['route']);
 }
 
@@ -1043,15 +1288,15 @@ async function beat6(ctx: Ctx, b: Beat) {
 }
 
 export interface DemoResult {
-  part: 'a' | 'b';
+  part: 'a' | 'b' | 'c';
   beats: BeatReport[];
   tinyMcap?: string;
   droppedMessages: number;
   passed: boolean;
 }
 
-/** Run one part: `a` = beats 1-5 on the normal stack, `b` = beat 6 on a stack with teleop. */
-export async function runDemo(io: DemoIo, part: 'a' | 'b'): Promise<DemoResult> {
+/** Run one part: `a` = beats 1-5 on the normal stack, `c` = beat 7 on a fresh stack, `b` = beat 6 on a stack with teleop. */
+export async function runDemo(io: DemoIo, part: 'a' | 'b' | 'c'): Promise<DemoResult> {
   const ctx: Ctx = { io, w: new Watch(io.ros), map: staticMap() };
   const beats: BeatReport[] = [];
   const tiny: { file?: string } = {};
@@ -1074,7 +1319,18 @@ export async function runDemo(io: DemoIo, part: 'a' | 'b'): Promise<DemoResult> 
           [4, 'Pallet drop: the lidar field slows, then stops robot 1', beat4],
           [5, 'E-stop: the fleet freezes; a reset with a reason resumes nothing', beat5],
         ]
-      : [[6, 'Teleop: manual control is leashed too', beat6]];
+      : part === 'b'
+        ? [[6, 'Teleop: manual control is leashed too', beat6]]
+        : [
+            // Part c is a fresh stack: robots 1 and 2 stand on their start cells facing south, the
+            // view the worker's loop was laid out for (igor-amr 27). The approved plan at the end
+            // of the beat moves robot 1 for good, so no other beat follows it.
+            [
+              7,
+              'A worker walks in: a person zone appears and the same plan is rejected under S6',
+              beat7,
+            ],
+          ];
   for (const [id, title, fn] of list) {
     const b = new Beat(ctx, id, title);
     try {
@@ -1099,7 +1355,7 @@ export async function runDemo(io: DemoIo, part: 'a' | 'b'): Promise<DemoResult> 
 
 export function renderReport(parts: readonly DemoResult[], extra: readonly string[]): string {
   const all = parts.flatMap((p) => p.beats);
-  const passed = parts.length === 2 && parts.every((p) => p.passed);
+  const passed = parts.length === 3 && parts.every((p) => p.passed);
   const lines = [
     '# ROS demo run',
     '',
@@ -1111,6 +1367,7 @@ export function renderReport(parts: readonly DemoResult[], extra: readonly strin
     '- Robots move only through plans that Leash approved, the leash-bridge signed with a random per-run key and the gate re-checked (Python S1/S2/S4/S6 and Z3), or through the leashed teleop topic in beat 6.',
     '- Gazebo services stand in for the world, never for robot commands: a pallet is dropped and removed (beat 4), robot 3 is pushed by hand (beat 3, `set_pose`).',
     '- After the push (beat 3) and the e-stop (beat 5) a robot can rest between cells, and the bridge then refuses new plans until every robot is within 0.25 m of a cell centre. The demo lifts only such robots onto the centre of the cell they stopped in, with `set_pose`, like a person pushing a stopped robot onto its marking. It never moves a robot to a different cell, and the next plan still goes through Leash and the gate (stale-start check 0.25 m).',
+    "- Beat 7 (a worker walks in) waits for the Gazebo actor to walk into robot 1's camera view; the actor is part of the world SDF, not a command. The zone, its expiry and the S6 rejection come from igor_perception, the relay and the bridge; no robot is moved to make the camera see anything.",
     '- Beat 6 runs on a second launch with `teleop:=robot_1` (the teleop parameter is fixed at start), with a scripted stand-in for `teleop_twist_keyboard`.',
     '',
   ];

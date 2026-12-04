@@ -25,6 +25,8 @@ from pathlib import Path
 import xacro
 import yaml
 from ament_index_python.packages import get_package_share_directory
+from igor_bringup.assets import resource_path
+from igor_bringup.render import parse_render, render_env, render_log_line
 from igor_bringup.robots import SPAWN_STAGGER_S, parse_robots
 from launch import LaunchContext, LaunchDescription
 from launch.actions import (
@@ -34,6 +36,7 @@ from launch.actions import (
     LogInfo,
     OpaqueFunction,
     RegisterEventHandler,
+    SetEnvironmentVariable,
     TimerAction,
 )
 from launch.event_handlers import OnProcessExit
@@ -70,11 +73,22 @@ def _setup(context: LaunchContext) -> list:
     gz_cmd = ['gz', 'sim', '-r', str(world)]
     if not gui:
         gz_cmd = ['gz', 'sim', '-s', '-r', '--headless-rendering', str(world)]
-    gazebo = ExecuteProcess(cmd=gz_cmd, name='gz_sim', output='screen', sigterm_timeout='10')
+    render = parse_render(LaunchConfiguration('render').perform(context))
+    # llvmpipe for software rendering: the env reaches the server and the GUI client alike.
+    gazebo = ExecuteProcess(
+        cmd=gz_cmd,
+        name='gz_sim',
+        output='screen',
+        sigterm_timeout='10',
+        additional_env=render_env(render),
+    )
     remaps = [('/igor/plan_gated', '/igor/demo/plan_raw')]
     remaps.append(('/igor/executor_status', '/igor/demo/executor_status'))
     remaps += [(f'/igor/{r.name}/cmd_vel_nav', f'/igor/demo/{r.name}/cmd_vel') for r in robots]
     actions: list = [
+        LogInfo(msg=render_log_line(render)),
+        # The walking worker (the same actor as in sim.launch.py) is in the world SDF.
+        SetEnvironmentVariable('GZ_SIM_RESOURCE_PATH', resource_path(os.environ)),
         gazebo,
         RegisterEventHandler(
             OnProcessExit(
@@ -166,6 +180,9 @@ def generate_launch_description() -> LaunchDescription:
         [
             DeclareLaunchArgument(
                 'gui', default_value='true', description='false: headless Gazebo'
+            ),
+            DeclareLaunchArgument(
+                'render', default_value='software', description='software (llvmpipe) or gpu'
             ),
             OpaqueFunction(function=_banner),
             OpaqueFunction(function=_setup),

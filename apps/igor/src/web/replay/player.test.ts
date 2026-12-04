@@ -13,6 +13,7 @@ import {
   recordedDate,
   secondsText,
   statusAt,
+  zonesAt,
 } from './player';
 import { replaySchema, type Replay } from './replaySchema';
 
@@ -56,6 +57,35 @@ function replayOf(frames: UiFrame[], events: unknown[] = []): Replay {
     events,
   });
 }
+
+const frameOf = (t: number): UiFrame => ({ t, r: [row('robot-1', 1000, -1000)] });
+
+describe('zonesAt (person zones from the camera, igor-amr 14.1)', () => {
+  const person = (t: number, cells: [number, number][]) => ({
+    t,
+    zones:
+      cells.length === 0
+        ? []
+        : [{ id: 'dyn-person-1', label: 'person zone 1', kind: 'human', cells, x: 52.5, y: -20.5 }],
+  });
+  const withZones = (zones: unknown[]) =>
+    replaySchema.parse({ ...replayOf([frameOf(0), frameOf(10_000)]), zones });
+
+  it('shows the latest snapshot at or before the time, and nothing before the first', () => {
+    const r = withZones([person(2000, [[52, 20]]), person(6000, [])]);
+    expect(zonesAt(r, 1000)).toEqual([]);
+    expect(zonesAt(r, 2000)[0]?.cells).toEqual([[52, 20]]);
+    expect(zonesAt(r, 5999)).toHaveLength(1);
+    expect(zonesAt(r, 6000)).toEqual([]);
+  });
+
+  it('is empty for a recording without zones and rejects a zone that is not human', () => {
+    expect(zonesAt(replayOf([frameOf(0)]), 0)).toEqual([]);
+    expect(() =>
+      withZones([{ t: 0, zones: [{ ...person(0, [[1, 1]]).zones[0], kind: 'no-go' }] }]),
+    ).toThrow();
+  });
+});
 
 describe('ROS map frame to the scene (one conversion, checked against the World)', () => {
   it('puts every robot of the recorded run at rest on its scenario start cell and heading', () => {

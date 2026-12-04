@@ -216,12 +216,17 @@ class TestCollisionMonitor(unittest.TestCase):
         self.assertAlmostEqual(self.probe.settle(1.0)[-1][1], INPUT_V, delta=0.02)
         self.probe.scanning = False
         t0 = time.monotonic()
-        time.sleep(1.2)
-        late = [s for s in self.probe.since(t0 + 0.6)]
-        self.assertTrue(late, 'no output after the scan stopped')
-        self.assertTrue(all(v == 0.0 for _t, v, _w in late), late[-3:])
-        first_zero = next((t for t, v, _w in self.probe.since(t0) if v == 0.0), None)
+        # source_timeout is 0.5 s; then nav2 publishes zero for stop_pub_timeout (1.0 s) and then
+        # nothing, so a fixed late window can be empty or straddle the switch under load (flaky in
+        # runs 52-59). Instead: a zero must come within 1.5 s and nothing non-zero may follow it.
+        time.sleep(1.8)
+        after = self.probe.since(t0)
+        first_zero = next((t for t, v, _w in after if v == 0.0), None)
+        self.assertIsNotNone(first_zero, f'no zero output after the scan stopped: {after[-3:]}')
         assert first_zero is not None
+        self.assertLess(first_zero - t0, 1.5, 'scan loss took too long to stop the robot')
+        moving = [s for s in after if s[0] >= first_zero and s[1] != 0.0]
+        self.assertFalse(moving, f'non-zero output after the stop: {moving[:3]}')
         print(f'MEASURED scan loss -> zero: {(first_zero - t0) * 1000:.0f} ms')
 
     def test_05_measured_slow_and_stop_distances(self) -> None:

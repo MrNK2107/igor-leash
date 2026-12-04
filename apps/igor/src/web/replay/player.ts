@@ -1,5 +1,6 @@
 import {
   rosToScene,
+  type DynamicPersonZone,
   type EstopEvent,
   type Light,
   type RobotStatus,
@@ -132,6 +133,15 @@ export function frameAt(replay: Replay, ms: number): SampledFrame {
     robots: lerpFrames(a, b, u),
     scans: s === undefined ? {} : (replay.frames[s.i]?.s ?? {}),
   };
+}
+
+const NO_ZONES: readonly DynamicPersonZone[] = [];
+
+/** The person zones showing at `ms` (the latest recorded snapshot at or before it). */
+export function zonesAt(replay: Replay, ms: number): readonly DynamicPersonZone[] {
+  const snaps = replay.zones;
+  if (snaps === undefined || snaps.length === 0 || (snaps[0]?.t ?? Infinity) > ms) return NO_ZONES;
+  return snaps[indexAt(snaps, ms)]?.zones ?? NO_ZONES;
 }
 
 /** The time of the frame after the one showing at `ms`: one Step. */

@@ -1565,6 +1565,64 @@
         <visual name="shift-supervisor_head"><pose>62.339 -41.475 1.66 0 0 0</pose><geometry><sphere><radius>0.12</radius></sphere></geometry><material><ambient>0.8471 0.6353 0.4784 1</ambient><diffuse>0.8471 0.6353 0.4784 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
       </link>
     </model>
+    <actor name="worker_1">
+      <skin><filename>model://igor_worker/meshes/walk_hivis.dae</filename><scale>1.0</scale></skin>
+      <animation name="walk"><filename>model://igor_worker/meshes/walk_hivis.dae</filename><interpolate_x>true</interpolate_x></animation>
+      <script>
+        <loop>true</loop>
+        <delay_start>0</delay_start>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="walk">
+          <waypoint><time>0</time><pose>44.5 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>7</time><pose>44.5 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>7.5</time><pose>44.9 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>8</time><pose>45.3 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>8.5</time><pose>45.7 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>9</time><pose>46.1 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>9.5</time><pose>46.5 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>10</time><pose>46.9 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>10.5</time><pose>47.3 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>11</time><pose>47.7 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>11.5</time><pose>48.1 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>12</time><pose>48.5 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>12.5</time><pose>48.9 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>13</time><pose>49.3 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>13.5</time><pose>49.7 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>14</time><pose>50.1 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>14.5</time><pose>50.5 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>15</time><pose>50.9 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>15.5</time><pose>51.3 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>16</time><pose>51.7 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>16.5</time><pose>52.1 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>17</time><pose>52.5 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>17.5</time><pose>52.5 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>32</time><pose>52.5 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>32.5</time><pose>52.1 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>33</time><pose>51.7 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>33.5</time><pose>51.3 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>34</time><pose>50.9 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>34.5</time><pose>50.5 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>35</time><pose>50.1 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>35.5</time><pose>49.7 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>36</time><pose>49.3 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>36.5</time><pose>48.9 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>37</time><pose>48.5 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>37.5</time><pose>48.1 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>38</time><pose>47.7 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>38.5</time><pose>47.3 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>39</time><pose>46.9 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>39.5</time><pose>46.5 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>40</time><pose>46.1 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>40.5</time><pose>45.7 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>41</time><pose>45.3 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>41.5</time><pose>44.9 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>42</time><pose>44.5 -20.5 1 0 0 3.1416</pose></waypoint>
+          <waypoint><time>42.5</time><pose>44.5 -20.5 1 0 0 0</pose></waypoint>
+          <waypoint><time>150</time><pose>44.5 -20.5 1 0 0 0</pose></waypoint>
+        </trajectory>
+      </script>
+      <plugin filename="gz-sim-label-system" name="gz::sim::systems::Label"><label>1</label></plugin>
+    </actor>
     <model name="forklift_1">
       <static>true</static>
       <link name="link">

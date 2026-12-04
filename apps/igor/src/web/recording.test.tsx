@@ -262,13 +262,37 @@ describe('Gazebo recording mode (console)', () => {
         expect(within(verdict).getAllByText(v.message, { exact: false }).length).toBeGreaterThan(0),
       );
     }
-    // the real run ends with the leashed-teleop rejection and its three ticks
-    expect(within(verdict).getByText('REJECTED')).toBeTruthy();
-    expect(verdict.querySelector('[data-tick="gate"]')?.className).toContain('tick-fail');
+    // the end of the run shows the last gate verdict in the recording, whatever its status
+    const lastGate = SITE.events
+      .flatMap((e) => (e.kind === 'verdict' && e.source === 'gate' ? [e] : []))
+      .at(-1);
+    if (lastGate === undefined) throw new Error('recording has no gate verdict');
+    await waitFor(() =>
+      expect(within(verdict).getByText(lastGate.status.toUpperCase())).toBeTruthy(),
+    );
+    expect(verdict.querySelector('[data-tick="gate"]')?.className).toContain(
+      lastGate.status === 'approved' ? 'tick-pass' : 'tick-fail',
+    );
     const fleet = screen.getByRole('region', { name: 'Fleet' });
     const last = SITE.frames[SITE.frames.length - 1];
     const r1 = last?.r.find((x) => x[0] === 'robot-1');
     expect(within(fleet).getAllByText(`${r1?.[10]}%`).length).toBeGreaterThan(0);
+  });
+
+  it('shows the leashed-teleop rejection and its gate tick just after it was recorded', async () => {
+    const teleop = SITE.events.find(
+      (e) => e.kind === 'verdict' && e.violations.some((v) => v.rule === 'gate.teleop'),
+    );
+    if (teleop === undefined) throw new Error('recording has no gate.teleop verdict to check');
+    const store = recordingStore();
+    render(<App store={store} speech={null} />);
+    await openRecording(store);
+    const at = teleop.t + 1;
+    expect(statusAt(SITE.events, at).verdict?.t).toBe(teleop.t);
+    act(() => store.getState().seek(at));
+    const verdict = screen.getByRole('region', { name: 'Verdict' });
+    await waitFor(() => expect(within(verdict).getByText('REJECTED')).toBeTruthy());
+    expect(verdict.querySelector('[data-tick="gate"]')?.className).toContain('tick-fail');
   });
 
   it('refuses on screen with the reason and a way back', async () => {

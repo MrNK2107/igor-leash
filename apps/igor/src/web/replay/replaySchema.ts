@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { frameSchema, uiEventSchema } from '../ros/frames';
+import { dynamicZonesSchema, frameSchema, uiEventSchema } from '../ros/frames';
 
 /**
  * A Gazebo recording for the browser (igor-amr design 10): the `/igor/ui/frame` and
@@ -13,6 +13,7 @@ export const REPLAY_MCAP = 'replay/fulfilment-night-pick.mcap';
 /** Largest replay the console accepts (the converter aims for <= 1.5 MB). */
 export const MAX_FRAMES = 20_000;
 export const MAX_EVENTS = 5_000;
+export const MAX_ZONE_SNAPSHOTS = 3_000;
 
 export const replaySchema = z
   .object({
@@ -38,6 +39,8 @@ export const replaySchema = z
     endMs: z.number().int().min(0),
     frames: z.array(frameSchema).min(1).max(MAX_FRAMES),
     events: z.array(uiEventSchema).max(MAX_EVENTS),
+    /** Person zones from the camera (igor-amr 14.1): one snapshot per change, in time order. */
+    zones: z.array(dynamicZonesSchema).max(MAX_ZONE_SNAPSHOTS).optional(),
   })
   .strict()
   .refine((r) => r.frames.every((f, i) => i === 0 || f.t > (r.frames[i - 1]?.t ?? -1)), {

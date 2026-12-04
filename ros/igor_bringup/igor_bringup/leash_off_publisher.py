@@ -15,6 +15,7 @@ from pathlib import Path
 
 import rclpy
 from ament_index_python.packages import get_package_share_directory
+from igor_gate.world import canonical_json
 from nav_msgs.msg import Odometry
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -47,6 +48,28 @@ def raw_plan(doc: dict) -> Plan:
             step.moves.append(m)
         msg.steps.append(step)
     msg.summary = doc['demoOnly']
+    # Since S9 the executor reads the load timeline from the plan body (body v2). This body is
+    # unsigned and unchecked: nobody is carrying anything, and `rules` names no rule Leash ran.
+    msg.canonical = canonical_json(
+        {
+            'carrying': [],
+            'issuedAtMs': 0,
+            'map': doc['map'],
+            'packing': [-1, -1],
+            'pallets': [],
+            'robots': [[r[0], int(r[1]), int(r[2])] for r in doc['robots']],
+            'rules': ['DEMO'],
+            'scenario': doc['scenario'],
+            'seq': 1,
+            'session': '0123456789abcdef',
+            'ticks': [
+                [[m[0], int(m[1]), int(m[2]), int(m[3]), int(m[4])] for m in t]
+                for t in doc['ticks']
+            ],
+            'v': 2,
+            'worldHash': doc['worldHash'],
+        }
+    )
     return msg
 
 

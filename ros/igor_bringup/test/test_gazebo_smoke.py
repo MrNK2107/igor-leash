@@ -69,7 +69,11 @@ def generate_test_description() -> tuple[LaunchDescription, dict]:
             [
                 IncludeLaunchDescription(
                     PythonLaunchDescriptionSource(str(sim)),
-                    launch_arguments={'gui': 'false', 'rosbridge_port': '9092'}.items(),
+                    launch_arguments={
+                        'gui': 'false',
+                        'render': os.environ.get('IGOR_RENDER', 'software'),
+                        'rosbridge_port': '9092',
+                    }.items(),
                 ),
                 launch_testing.actions.ReadyToTest(),
             ]

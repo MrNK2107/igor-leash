@@ -1,12 +1,13 @@
 /* global console, fetch, setTimeout */
-// Usage: node scripts/ros.mjs <setup|deps|urdf|build|test|test-py|lint|sim|smoke|demo|clean> [MAP=<id>] [SCENARIO=<id>] [CHECK=1]
+// Usage: node scripts/ros.mjs <setup|deps|urdf|assets|build|test|test-py|lint|sim|smoke|demo|clean> [MAP=<id>] [SCENARIO=<id>] [RENDER=software|gpu] [GUI=true|false] [CHECK=1]
 // Windows entry for the ROS 2 Makefile targets (there is no make on Windows here): converts the
 // repo path with wslpath and runs `wsl -d <distro> -- make -C <path> ros-<target>`. On Linux
 // (or inside WSL) it runs make directly. Build output lives in ~/.cache/igor inside WSL.
 //
 // `demo` (npm run ros:demo, igor-ros2 task 10) is more than a make target: it builds, then runs
-// two parts, each on a fresh ROS side with the Gazebo GUI and the MCAP recorder: part a (beats
-// 1-5) on the normal stack, part b (beat 6) with teleop:=robot_1. For each part it starts the
+// three parts, each on a fresh ROS side (Gazebo GUI or headless) and the MCAP recorder: part a (beats
+// 1-5) on the normal stack, part b (beat 6) with teleop:=robot_1, part c (beat 7, the walking
+// worker) on a fresh stack. For each part it starts the
 // ROS side in WSL, waits for rosbridge on 9090 and the gate's world hash, starts the leash-bridge
 // on Windows Node and runs the driver (deploy/leash-bridge/bin/demo.mjs), then stops everything
 // it started. LEASH_GATE_KEY is a random per-run key handed to WSL and to the bridge through the
@@ -23,6 +24,7 @@ const TARGETS = [
   'setup',
   'deps',
   'urdf',
+  'assets',
   'build',
   'test',
   'test-py',
@@ -32,7 +34,7 @@ const TARGETS = [
   'demo',
   'clean',
 ];
-const VARIABLE = /^((MAP|SCENARIO)=[a-z0-9-]+|CHECK=1)$/;
+const VARIABLE = /^((MAP|SCENARIO)=[a-z0-9-]+|RENDER=(software|gpu)|GUI=(true|false)|CHECK=1)$/;
 const distro = process.env.WSL_DISTRO ?? 'Ubuntu-24.04';
 
 function fail(message) {
@@ -42,11 +44,15 @@ function fail(message) {
 
 const [target, ...vars] = process.argv.slice(2);
 if (target === undefined || !TARGETS.includes(target)) {
-  fail(`usage: node scripts/ros.mjs <${TARGETS.join('|')}> [MAP=<id>] [SCENARIO=<id>] [CHECK=1]`);
+  fail(
+    `usage: node scripts/ros.mjs <${TARGETS.join('|')}> [MAP=<id>] [SCENARIO=<id>] [RENDER=software|gpu] [GUI=true|false] [CHECK=1]`,
+  );
 }
 for (const v of vars) {
   if (!VARIABLE.test(v))
-    fail(`unsupported argument "${v}" (allowed: MAP=<id>, SCENARIO=<id>, CHECK=1)`);
+    fail(
+      `unsupported argument "${v}" (allowed: MAP=<id>, SCENARIO=<id>, RENDER=software|gpu, GUI=true|false, CHECK=1)`,
+    );
 }
 
 function run(command, args, options = {}) {
@@ -131,7 +137,9 @@ async function demo() {
   const LAUNCH = 'ros2 launch igor_bringup sim.launch.py';
   const LAUNCH_RE = '[r]os2 launch igor_bringup sim.launch.py'; // [x]: never matches this script
   const CACHE = '$HOME/.cache/igor';
-  if (vars.some((v) => !/^(MAP=fulfilment|SCENARIO=night-pick)$/.test(v))) {
+  const render = vars.find((v) => v.startsWith('RENDER='))?.slice(7) ?? 'software'; // software: llvmpipe, never the GPU
+  const gui = vars.find((v) => v.startsWith('GUI='))?.slice(4) ?? 'true'; // GUI=false: headless demo
+  if (vars.some((v) => !/^(MAP=fulfilment|SCENARIO=night-pick|RENDER=.*|GUI=.*)$/.test(v))) {
     fail('the demo runs on MAP=fulfilment SCENARIO=night-pick only');
   }
   if (process.platform !== 'win32') {
@@ -142,7 +150,9 @@ async function demo() {
   );
   const [available, busy] = pre.stdout.trim().split('\n');
   if (busy === 'busy') fail('a Gazebo is already running in WSL; stop it first (one at a time)');
-  if (Number(available) < 3072) fail(`only ${available} MB free in WSL; the GUI demo needs 3 GB`);
+  const need = gui === 'true' ? 3072 : 2048;
+  if (Number(available) < need)
+    fail(`only ${available} MB free in WSL; this demo needs ${need} MB`);
   console.log(`ros demo: ${available} MB available in WSL`);
 
   const winRoot = repoRoot.replaceAll('\\', '/');
@@ -161,15 +171,15 @@ async function demo() {
   let failed = false;
 
   // IGOR_DEMO_PARTS=b reruns one part while debugging; the filmed run uses both.
-  const parts = (process.env.IGOR_DEMO_PARTS ?? 'a,b')
+  const parts = (process.env.IGOR_DEMO_PARTS ?? 'a,b,c')
     .split(',')
-    .filter((p) => p === 'a' || p === 'b');
+    .filter((p) => p === 'a' || p === 'b' || p === 'c');
   for (const part of parts) {
     const bag = `${CACHE}/bags/${stamp}-${part}`;
     const teleop = part === 'b' ? 'teleop:=robot_1' : '';
     const launchLog = `${CACHE}/demo-${stamp}-${part}.log`;
     console.log(
-      `\nros demo: part ${part}: starting Gazebo (GUI) and the ROS stack${teleop ? ` (${teleop})` : ''}`,
+      `\nros demo: part ${part}: starting Gazebo (${gui === 'true' ? 'GUI' : 'headless'}, render=${render}) and the ROS stack${teleop ? ` (${teleop})` : ''}`,
     );
     const ros = spawn(
       'wsl',
@@ -178,7 +188,7 @@ async function demo() {
         `{ source /opt/ros/jazzy/setup.bash && source ${CACHE}/install/setup.bash && cd "$IGOR_WSL_ROOT"; } || exit 1; ` +
           `( while sleep 2; do free -m | awk '/^Mem:/{print $3}'; done >> ${CACHE}/demo-mem.txt ) & ` +
           `echo $! > ${CACHE}/demo-sampler.pid; ` +
-          `exec setsid -w ${LAUNCH} gui:=true record:=true bag:=${bag} ${teleop} > ${launchLog} 2>&1`,
+          `exec setsid -w ${LAUNCH} gui:=${gui} render:=${render} record:=true bag:=${bag} ${teleop} > ${launchLog} 2>&1`,
       ],
       {
         env: {
@@ -224,7 +234,7 @@ async function demo() {
       await sleep(3000); // collision monitors active, light driver probed
       const env = { ...process.env };
       delete env.LEASH_GATE_KEY;
-      const d = run(process.execPath, ['deploy/leash-bridge/bin/demo.mjs', part, '--state', state, '--gui'], {
+      const d = run(process.execPath, ['deploy/leash-bridge/bin/demo.mjs', part, '--state', state, ...(gui === 'true' ? ['--gui'] : [])], {
         cwd: repoRoot,
         env,
       }); // prettier-ignore

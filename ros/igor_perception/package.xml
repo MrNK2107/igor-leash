@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>igor_perception</name>
+  <version>0.1.0</version>
+  <description>Turns each "person" detection of a full robot's camera into a temporary human zone on /igor/dynamic_zones (igor-amr 14.1, design 14 [S-a]); also makes the hi-vis worker mesh (make ros-assets).</description>
+  <maintainer email="igor@example.invalid">IGOR</maintainer>
+  <license>MIT</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>vision_msgs</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>igor_description</exec_depend>
+  <exec_depend>igor_gazebo</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

@@ -8,6 +8,7 @@ import { canonicalBody, LEASH_RULE_IDS, planBody } from './body';
 import type { BridgeConfig } from './config';
 import { Fleet } from './fleet';
 import { startHeartbeat, type Timers } from './heartbeat';
+import { dynamicZonesSchema, liveZones, withDynamicZones, type DynamicZones } from './dynamic';
 import { checkLifecycle, parseLifecycle, type LifecycleReport } from './lifecycle';
 import {
   batteryMsgSchema,
@@ -112,6 +113,7 @@ export function createBridge(deps: BridgeDeps): Bridge {
   let simMs: number | undefined;
   let executor: ExecutorStatus | undefined;
   let lifecycle: LifecycleReport | undefined;
+  let dynamicZones: DynamicZones | undefined;
   let estop = { engaged: false, reason: '', source: '' };
   let seq = 0;
   let resetSeq = 0;
@@ -166,6 +168,13 @@ export function createBridge(deps: BridgeDeps): Bridge {
   port.subscribe(TOPICS.lifecycle, TYPES.string, (m) => {
     const s = parse(stringMsgSchema, m, 'lifecycle');
     if (s !== undefined) lifecycle = parseLifecycle(s.data);
+  });
+  // Person zones from igor_perception (igor-amr 14.1): they only ever add `human` cells before
+  // `verify`; a malformed message is dropped and the last good one stays.
+  port.subscribe(TOPICS.dynamicZones, TYPES.string, (m) => {
+    const parsed = dynamicZonesSchema.safeParse(parseJson(m));
+    if (!parsed.success) return log('dropped a malformed dynamic zones message');
+    dynamicZones = parsed.data;
   });
   port.subscribe(TOPICS.estop, TYPES.estop, (m) => {
     const e = parse(estopMsgSchema, m, 'e-stop');
@@ -249,7 +258,8 @@ export function createBridge(deps: BridgeDeps): Bridge {
     }
     const withBattery = applyBattery(fleet.state, batteries, simMs);
     if (!withBattery.ok) return refused(withBattery.error, 503);
-    const state = withBattery.value;
+    const zones = liveZones(dynamicZones, simMs, fleet.state.width, fleet.state.height);
+    const state = withDynamicZones(withBattery.value, zones);
 
     const verdict = verify(igorDomain, state, plan, { seed: config.seed });
     if (verdict.status === 'rejected') {
@@ -393,6 +403,16 @@ export function createBridge(deps: BridgeDeps): Bridge {
         cell: r.cell,
         battery: batteryOf(r.id),
       })),
+      dynamicZones: liveZones(dynamicZones, simMs ?? 0, fleet.state.width, fleet.state.height).map(
+        (z) => ({
+          id: z.id,
+          label: z.label,
+          cells: z.cells.length,
+          x: z.x,
+          y: z.y,
+          expiresMs: z.expiresMs,
+        }),
+      ),
       violations,
       fleetTick: fleet.state.tick,
       delivered: fleet.state.delivered,

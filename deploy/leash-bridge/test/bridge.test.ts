@@ -258,3 +258,72 @@ describe('e-stop and reset (igor-amr task 18)', () => {
     expect(msgs[0]?.['session']).toBe('9f2c4a1b7e3d5c60');
   });
 });
+
+describe('dynamic person zones (igor-amr 14.1)', () => {
+  const zoneMsg = (cells: [number, number][], expiresMs: number) => ({
+    data: JSON.stringify({
+      t: SIM_MS,
+      zones: [
+        {
+          id: 'dyn-person-1',
+          label: 'person zone 1',
+          kind: 'no-go', // ignored: a dynamic zone is always human
+          cells,
+          x: 52.5,
+          y: -20.5,
+          seenBy: 'robot_1/camera_optical_link',
+          expiresMs,
+        },
+      ],
+    }),
+  });
+
+  it('S6 rejects a plan through a person zone, and approves it once the zone is gone', async () => {
+    // Where the plan goes: take its route from an approved run on an identical bridge.
+    const probe = harness();
+    gateAnswers(probe, 'approved');
+    const ok = await probe.bridge.submit({ ...base, phrase: CLEAR });
+    expect(ok.body['status']).toBe('approved');
+    const route = ok.body['route'] as [string, number, number][][];
+    const [robot, x, y] = route[Math.floor(route.length / 2)]?.[0] ?? ['', -1, -1];
+    expect(robot).not.toBe('');
+
+    const h = harness();
+    gateAnswers(h, 'approved');
+    h.ros.emit(TOPICS.dynamicZones, zoneMsg([[x, y]], SIM_MS + 3000));
+    expect(h.bridge.state()['dynamicZones']).toMatchObject([{ id: 'dyn-person-1', cells: 1 }]);
+    const r = await h.bridge.submit({ ...base, phrase: CLEAR });
+    expect(r.body['status']).toBe('rejected');
+    expect(r.body['source']).toBe('leash');
+    const violations = r.body['violations'] as { rule: string; message: string }[];
+    const s6 = violations.find((v) => v.rule === 'S6');
+    expect(s6?.message).toContain('person zone 1');
+    expect(s6?.message).toContain('human zone');
+    expect(h.ros.on(TOPICS.planRequest)).toHaveLength(0);
+
+    // The person left and the zone expired (an empty list, as igor_perception publishes).
+    h.ros.emit(TOPICS.dynamicZones, { data: JSON.stringify({ t: SIM_MS + 6000, zones: [] }) });
+    expect(h.bridge.state()['dynamicZones']).toEqual([]);
+    const again = await h.bridge.submit({ ...base, phrase: CLEAR });
+    expect(again.body['status']).toBe('approved');
+  });
+
+  it('a zone past its expiry on the sim clock no longer counts, even if never cleared', async () => {
+    const h = harness();
+    gateAnswers(h, 'approved');
+    h.ros.emit(TOPICS.dynamicZones, zoneMsg([[0, 0]], SIM_MS - 1));
+    expect(h.bridge.state()['dynamicZones']).toEqual([]);
+  });
+
+  it('never relaxes anything: a malformed message keeps the last zones, and a zone adds only', async () => {
+    const h = harness();
+    h.ros.emit(TOPICS.dynamicZones, zoneMsg([[10, 10]], SIM_MS + 5000));
+    h.ros.emit(TOPICS.dynamicZones, { data: '{"zones":"nope"}' });
+    h.ros.emit(TOPICS.dynamicZones, { data: 'not json' });
+    expect(h.bridge.state()['dynamicZones']).toHaveLength(1);
+    expect(h.logs.filter((l) => l.includes('malformed dynamic zones'))).toHaveLength(2);
+    // A phrase that Leash rejected before still gets rejected with the zone present (S1).
+    const r = await h.bridge.submit({ ...base, phrase: S1 });
+    expect((r.body['violations'] as { rule: string }[]).map((v) => v.rule)).toContain('S1');
+  });
+});

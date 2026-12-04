@@ -33,6 +33,7 @@ export const TOPICS = {
   frame: '/igor/ui/frame',
   events: '/igor/ui/events',
   worldHash: '/igor/ui/world_hash',
+  zones: '/igor/ui/dynamic_zones',
 };
 export const MAX_REPLAY_BYTES = 1_500_000;
 export const MAX_MCAP_BYTES = 20 * 1024 * 1024;
@@ -74,7 +75,7 @@ export async function readBag(readable) {
     }
     byTopic.set(ch.id, ch.topic);
   }
-  const out = { frames: [], events: [], hashes: [], firstLogNs: null, undecodable: 0 };
+  const out = { frames: [], events: [], hashes: [], zones: [], firstLogNs: null, undecodable: 0 };
   if (byTopic.size === 0) return out;
   for await (const m of reader.readMessages({ topics: [...new Set(byTopic.values())] })) {
     const topic = byTopic.get(m.channelId);
@@ -88,6 +89,7 @@ export async function readBag(readable) {
     }
     if (topic === TOPICS.frame) out.frames.push(text);
     else if (topic === TOPICS.events) out.events.push(text);
+    else if (topic === TOPICS.zones) out.zones.push(text);
     else out.hashes.push(text);
   }
   return out;
@@ -108,9 +110,11 @@ const parseJson = (text) => {
 export function buildReplay({ bags, world, schemas, files, maxBytes = MAX_REPLAY_BYTES }) {
   const frames = [];
   const events = [];
+  const zones = [];
   const report = {
     badFrames: 0,
     badEvents: 0,
+    badZones: 0,
     otherEvents: 0,
     duplicateFrames: 0,
     spawnFrames: 0,
@@ -153,6 +157,22 @@ export function buildReplay({ bags, world, schemas, files, maxBytes = MAX_REPLAY
         continue;
       }
       frames.push({ ...f, t });
+    }
+    // Person zones (igor-amr 14.1): one snapshot per change of ids, cells or floor point.
+    for (const text of bag.zones ?? []) {
+      const j = parseJson(text);
+      const z = j.ok ? schemas.dynamicZonesSchema.safeParse(j.value) : { success: false };
+      if (!z.success) {
+        report.badZones++;
+        continue;
+      }
+      const snap = { ...z.data, t: z.data.t + shift };
+      const prev = zones[zones.length - 1];
+      const same = (a, b) =>
+        JSON.stringify(a.zones.map((q) => [q.id, q.cells, q.x, q.y])) ===
+        JSON.stringify(b.zones.map((q) => [q.id, q.cells, q.x, q.y]));
+      if (prev !== undefined && (snap.t < prev.t || same(prev, snap))) continue;
+      zones.push(snap);
     }
     for (const text of bag.events) {
       const j = parseJson(text);
@@ -207,6 +227,7 @@ export function buildReplay({ bags, world, schemas, files, maxBytes = MAX_REPLAY
       endMs: thinned[thinned.length - 1].t,
       frames: thinned,
       events,
+      ...(zones.length > 0 ? { zones: zones.filter((z) => z.t >= thinned[0].t) } : {}),
     };
     const json = JSON.stringify(replay);
     if (json.length <= maxBytes) return { replay, json, report: { ...report, scanFrames } };

@@ -1,4 +1,4 @@
-/* global process, console, fetch, setTimeout, clearTimeout */
+/* global process, console, fetch, setTimeout, clearTimeout, URL */
 // The ROS demo driver's wiring (igor-ros2 task 10, igor-amr task 19). `scripts/ros.mjs demo`
 // starts the ROS side and the leash-bridge, then runs:
 //   node deploy/leash-bridge/bin/demo.mjs a      --state <file.json> [--gui]
@@ -23,9 +23,9 @@ const flag = (name) => {
 };
 const gui = rest.includes('--gui');
 const statePath = flag('--state');
-if (!['a', 'b', 'render'].includes(mode ?? '') || statePath === undefined) {
+if (!['a', 'b', 'c', 'render'].includes(mode ?? '') || statePath === undefined) {
   console.error(
-    'usage: demo.mjs <a|b|render> --state <file.json> [--doc <md>] [--extra <json>] [--gui]',
+    'usage: demo.mjs <a|b|c|render> --state <file.json> [--doc <md>] [--extra <json>] [--gui]',
   );
   process.exit(2);
 }
@@ -77,7 +77,7 @@ async function run() {
       const extra =
         extraPath && existsSync(extraPath) ? JSON.parse(readFileSync(extraPath, 'utf8')) : [];
       writeFileSync(flag('--doc') ?? 'docs/ros-demo-run.md', demo.renderReport(parts, extra));
-      return parts.length === 2 && parts.every((p) => p.passed) ? 0 : 1;
+      return parts.length === 3 && parts.every((p) => p.passed) ? 0 : 1;
     }
     const { connectRosbridge } = await loader.load('/deploy/leash-bridge/src/ros.ts');
     const log = (line) => console.log(line);
@@ -124,6 +124,13 @@ async function run() {
         if (r.code !== 0) throw new Error(`recording failed: ${r.err.slice(-300)}`);
         return r.out.trim().replace(/\s+/g, ' ');
       },
+      workerLoop: () =>
+        JSON.parse(
+          readFileSync(
+            new URL('../../../ros/igor_gazebo/config/fulfilment.worker.json', import.meta.url),
+            'utf8',
+          ),
+        ),
       sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
       wallMs: () => Date.now(),
       log,

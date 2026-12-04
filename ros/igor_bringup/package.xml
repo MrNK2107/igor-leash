@@ -23,6 +23,7 @@
   <exec_depend>igor_gate</exec_depend>
   <exec_depend>igor_executor</exec_depend>
   <exec_depend>igor_monitor</exec_depend>
+  <exec_depend>igor_perception</exec_depend>
   <exec_depend>igor_interfaces</exec_depend>
   <exec_depend>nav2_collision_monitor</exec_depend>
   <exec_depend>nav2_lifecycle_manager</exec_depend>

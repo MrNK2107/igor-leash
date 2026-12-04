@@ -12,6 +12,10 @@
 //   ros/igor_gazebo/config/<map>.<scenario>.robots.yaml   spawn list (robots 1-2 full)
 //   ros/igor_bringup/config/collision_monitor.yaml        velocity polygons (igor-fields-hash header)
 //   ros/igor_description/config/sensors.yaml              lidar and camera numbers for the xacro
+//   ros/igor_gazebo/config/<map>.worker.json              the walking worker's loop (maps with one)
+//
+// The walking worker (WORKERS below) is a Gazebo <actor> in the SDF and a dynamic overlay only:
+// it is not part of the World, the planning grid or the world hash.
 //
 // Files are written only when their content changes; --check writes nothing and exits 1 when a
 // committed file differs from a fresh export. Never edit the generated files by hand.
@@ -685,6 +689,140 @@ function people(world) {
   return out;
 }
 
+// ---------------------------------------------------------------------------------------------
+// The walking worker (igor-amr requirement 14.1, design 14 [S-a])
+//
+// A dynamic overlay, not part of the World: the browser world, the planning grid and the world
+// hash never see it (Leash learns about the worker only from robot 1's or 2's camera, as a
+// temporary human zone). One Gazebo <actor> per map that has one: a person in a hi-vis vest who
+// steps out of the racking walkway, walks east across the open floor in front of robots 1 and 2
+// (their night-pick start, cameras facing south), stands, walks back and waits out of view.
+
+/** Hi-vis copy of Gazebo Fuel's walking actor, made by `make ros-assets` (never committed). */
+export const WORKER_MESH = 'model://igor_worker/meshes/walk_hivis.dae';
+
+export const WORKERS = {
+  fulfilment: {
+    name: 'worker_1',
+    // Label 1 = "person" for the boundingbox camera (same label as the static people).
+    label: 1,
+    speed: 0.8,
+    /** Map frame (ENU). `a`: in the racking walkway, out of both cameras' view. `b`: 1 m east of x = 51.5. */
+    a: [44.5, -20.5],
+    b: [52.5, -20.5],
+    /**
+     * Seconds: wait at a, walk to b, stand at b, walk back to a, wait at a (loop). The leash-off
+     * cold open starts robot 1 at about sim 11 s and it crosses the worker's row about 8 s later,
+     * while the worker stands at b (t = 17 to 32 s), 1 m beside its path.
+     */
+    waitA0: 7,
+    standB: 15,
+    period: 150,
+    /** Waypoint spacing on the walks (s), dense so Gazebo's spline is the straight line. */
+    step: 0.5,
+    /** Turning on the spot (s). */
+    turn: 0.5,
+  },
+};
+
+/**
+ * The worker's loop as Gazebo actor waypoints `{ t, x, y, yaw }` (seconds, map metres, rad),
+ * starting at sim time 0 (auto_start, no delay) and repeating every `period` seconds.
+ */
+export function workerWaypoints(spec) {
+  const out = [];
+  const [ax, ay] = spec.a;
+  const [bx, by] = spec.b;
+  const there = Math.atan2(by - ay, bx - ax);
+  const back = Math.atan2(ay - by, ax - bx);
+  const walkS = Math.hypot(bx - ax, by - ay) / spec.speed;
+  const push = (t, x, y, yaw) => out.push({ t: Math.round(t * 1000) / 1000, x, y, yaw });
+  const walk = (t0, from, to, yaw) => {
+    const n = Math.max(1, Math.round(walkS / spec.step));
+    for (let i = 1; i <= n; i++) {
+      const f = i / n;
+      push(t0 + f * walkS, from[0] + (to[0] - from[0]) * f, from[1] + (to[1] - from[1]) * f, yaw);
+    }
+  };
+  push(0, ax, ay, there);
+  push(spec.waitA0, ax, ay, there);
+  walk(spec.waitA0, spec.a, spec.b, there);
+  const atB = spec.waitA0 + walkS;
+  push(atB + spec.turn, bx, by, back);
+  const leaveB = atB + spec.standB;
+  push(leaveB, bx, by, back);
+  walk(leaveB, spec.b, spec.a, back);
+  const atA = leaveB + walkS;
+  push(atA + spec.turn, ax, ay, there);
+  if (atA + spec.turn >= spec.period)
+    throw new Error('export-world: worker loop longer than its period');
+  push(spec.period, ax, ay, there);
+  return out;
+}
+
+/** Worker position at sim time `tSec` (linear between waypoints, loop). */
+export function workerAt(waypoints, tSec) {
+  const period = waypoints[waypoints.length - 1].t;
+  const t = ((tSec % period) + period) % period;
+  for (let i = 1; i < waypoints.length; i++) {
+    const p = waypoints[i - 1];
+    const q = waypoints[i];
+    if (t <= q.t) {
+      const f = q.t === p.t ? 1 : (t - p.t) / (q.t - p.t);
+      return { x: p.x + (q.x - p.x) * f, y: p.y + (q.y - p.y) * f, yaw: f < 1 ? p.yaw : q.yaw };
+    }
+  }
+  const last = waypoints[waypoints.length - 1];
+  return { x: last.x, y: last.y, yaw: last.yaw };
+}
+
+function workerActor(spec) {
+  const wps = workerWaypoints(spec)
+    .map(
+      (w) =>
+        `<waypoint><time>${num(w.t)}</time><pose>${num(w.x)} ${num(w.y)} 1 0 0 ${num(w.yaw)}</pose></waypoint>`,
+    )
+    .map((l) => `          ${l}`);
+  return [
+    `    <actor name="${spec.name}">`,
+    `      <skin><filename>${WORKER_MESH}</filename><scale>1.0</scale></skin>`,
+    `      <animation name="walk"><filename>${WORKER_MESH}</filename><interpolate_x>true</interpolate_x></animation>`,
+    '      <script>',
+    '        <loop>true</loop>',
+    '        <delay_start>0</delay_start>',
+    '        <auto_start>true</auto_start>',
+    '        <trajectory id="0" type="walk">',
+    ...wps,
+    '        </trajectory>',
+    '      </script>',
+    `      ${labelPlugin(spec.label)}`,
+    '    </actor>',
+  ].join('\n');
+}
+
+/** `<map>.worker.json`: the worker's loop for the perception tests, the demo and the cold open. */
+function workerJson(world, spec, hash) {
+  const doc = {
+    generated: `npm run ros:export (scripts/export-world.mjs WORKERS.${world.mapId}); a dynamic overlay, not part of the World or its hash`,
+    worldHash: hash,
+    map: world.mapId,
+    name: spec.name,
+    label: spec.label,
+    mesh: WORKER_MESH,
+    speedMps: spec.speed,
+    periodS: spec.period,
+    a: spec.a,
+    b: spec.b,
+    waypoints: workerWaypoints(spec).map((w) => [
+      w.t,
+      Number(num(w.x)),
+      Number(num(w.y)),
+      Number(num(w.yaw)),
+    ]),
+  };
+  return `${JSON.stringify(doc)}\n`;
+}
+
 function forklift(f) {
   const [x, y] = toMap(f.x, f.z);
   const yaw = headingYaw(f.heading);
@@ -749,6 +887,7 @@ function sdfWorld(world, hash) {
     model('pallets', pallets(world), labelPlugin(2)),
     // Label 1 = "person".
     model('people', people(world), labelPlugin(1)),
+    ...(WORKERS[world.mapId] ? [workerActor(WORKERS[world.mapId])] : []),
     ...world.forklifts.map((f) => model(f.id.replaceAll('-', '_'), forklift(f))),
     model('floor_markings', floorMarkings(world)),
     model('zones', zoneVisuals(world)),
@@ -1047,6 +1186,9 @@ export function exportFiles(api, mapId = DEFAULT_MAP, scenarioId = DEFAULT_SCENA
     [`ros/igor_gazebo/config/${mapId}.${scenarioId}.robots.yaml`]: robotsYaml(world, hash),
     'ros/igor_bringup/config/collision_monitor.yaml': collisionMonitorYaml(api),
     'ros/igor_description/config/sensors.yaml': sensorsYaml(api),
+    ...(WORKERS[mapId]
+      ? { [`ros/igor_gazebo/config/${mapId}.worker.json`]: workerJson(world, WORKERS[mapId], hash) }
+      : {}),
   };
 }
 
