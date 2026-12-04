@@ -2,9 +2,8 @@
 
 **Kiroween 2026 · Frankenstein** · a language model, a rule verifier, ROS 2 with Gazebo and a 3D console, stitched into one creature · built spec-first with Kiro
 
-**Live demo:** <https://igor-leash.pages.dev> · **Code:** <https://github.com/MrNK2107/igor-leash>
+**Live demo:** <https://igor-leash.pages.dev> · **Code:** <https://github.com/MrNK2107/igor-leash> · **Video:** <https://youtu.be/aAIGmVbnLLQ>
 
-<!-- TODO(human): video URL -->
 
 ## Inspiration
 

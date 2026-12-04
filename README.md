@@ -4,11 +4,10 @@
 
 Kiroween 2026 · **Frankenstein** · MIT
 
-<!-- TODO(human): the YouTube link -->
 | | |
 |---|---|
 | **Live demo** | **<https://igor-leash.pages.dev>** · [GitHub Pages mirror](https://mrnk2107.github.io/igor-leash/) (scripted only) |
-| **Video (< 3 min)** | _YouTube link (pending)_ |
+| **Video (< 3 min)** | <https://youtu.be/aAIGmVbnLLQ> |
 | **Story and Kiro write-up** | [ABOUT.md](ABOUT.md) |
 | **ROS 2 workspace** | [ros/README.md](ros/README.md) · last recorded run: [docs/ros-demo-run.md](docs/ros-demo-run.md) |
 
